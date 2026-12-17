@@ -60,7 +60,7 @@ class JarvisTest {
         repeat(120) { maxLean = max(maxLean, abs(b.step(1f / 60f).lean)) }
         val p = run(b, 8f)
         assertTrue("rocks first", maxLean > 0.1f)
-        assertTrue("eye nearly shut", p.lid < 0.2f)
+        assertTrue("eye nearly shut", p.lid < 0.25f)
         assertEquals(0f, p.mouthGlow, 0.02f)
         assertTrue("settles", abs(p.lean - 0.1f) < 0.03f)
     }
@@ -174,9 +174,8 @@ object Preview {
                     col[i] = item.color; a[i] = (m.ao[i] * item.alpha).coerceIn(0f, 1f)
                 } else {
                     val wp = Mat4.point(item.model, m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2])
-                    var nn = Mat4.direction(item.model, m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2])
+                    val nn = Mat4.direction(item.model, m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2])
                     val v = Mat4.norm(floatArrayOf(cam[0] - wp[0], cam[1] - wp[1], cam[2] - wp[2]))
-                    if (Mat4.dot(nn, v) < -0.3f) nn = floatArrayOf(-nn[0], -nn[1], -nn[2])
                     col[i] = RobotScene.shade(nn, v, m.ao[i], item.color, item.emissive); a[i] = 1f
                 }
             }

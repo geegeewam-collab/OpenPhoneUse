@@ -187,8 +187,8 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
         when (m) {
             RobotMood.SLEEPING -> {
                 hy = -0.1f; hp = 0.32f; hr = 0.22f
-                lidGoal = 0.13f
-                glowGoal = 0.14f + 0.08f * sin(t * 2f * PI.toFloat() * 0.22f)
+                lidGoal = 0.19f
+                glowGoal = 0.4f + 0.2f * sin(t * 2f * PI.toFloat() * 0.22f)
                 mg = 0f; mc = 0f
             }
             RobotMood.IDLE -> {

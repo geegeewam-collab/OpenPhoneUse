@@ -226,7 +226,6 @@ class RobotRenderer {
             void main() {
                 vec3 n = normalize(vN);
                 vec3 v = normalize(uCam - vP);
-                if (dot(n, v) < -0.3) n = -n;
                 float hemi = 0.5 + 0.5 * n.y;
                 float key = max((dot(n, KEY) + 0.25) / 1.25, 0.0) * 0.72;
                 float back = max(dot(n, BACK), 0.0) * 0.28;
