@@ -230,7 +230,7 @@ class RobotRenderer {
                 float hemi = 0.5 + 0.5 * n.y;
                 float key = max((dot(n, KEY) + 0.25) / 1.25, 0.0) * 0.72;
                 float back = max(dot(n, BACK), 0.0) * 0.28;
-                float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16;
+                float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * max(dot(n, v), 0.0) * 0.12;
                 vec3 amb = mix(GROUND, SKY, hemi) * 0.5;
                 vec3 c = uColor * (amb + key * KEY_TINT + back) * vAo + rim * vAo + uEmissive;
                 oColor = vec4(min(c, vec3(1.0)), 1.0);

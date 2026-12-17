@@ -90,7 +90,7 @@ object RobotScene {
         val hemi = 0.5f + 0.5f * n[1]
         val key = max((Mat4.dot(n, KEY) + 0.25f) / 1.25f, 0f) * 0.72f
         val back = max(Mat4.dot(n, BACK), 0f) * 0.28f
-        val rim = (1f - max(Mat4.dot(n, view), 0f)).pow(3) * 0.16f
+        val rim = (1f - max(Mat4.dot(n, view), 0f)).pow(3) * max(Mat4.dot(n, view), 0f) * 0.12f
         val out = FloatArray(3)
         for (i in 0..2) {
             val amb = (GROUND[i] + (SKY[i] - GROUND[i]) * hemi) * 0.5f

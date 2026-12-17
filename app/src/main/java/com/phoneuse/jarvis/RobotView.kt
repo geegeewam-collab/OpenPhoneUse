@@ -98,6 +98,8 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
             check(EGL14.eglMakeCurrent(display, eglSurface, eglSurface, context)) { "eglMakeCurrent" }
             renderer.create()
             resize(w, h)
+            // Start just off the edge of this view, whatever its width, and roll in.
+            if (driver.enter) brain.cue(RobotCue.Enter)
             running = true
             Choreographer.getInstance().postFrameCallback(this)
             true
