@@ -60,7 +60,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -149,6 +152,11 @@ class AgentRunner(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val runSlot = RunSlot()
     val running: StateFlow<Boolean> = runSlot.running
+
+    private val _outcomes = MutableSharedFlow<RunOutcome>(extraBufferCapacity = 4)
+
+    /** How each run ended, as it ends; Jarvis's face in the chat reacts to it. */
+    val outcomes: SharedFlow<RunOutcome> = _outcomes.asSharedFlow()
 
     private val _activeConversation = MutableStateFlow<Long?>(null)
 
@@ -735,6 +743,7 @@ class AgentRunner(
         // Not on the "Stopped" reply of a Stop that came just after the failure.
         val usageLimit = !e.cancelled && e.failureCode == ModelException.PLAN_USAGE_LIMIT
         if (e.outcome == RunOutcome.FINISHED) liftPlanPause()
+        _outcomes.tryEmit(e.outcome)
         if (id != null && answer != null) {
             try {
                 val extras = e.webSearch.copy(

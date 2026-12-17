@@ -1,5 +1,7 @@
 package com.phoneuse.ui.chat
 
+import com.phoneuse.jarvis.ChatJarvis
+
 import com.phoneuse.i18n.tr
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -260,6 +262,17 @@ fun ChatScreen(
                     onCardPrompt = { text ->
                         if (!vm.sendCardPrompt(text)) Toast.makeText(context, tr("You can do that when the current task finishes", "지금 작업이 끝나면 할 수 있어요"), Toast.LENGTH_SHORT).show()
                     },
+                )
+            }
+            // Jarvis keeps you company in the corner; he stays out of the run-progress view.
+            if (!progress && !fullEditor) {
+                ChatJarvis(
+                    running = runningHere,
+                    activity = input.text.length to messages.size,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 6.dp, bottom = 2.dp)
+                        .size(width = 92.dp, height = 104.dp),
                 )
             }
         }

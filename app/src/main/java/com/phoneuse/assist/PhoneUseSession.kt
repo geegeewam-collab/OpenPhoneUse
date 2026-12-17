@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +126,10 @@ import com.phoneuse.ui.voice.VoiceCaption
 import com.phoneuse.ui.voice.VoiceOrb
 import com.phoneuse.voice.VoiceEngine
 import com.phoneuse.voice.VoicePhase
+import com.phoneuse.jarvis.JarvisRobot
+import com.phoneuse.jarvis.RobotCue
+import com.phoneuse.jarvis.RobotDriver
+import com.phoneuse.jarvis.RobotMood
 import com.phoneuse.voice.VoiceRecognizer
 import com.phoneuse.voice.speechLanguageTag
 import java.util.Locale
@@ -164,6 +169,8 @@ class PhoneUseSession(context: Context) : VoiceInteractionSession(context) {
         window?.window?.apply {
             // The session window keeps away from the IME by default; the sheet needs the keyboard.
             clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+            // Jarvis is drawn with the GPU.
+            addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             // The sheet pads for the navigation bar itself and leaves the keyboard to the system, which pans the
@@ -383,6 +390,18 @@ private fun AssistSheet(
                 .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = CardBottomPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // Jarvis rolls in when you hold the button, leans in while you talk and thinks while he works it out.
+            val robot = remember { RobotDriver(enter = true) }
+            LaunchedEffect(notice) { if (notice != null) robot.cue(RobotCue.Shake) }
+            SideEffect {
+                robot.mood = when {
+                    voiceState.listening -> RobotMood.LISTENING
+                    voiceState.phase == VoicePhase.PROCESSING || loadingIdeas -> RobotMood.THINKING
+                    else -> RobotMood.IDLE
+                }
+                robot.level = if (voiceState.listening) voiceState.level else 0f
+            }
+            JarvisRobot(robot, Modifier.fillMaxWidth().height(JarvisHeight))
             val plain = !loadingIdeas && shown.isEmpty()
             val openKeyboard = suggestions != null && shown.isEmpty()
             val showVoice = voiceState.listening || voiceState.phase == VoicePhase.PROCESSING
@@ -555,6 +574,7 @@ private const val FOCUS_WAIT_MS = 1_500L
 
 /** The gap around the sheet, the padding under the card's content, and the padding inside the input row. */
 private val SheetMargin = 8.dp
+private val JarvisHeight = 128.dp
 private val CardBottomPadding = 12.dp
 private val InputRowPadding = 4.dp
 
