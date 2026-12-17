@@ -35,7 +35,9 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
       - name: Show which key signed the app
         run: '"$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | grep SHA-256'
+      - name: Name the app file
+        run: cp app/build/outputs/apk/debug/*.apk app/build/outputs/apk/debug/jarvis.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: jarvis-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/jarvis.apk
+          archive: false
