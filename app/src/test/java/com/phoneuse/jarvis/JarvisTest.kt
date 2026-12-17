@@ -114,17 +114,25 @@ class JarvisTest {
             "6-speaking" to { setMood(RobotMood.SPEAKING) },
             "7-sleeping" to { setMood(RobotMood.SLEEPING) },
         )
-        for ((name, set) in poses) {
+        // One contact sheet: the seven moods, then him rolling in.
+        val cw = 300; val ch = 330
+        val sheet = BufferedImage(cw * 4, ch * 2 + 220, BufferedImage.TYPE_INT_RGB)
+        val g = sheet.graphics
+        poses.entries.forEachIndexed { i, (name, set) ->
             val b = RobotBrain(enter = false, random = Random(5))
             b.set()
             val pose = run(b, if (name == "7-sleeping") 9f else 2.2f)
-            ImageIO.write(Preview.render(pose, 420, 460), "png", File(out, "$name.png"))
+            val img = Preview.render(pose, cw, ch)
+            ImageIO.write(img, "png", File(out, "$name.png"))
+            g.drawImage(img, (i % 4) * cw, (i / 4) * ch, null)
         }
         val b = RobotBrain(enter = true, random = Random(6))
-        repeat(6) { i ->
-            ImageIO.write(Preview.render(run(b, 0.22f), 900, 300), "png", File(out, "8-roll-in-$i.png"))
-        }
-        assertTrue(File(out, "1-idle.png").length() > 1000)
+        run(b, 0.45f)
+        g.drawImage(Preview.render(run(b, 0.2f), cw * 2, 220), 0, ch * 2, null)
+        g.drawImage(Preview.render(run(b, 0.35f), cw * 2, 220), cw * 2, ch * 2, null)
+        g.dispose()
+        ImageIO.write(sheet, "jpg", File(out, "sheet.jpg"))
+        assertTrue(File(out, "sheet.jpg").length() > 1000)
     }
 }
 
