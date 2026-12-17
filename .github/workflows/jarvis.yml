@@ -19,8 +19,22 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0.6.5.0.6.5.0
+      - name: Load the Jarvis signing key
+        env:
+          B64: ${{ secrets.JARVIS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$B64" ]; then
+            printf '%s' "$B64" | base64 -d > "$RUNNER_TEMP/jarvis.p12"
+            echo "JARVIS_KEYSTORE=$RUNNER_TEMP/jarvis.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key yet, so this build will not install over an earlier one."
+          fi
       - name: Unit tests and debug build
+        env:
+          JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+      - name: Show which key signed the app
+        run: '"$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | grep SHA-256'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jarvis-apk

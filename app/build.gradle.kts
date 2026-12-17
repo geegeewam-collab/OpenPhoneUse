@@ -32,6 +32,15 @@ android {
         ).forEach { (key, env) -> System.getenv(env)?.takeIf { it.isNotEmpty() }?.let { setProperty(key, it) } }
     }
     signingConfigs {
+        // Jarvis: one fixed key, so each new build installs over the last one. CI supplies it from repo secrets.
+        System.getenv("JARVIS_KEYSTORE")?.takeIf { it.isNotEmpty() }?.let { path ->
+            getByName("debug") {
+                storeFile = file(path)
+                storePassword = System.getenv("JARVIS_KEY_PASSWORD")
+                keyAlias = "jarvis"
+                keyPassword = System.getenv("JARVIS_KEY_PASSWORD")
+            }
+        }
         if (releaseKeys.isNotEmpty()) create("release") {
             storeFile = file(releaseKeys.getProperty("storeFile"))
             storePassword = releaseKeys.getProperty("storePassword")
