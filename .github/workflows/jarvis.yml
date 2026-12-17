@@ -35,13 +35,16 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
       - name: Print the robot preview
         if: always()
-        run: test -f app/build/jarvis-preview/sheet.jpg && echo "JARVIS_PREVIEW $(base64 -w0 app/build/jarvis-preview/sheet.jpg)" || true
+        run: |
+          f=$(find . -path '*jarvis-preview/sheet.jpg' -not -path './.git/*' | head -1)
+          echo "preview file: ${f:-none}"
+          if [ -n "$f" ]; then echo "JARVIS_PREVIEW $(base64 -w0 "$f")"; fi
       - name: Keep the robot previews
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jarvis-preview
-          path: app/build/jarvis-preview
+          path: '**/jarvis-preview/*'
           if-no-files-found: ignore
       - name: Show which key signed the app
         run: '"$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | grep SHA-256'
