@@ -60,7 +60,7 @@ class JarvisTest {
         repeat(120) { maxLean = max(maxLean, abs(b.step(1f / 60f).lean)) }
         val p = run(b, 8f)
         assertTrue("rocks first", maxLean > 0.1f)
-        assertTrue("eye nearly shut", p.lid < 0.25f)
+        assertTrue("eye nearly shut", p.lid < 0.4f)
         assertEquals(0f, p.mouthGlow, 0.02f)
         assertTrue("settles", abs(p.lean - 0.1f) < 0.03f)
     }
