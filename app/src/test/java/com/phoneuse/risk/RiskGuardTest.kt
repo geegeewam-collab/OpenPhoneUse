@@ -250,6 +250,6 @@ class RiskGuardTest {
         assertEquals(RiskCategory.MONEY, RiskGuard.classify("2 구매하기", pkg))
         assertEquals(RiskCategory.MONEY, RiskGuard.classify("구매하기", pkg))
         assertEquals(RiskCategory.MONEY, RiskGuard.classify("주문하기 19,900원", pkg))
-        assertEquals(RiskCategory.MONEY, RiskGuard.classify("1만명 이상 구매 · Payment하기", pkg))
+        assertEquals(RiskCategory.MONEY, RiskGuard.classify("1만명 이상 구매 ,  Payment하기", pkg))
     }
 }

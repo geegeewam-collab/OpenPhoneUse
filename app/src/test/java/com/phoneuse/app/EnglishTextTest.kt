@@ -22,7 +22,7 @@ class EnglishTextTest {
 
     @Test
     fun fallbackTextReadsInEnglish() {
-        assertEquals("Task finished · Booked it", ReturnPolicy.fallbackText("Booked it"))
-        assertEquals("Task finished · Done", ReturnPolicy.fallbackText(null))
+        assertEquals("Task finished ,  Booked it", ReturnPolicy.fallbackText("Booked it"))
+        assertEquals("Task finished ,  Done", ReturnPolicy.fallbackText(null))
     }
 }

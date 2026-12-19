@@ -57,7 +57,7 @@ class CardsColumnTest {
 
     @Test fun roundTripsUsedAndRememberedMemories() {
         val withMemory = ReplyExtras(
-            usedMemories = listOf(MemoryRef(4, "엄마 · 요즘 등산 Start"), MemoryRef(9, "선물 예산 10만 원 안쪽")),
+            usedMemories = listOf(MemoryRef(4, "엄마 ,  요즘 등산 Start"), MemoryRef(9, "선물 예산 10만 원 안쪽")),
             remembered = listOf(MemoryRef(12, "엄마 생신 11.20")),
         )
         assertTrue(!withMemory.isEmpty)

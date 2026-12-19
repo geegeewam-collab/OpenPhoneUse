@@ -38,7 +38,7 @@ class AppRoutesTest {
 
     @Test fun theNoteNamesIdTaskSlotsAndOutline() {
         val note = AppRoutes.note(listOf(AppRoute(7, "뉴스 App에서 기사 Search", "[]", 1, "open_app 뉴스 → tap Search", 3, 0, 1)))!!
-        assertTrue(note, note.contains("- id 7: 뉴스 App에서 기사 Search (1 text) · open_app 뉴스 → tap Search"))
+        assertTrue(note, note.contains("- id 7: 뉴스 App에서 기사 Search (1 text) ,  open_app 뉴스 → tap Search"))
         assertNull(AppRoutes.note(emptyList()))
     }
 }

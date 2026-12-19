@@ -260,14 +260,14 @@ class SearchSummaryTest {
         val korean = Lang.korean
         try {
             Lang.korean = false
-            assertEquals("1 web search · 1 source cited", one.buttonLabel)
-            assertEquals("2 web searches · 3 sources cited", many.buttonLabel)
-            assertEquals("2 web searches · 1 source cited", oneSource.buttonLabel)
+            assertEquals("1 web search ,  1 source cited", one.buttonLabel)
+            assertEquals("2 web searches ,  3 sources cited", many.buttonLabel)
+            assertEquals("2 web searches ,  1 source cited", oneSource.buttonLabel)
             assertEquals("2 web searches", countOnly.buttonLabel)
-            assertEquals("Sources · 1", citationsOnly.buttonLabel)
+            assertEquals("Sources ,  1", citationsOnly.buttonLabel)
             Lang.korean = true
-            assertEquals("Web search 1회 · Sources 1", one.buttonLabel)
-            assertEquals("Web search 2회 · Sources 3", many.buttonLabel)
+            assertEquals("Web search 1회 ,  Sources 1", one.buttonLabel)
+            assertEquals("Web search 2회 ,  Sources 3", many.buttonLabel)
             assertEquals("Web search 2회", countOnly.buttonLabel)
             assertEquals("Sources 1", citationsOnly.buttonLabel)
         } finally {

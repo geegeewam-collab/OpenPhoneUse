@@ -111,6 +111,6 @@ class ScreenJournalTest {
     }
 
     @Test fun digestKeepsTheAppAndFirstLabels() {
-        assertEquals("[earlier screen: viva.republica.toss · 자산 | Wed익]", ScreenJournal.digest(screen("자산", "Wed익")))
+        assertEquals("[earlier screen: viva.republica.toss ,  자산 | Wed익]", ScreenJournal.digest(screen("자산", "Wed익")))
     }
 }

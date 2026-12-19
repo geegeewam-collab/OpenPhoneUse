@@ -1592,7 +1592,7 @@ class ToolExecutorTest {
         assertEquals("11Mon 20Sun", saved.date)
         assertEquals(5L, saved.conversationId)
         assertEquals("엄마 생신 선물", saved.origin)
-        // The chat shows "Remembered · <text> [Cancel]" for this memory.
+        // The chat shows "Remembered ,  <text> [Cancel]" for this memory.
         assertEquals(com.phoneuse.chat.MemoryRef(saved.id, saved.text), r.remembered)
         assertTrue(r.output, r.output.startsWith("OK") && "${saved.id}" in r.output)
         assertFalse(r.deviceTool)

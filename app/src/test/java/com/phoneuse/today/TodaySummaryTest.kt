@@ -57,7 +57,7 @@ class TodaySummaryTest {
         val parcels = listOf(ParcelRecord(1, "CJ대한통운", "123456789012", null, ParcelStage.OUT_FOR_DELIVERY, ago(0, 9), null))
         val mom = NoticeFact(NoticeJudgment(0, NoticeKind.MESSAGE, null, null, null, null, null, null, null, Sender.PERSON, true, ""), null, null)
         val tiles = TodaySummary.build(now, TodaySources(notifications, parcels, events = events, facts = mapOf("1" to mom, "4" to mom)))
-        assertEquals(TodayTile.Parcels(1, "UPS · Out for delivery", ParcelStage.OUT_FOR_DELIVERY), tiles[0])
+        assertEquals(TodayTile.Parcels(1, "UPS ,  Out for delivery", ParcelStage.OUT_FOR_DELIVERY), tiles[0])
         // The read message is no longer unread and needs no reply.
         assertEquals(TodayTile.Notifications(unread = 2, reply = 1), tiles[1])
         assertEquals(listOf("20:00", "21:00"), (tiles[2] as TodayTile.Events).items.map { it.time })
@@ -139,7 +139,7 @@ class TodaySummaryTest {
         )
         val tile = TodaySummary.build(now, TodaySources(parcels = parcels)).single() as TodayTile.Parcels
         assertEquals(2, tile.count)
-        assertEquals("운동Tue · Delivered", tile.line)
+        assertEquals("운동Tue ,  Delivered", tile.line)
         assertEquals(ParcelStage.DELIVERED, tile.stage)
     }
 }

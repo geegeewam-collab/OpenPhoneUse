@@ -42,7 +42,7 @@ class CardJsonTest {
 
     private val every = listOf(
         places,
-        """{"kind":"route","depart_at":"18:12","arrive_at":"18:52","summary":"여유 8분 · 40분",
+        """{"kind":"route","depart_at":"18:12","arrive_at":"18:52","summary":"여유 8분 ,  40분",
             "legs":[{"at":"18:12","kind":"walk","label":"집에서 출발","detail":"정류까지 5분"},
                     {"at":"18:18","kind":"bus","label":"472번 버스","detail":"6정거"},
                     {"at":"18:31","kind":"subway","label":"2호선 강남 방면","detail":"5정거"}],
@@ -55,7 +55,7 @@ class CardJsonTest {
             "sources":[{"title":"시립 미술관","url":"https://example.org"}]}""",
         """{"kind":"draft","channel":"sms","to":"집주인","body":"안녕하세요, 302호입니다."}""",
         """{"kind":"digest","groups":[{"label":"Needs a reply","tone":"urgent","items":[{"who":"엄마","text":"Evening 먹고 오니?","at":"19:12","action":"Write reply"}]},
-            {"label":"Everything else","tone":"muted","items":[{"text":"광고 4 · App 업데이트 2"}]}]}""",
+            {"label":"Everything else","tone":"muted","items":[{"text":"광고 4 ,  App 업데이트 2"}]}]}""",
         """{"kind":"stat","label":"11Mon 배달 App","value":"₩186,400","delta":"+₩32,100","bars":[{"label":"1주","value":42000},{"label":"2주","value":61000}]}""",
     )
 

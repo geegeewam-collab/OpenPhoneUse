@@ -159,8 +159,8 @@ class AgentLoopTest {
             }
 
             val latest = live.last()
-            val first = StepLog("Plan · Adjust volume", "In progress · Adjust volume\nPending · Open Spotify")
-            val next = StepLog("Plan · Open Spotify", "Done · Adjust volume\nIn progress · Open Spotify")
+            val first = StepLog("Plan ,  Adjust volume", "In progress ,  Adjust volume\nPending ,  Open Spotify")
+            val next = StepLog("Plan ,  Open Spotify", "Done ,  Adjust volume\nIn progress ,  Open Spotify")
             assertEquals(listOf(first), live.first())
             assertEquals("Set media volume", latest[1].text)
             assertEquals(listOf(first, latest[1], next, next), latest)
@@ -833,13 +833,13 @@ class AgentLoopTest {
             instructions = "custom prompt",
             appTips = { pkg ->
                 asked += pkg
-                "[App 조작 요령 · $pkg] Search → 탭"
+                "[App 조작 요령 ,  $pkg] Search → 탭"
             },
         )
         val events = loop.run(emptyList(), "t", observeFirst = true).toList()
         // Looked up once for com.app, and the note is in the very first model input.
         assertEquals(listOf("com.app"), asked)
-        assertTrue(model.inputs[0].any { it is InputItem.UserText && it.text.startsWith("[App 조작 요령 · com.app]") })
+        assertTrue(model.inputs[0].any { it is InputItem.UserText && it.text.startsWith("[App 조작 요령 ,  com.app]") })
         val done = events.filterIsInstance<AgentEvent.DeviceTaskDone>().single()
         assertEquals("com.app", done.packageName)
         assertEquals(listOf("탭: A", "탭: A"), done.actions)
@@ -910,7 +910,7 @@ class AgentLoopTest {
         }
         val third = texts(model.inputs[2])
         assertEquals(third.toString(), 1, third.count { "# Screen\napp: com.app" in it })
-        val digest = "# Screen\n[earlier screen: com.app · A | B | C | D]"
+        val digest = "# Screen\n[earlier screen: com.app ,  A | B | C | D]"
         assertEquals(third.toString(), 2, third.count { it.endsWith(digest) })
         // The newest one is the last tool result, and the result line before a cut screen stays.
         // The fake screen never changes, so each tap also says so.
@@ -1196,7 +1196,7 @@ class AgentLoopTest {
         assertTrue(firstTap.output, firstTap.output.contains("Seen before: this screen looks the same as after step 0 (start) (2 visits)."))
         val later = model.inputs[2]
         val earlier = later.filterIsInstance<InputItem.FunctionOutput>().first()
-        assertTrue(earlier.output, earlier.output.endsWith("[earlier screen: com.app · A | B | C | D]"))
+        assertTrue(earlier.output, earlier.output.endsWith("[earlier screen: com.app ,  A | B | C | D]"))
         val second = later.filterIsInstance<InputItem.FunctionOutput>().last()
         assertTrue(second.output, second.output.contains("after step 0 (start), step 1 (탭: A) (3 visits)"))
     }

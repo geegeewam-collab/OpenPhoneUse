@@ -86,7 +86,7 @@ class ConnectorsTest {
         assertEquals(ActionFact.Declined, declined.fact)
         val (category, summary) = gate.confirms.single()
         assertEquals(RiskCategory.SEND, category)
-        assertTrue(summary, summary.startsWith("srv · send_message: "))
+        assertTrue(summary, summary.startsWith("srv ,  send_message: "))
         assertFalse(summary.contains('\n'))
         assertFalse("no tools/call after a decline", "tools/call" in methods)
 

@@ -96,7 +96,7 @@ class ConfirmCopyTest {
         val c = confirmCopy(RiskCategory.SEND, SmsTool.confirmSummary("김민Wed (01012345678)", "곧 가"))
         assertEquals("김민Wed (01012345678)에게 이 SMS를 보낼까요?", c.question)
         assertEquals(listOf("곧 가"), c.details)
-        assertEquals("받는 사람 김민Wed (01012345678) · 3자", c.note)
+        assertEquals("받는 사람 김민Wed (01012345678) ,  3자", c.note)
     }
 
     @Test

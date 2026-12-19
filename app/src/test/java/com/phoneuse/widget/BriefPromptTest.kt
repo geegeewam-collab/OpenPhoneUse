@@ -49,9 +49,9 @@ class BriefPromptTest {
     @Test
     fun countsAndRoutinesAreFacts() {
         val lines = BriefPrompt.lines(
-            BriefFacts(now, parcels = TodayTile.Parcels(2, "UPS · Out for delivery", com.phoneuse.understand.ParcelStage.OUT_FOR_DELIVERY), unread = 5, replies = 2, routines = listOf("Evening 정리" to ms(21))),
+            BriefFacts(now, parcels = TodayTile.Parcels(2, "UPS ,  Out for delivery", com.phoneuse.understand.ParcelStage.OUT_FOR_DELIVERY), unread = 5, replies = 2, routines = listOf("Evening 정리" to ms(21))),
         )
-        assertTrue(lines.contains("Today Parcels: 2 (UPS · Out for delivery)"))
+        assertTrue(lines.contains("Today Parcels: 2 (UPS ,  Out for delivery)"))
         assertTrue(lines.contains("Needs a reply한 메시지: 2"))
         assertTrue(lines.contains("Today Unread alerts: 5"))
         assertTrue(lines.contains("Routine: 21:00 Evening 정리"))

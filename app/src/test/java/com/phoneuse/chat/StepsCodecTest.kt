@@ -27,7 +27,7 @@ class StepsCodecTest {
     }
 
     @Test fun savedRowsKeepRepeatedPlanUpdatesInOrder() {
-        val plan = StepLog("Plan · Adjust volume", "Done · Find speaker\nIn progress · Adjust volume")
+        val plan = StepLog("Plan ,  Adjust volume", "Done ,  Find speaker\nIn progress ,  Adjust volume")
         val steps = listOf(StepLog("Wait for speaker"), plan, StepLog("Set media volume", "The phone reported 53%."), plan)
         assertEquals(steps, StepsCodec.decode(StepsCodec.encode(steps)))
     }

@@ -35,7 +35,7 @@ class AssistSuggestionsTest {
     private val five = """
         {"title":"골Thu 칼국Wed","actions":[
           {"label":"Save해 두기","prompt":"이 가게를 '가볼 곳'으로 Remember this","hint":"‘가볼 곳’ Thu록"},
-          {"label":"Here까지 얼마나 걸려?","prompt":"골Thu 칼국Wed까지 대중교통으로 얼마나 걸려?","hint":"대중교통 · 도보"},
+          {"label":"Here까지 얼마나 걸려?","prompt":"골Thu 칼국Wed까지 대중교통으로 얼마나 걸려?","hint":"대중교통 ,  도보"},
           {"label":"리뷰 Summary해 줘","prompt":"이 가게 리뷰를 Summary해 줘","hint":"최근 50"},
           {"label":"친구에게 Send","prompt":"이 가게 주소와 영업시간을 친구에게 보낼 메시지로 써 줘","hint":"주소 + 영업시간"},
           {"label":"Sat요Sun 점심 Add event","prompt":"Sat요Sun 12시에 골Thu 칼국Wed 점심 Events 넣어 줘","hint":"12:00"},

@@ -23,7 +23,7 @@ class NotifyTextTest {
             | Headphones | **29,900원** |
             | 케이스 | 9,900원 |
         """.trimIndent()
-        assertEquals("상품 · 가격\nHeadphones · 29,900원\n케이스 · 9,900원", NotifyText.plain(md))
+        assertEquals("상품 ,  가격\nHeadphones ,  29,900원\n케이스 ,  9,900원", NotifyText.plain(md))
     }
 
     @Test

@@ -99,7 +99,7 @@ class ProactiveEngineTest {
         val out = ParcelRecord(7, "CJ대한통운", "123456789012", null, ParcelStage.OUT_FOR_DELIVERY, ms(now.minusMinutes(5)), null)
         val first = ProactiveEngine.plan(now, NudgeSources(parcels = listOf(out)), settings, emptyList()).single()
         assertEquals("parcel:7:out_for_delivery", first.dedupeKey)
-        assertEquals("UPS · Out for delivery", first.body)
+        assertEquals("UPS ,  Out for delivery", first.body)
         val log = listOf(sent(first, now))
         assertTrue(ProactiveEngine.plan(now.plusMinutes(15), NudgeSources(parcels = listOf(out)), settings, log).isEmpty())
         // The same parcel delivered later is one more nudge.
@@ -147,12 +147,12 @@ class ProactiveEngineTest {
         val planned = ProactiveEngine.plan(now, unusual(now), settings, emptyList())
         val n = planned.single()
         assertEquals(NudgeKind.UNUSUAL_PAYMENT, n.kind)
-        assertEquals("배달의민족 ₩90,000 · 평소 ₩21,000", n.body)
+        assertEquals("배달의민족 ₩90,000 ,  평소 ₩21,000", n.body)
         // An ordinary payment waits for the 21:00 total.
         val usual = NudgeSources(payments = unusual(now).payments.dropLast(1) + PaymentRecord("배달의민족", 25_000, ms(now.minusMinutes(10))))
         assertTrue(ProactiveEngine.plan(now, usual, settings, emptyList()).isEmpty())
         val evening = ProactiveEngine.plan(at(2, 21, 1), usual, settings, emptyList()).single()
-        assertEquals("Today Payment 1건 · ₩25,000", evening.title)
+        assertEquals("Today Payment 1건 ,  ₩25,000", evening.title)
         // A first payment somewhere has no "usual" to compare with.
         val first = NudgeSources(payments = listOf(PaymentRecord("항공사", 900_000, ms(now.minusMinutes(1)))))
         assertTrue(ProactiveEngine.plan(now, first, settings, emptyList()).isEmpty())
@@ -172,7 +172,7 @@ class ProactiveEngineTest {
         )
         val n = ProactiveEngine.plan(now, NudgeSources(asks = asks), settings, emptyList()).single { it.kind == NudgeKind.ROUTINE }
         assertEquals("Routines 만들어줘: Every day 8시에 Today  Weather 알려 줘", n.actions.single().prompt)
-        assertTrue(n.body.startsWith("“Today  Weather 알려 줘” · This week 3번"))
+        assertTrue(n.body.startsWith("“Today  Weather 알려 줘” ,  This week 3번"))
         // Twice is not a habit yet; older than a week does not count.
         assertTrue(ProactiveEngine.plan(now, NudgeSources(asks = asks.drop(1)), settings, emptyList()).none { it.kind == NudgeKind.ROUTINE })
         assertTrue(ProactiveEngine.plan(at(12, 9), NudgeSources(asks = asks), settings, emptyList()).none { it.kind == NudgeKind.ROUTINE })
@@ -187,7 +187,7 @@ class ProactiveEngineTest {
         val settings = settings.copy(enabled = NudgeKind.entries.toSet() - NudgeKind.BRIEFING)
         val before = ProactiveEngine.plan(at(17, 9, 30), sources, settings, emptyList()).single()
         assertEquals(NudgeKind.ANNIVERSARY, before.kind)
-        assertEquals("기념Sun이 3Sun 남았어요 · 11Mon 20Sun Fri요Sun", before.title)
+        assertEquals("기념Sun이 3Sun 남았어요 ,  11Mon 20Sun Fri요Sun", before.title)
         assertEquals(listOf("Pick a gift", "Later"), before.actions.map { it.label })
         // Not yet at 08:00, and nothing on other days.
         assertTrue(ProactiveEngine.plan(at(17, 8), sources, settings, emptyList()).none { it.kind == NudgeKind.ANNIVERSARY })

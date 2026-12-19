@@ -28,7 +28,7 @@ class RoutineEnglishTest {
     }
 
     @Test fun whenTextInEnglish() {
-        assertEquals("07:30 · Weekdays", RoutineText.whenText(Trigger.Time(7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY))))
+        assertEquals("07:30 ,  Weekdays", RoutineText.whenText(Trigger.Time(7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY))))
         assertEquals("When charging starts", RoutineText.whenText(Trigger.Device(DeviceKind.CHARGER_CONNECTED, null)))
         assertEquals("1 h 30 min", RoutineText.minutes(90))
     }
@@ -65,6 +65,6 @@ class RoutineEnglishTest {
         assertEquals("Parcels", parcel().draft.notifKeyword)
         Region.country = "US"
         assertEquals("deliver", parcel().draft.notifKeyword)
-        assertEquals("When a 'deliver' notification arrives · courier, expected arrival, what to do", parcel().description)
+        assertEquals("When a 'deliver' notification arrives ,  courier, expected arrival, what to do", parcel().description)
     }
 }

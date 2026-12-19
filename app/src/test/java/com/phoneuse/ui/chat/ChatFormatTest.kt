@@ -31,10 +31,10 @@ class ChatFormatTest {
 
     @Test
     fun homeDateLine() {
-        assertEquals("11.01 Sun · Evening 7:40", homeDateLine(now, zone))
-        assertEquals("11.02 Mon · 오전 9:05", homeDateLine(at(2026, 11, 2, 9, 5), zone))
-        assertEquals("11.02 Mon · Early morning 12:30", homeDateLine(at(2026, 11, 2, 0, 30), zone))
-        assertEquals("11.02 Mon · Afternoon 12:00", homeDateLine(at(2026, 11, 2, 12, 0), zone))
+        assertEquals("11.01 Sun ,  Evening 7:40", homeDateLine(now, zone))
+        assertEquals("11.02 Mon ,  오전 9:05", homeDateLine(at(2026, 11, 2, 9, 5), zone))
+        assertEquals("11.02 Mon ,  Early morning 12:30", homeDateLine(at(2026, 11, 2, 0, 30), zone))
+        assertEquals("11.02 Mon ,  Afternoon 12:00", homeDateLine(at(2026, 11, 2, 12, 0), zone))
     }
 
     @Test
@@ -70,8 +70,8 @@ class ChatFormatTest {
         val was = Lang.korean
         Lang.korean = false
         try {
-            assertEquals("Sun, Nov 1 · 7:40 PM", homeDateLine(now, zone))
-            assertEquals("Mon, Nov 2 · 3:21 AM", homeDateLine(at(2026, 11, 2, 3, 21), zone))
+            assertEquals("Sun, Nov 1 ,  7:40 PM", homeDateLine(now, zone))
+            assertEquals("Mon, Nov 2 ,  3:21 AM", homeDateLine(at(2026, 11, 2, 3, 21), zone))
             assertEquals("Sat", conversationTime(at(2026, 10, 31, 9, 0), now, zone))
             assertEquals("Oct 25", conversationTime(at(2026, 10, 25, 9, 0), now, zone))
             assertEquals("Yesterday", relativeDay(at(2026, 10, 31, 9, 0), now, zone))
