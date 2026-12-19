@@ -174,7 +174,7 @@ fun DrawerContent(
     confirmDelete?.let { conv ->
         DeleteDialog(
             title = “Delete this chat?”,
-            body = “”${conv.title}” and all its messages will be deleted. This can’t be undone.”,
+            body = “\u201C${conv.title}\u201D and all its messages will be deleted. This can\u2019t be undone.”,
             confirm = “Delete”,
             onConfirm = {
                 onDelete(conv.id)
