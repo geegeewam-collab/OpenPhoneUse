@@ -22,14 +22,14 @@ object ModelProviders {
 
     /** The Chat Completions backend of Grok and Gemini; null for the others. */
     fun endpoint(mode: AuthMode): ChatCompletionsClient.Endpoint? = when (mode) {
-        AuthMode.GROK -> ChatCompletionsClient.Endpoint(XAI_BASE_URL, tr("Check your xAI API key", "xAI API 키를 확인해 주세요"))
-        AuthMode.GEMINI -> ChatCompletionsClient.Endpoint(GEMINI_BASE_URL, tr("Check your Gemini API key", "Gemini API 키를 확인해 주세요"))
+        AuthMode.GROK -> ChatCompletionsClient.Endpoint(XAI_BASE_URL, "Check your xAI API key")
+        AuthMode.GEMINI -> ChatCompletionsClient.Endpoint(GEMINI_BASE_URL, "Check your Gemini API key")
         else -> null
     }
 
     /** The Chat Completions backend of [AuthMode.COMPATIBLE] at the base URL the user saved. */
     fun compatibleEndpoint(baseUrl: String): ChatCompletionsClient.Endpoint =
-        ChatCompletionsClient.Endpoint(baseUrl, tr("Check the API key for this server", "이 서버의 API 키를 확인해 주세요"))
+        ChatCompletionsClient.Endpoint(baseUrl, "Check the API key for this server")
 
     /** The encrypted secret that holds this provider's API key; null for the ChatGPT sign-in. */
     fun secretName(mode: AuthMode): String? = when (mode) {
@@ -115,12 +115,12 @@ object ModelProviders {
     }
 
     fun label(mode: AuthMode): String = when (mode) {
-        AuthMode.CHATGPT -> tr("ChatGPT subscription", "ChatGPT 구독")
-        AuthMode.API_KEY -> tr("OpenAI API key", "OpenAI API 키")
+        AuthMode.CHATGPT -> "ChatGPT subscription"
+        AuthMode.API_KEY -> "OpenAI API key"
         AuthMode.CLAUDE -> "Claude"
         AuthMode.GROK -> "Grok"
         AuthMode.GEMINI -> "Gemini"
-        AuthMode.COMPATIBLE -> tr("OpenAI-compatible", "OpenAI 호환")
+        AuthMode.COMPATIBLE -> "OpenAI-compatible"
     }
 
     /**

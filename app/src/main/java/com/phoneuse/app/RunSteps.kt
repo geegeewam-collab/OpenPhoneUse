@@ -18,7 +18,7 @@ internal class RunSteps(private val publish: (List<StepLog>) -> Unit) {
         if (finished) return
         rows += if (stepId == null) step else {
             actions[stepId] = Action(rows.size)
-            step.copy(detail = tr("Waiting for the result.", "결과를 기다리고 있어요."))
+            step.copy(detail = "Waiting for the result.")
         }
         publish(rows.toList())
     }

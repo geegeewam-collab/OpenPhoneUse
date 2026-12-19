@@ -66,8 +66,8 @@ internal fun LicensesPage(onBack: () -> Unit, modifier: Modifier) {
             Modifier.fillMaxWidth().height(56.dp).padding(start = 6.dp, end = 6.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBtn(PuIcons.Back, tr("Back", "뒤로"), onBack)
-            Text(tr("Open-source licenses", "오픈소스 라이선스"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, textAlign = TextAlign.Center)
+            IconBtn(PuIcons.Back, "Back", onBack)
+            Text("Open-source licenses", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, textAlign = TextAlign.Center)
             Spacer(Modifier.width(44.dp))
         }
         val list = notices
@@ -78,22 +78,19 @@ internal fun LicensesPage(onBack: () -> Unit, modifier: Modifier) {
                 .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
         ) {
             Text(
-                tr(
-                    "OpenPhoneUse's own code is under the MIT License. This build also bundles the libraries below, each under its own license.",
-                    "OpenPhoneUse의 코드는 MIT 라이선스예요. 이 앱에는 아래 라이브러리도 들어 있고, 각자의 라이선스를 따라요.",
-                ),
+                "Jarvis is built on OpenPhoneUse (MIT License). This build also bundles the libraries below, each under its own license.",
                 Modifier.padding(horizontal = 6.dp, vertical = 4.dp), fontSize = 12.5.sp, lineHeight = 18.sp, color = c.textSub,
             )
             if (list == null) return@Column
             if (list.libraries.isEmpty()) {
-                Text(tr("Couldn't load the list.", "목록을 불러오지 못했어요."), Modifier.padding(6.dp), fontSize = 14.sp, color = c.textSub)
+                Text("Couldn't load the list.", Modifier.padding(6.dp), fontSize = 14.sp, color = c.textSub)
                 return@Column
             }
-            SectionTitle(tr("Libraries · ${list.libraries.size}", "라이브러리 · ${list.libraries.size}개"))
+            SectionTitle("Libraries · ${list.libraries.size}")
             LicenseGroup {
                 list.libraries.forEachIndexed { i, lib -> LibraryRow(lib, first = i == 0, texts = list.texts) }
             }
-            SectionTitle(tr("License texts", "라이선스 전문"))
+            SectionTitle("License texts")
             LicenseGroup {
                 list.texts.forEachIndexed { i, license ->
                     val open = opened == license.id
@@ -110,7 +107,7 @@ internal fun LicensesPage(onBack: () -> Unit, modifier: Modifier) {
                         } else if (open) {
                             Text(license.text, Modifier.padding(top = 6.dp), style = MonoStyle, fontSize = 11.5.sp, lineHeight = 16.sp, color = c.textSub)
                         } else {
-                            Text(tr("Tap to read", "눌러서 보기"), fontSize = 12.5.sp, color = c.textSub)
+                            Text("Tap to read", fontSize = 12.5.sp, color = c.textSub)
                         }
                     }
                 }

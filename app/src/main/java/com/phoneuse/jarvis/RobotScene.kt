@@ -7,7 +7,7 @@ import kotlin.math.pow
 import kotlin.math.tan
 
 /** The parts drawn each frame. GLOW parts are unlit and blended; their mesh's shade is opacity. */
-enum class Part(val glow: Boolean) { SHADOW(true), RING(false), HEAD(false), EYE(false), PUPIL(false), LID(false), HIGHLIGHT(true), MOUTH(true) }
+enum class Part(val glow: Boolean) { SHADOW(true), RING(false), HEAD(false), EYE(false), PUPIL(false), LID(false), HIGHLIGHT(true) }
 
 class DrawItem(val part: Part, val model: FloatArray, val color: FloatArray, val emissive: FloatArray, val alpha: Float)
 
@@ -73,7 +73,6 @@ object RobotScene {
             DrawItem(Part.PUPIL, Mat4.chain(iris, Mat4.translate(0f, 0f, RobotMesh.PUPIL_Z), Mat4.scale(1f, 1f, 0.3f)), INK, NONE, 1f),
             DrawItem(Part.LID, lid, BONE, NONE, 1f),
             DrawItem(Part.HIGHLIGHT, Mat4.chain(iris, Mat4.translate(-0.072f, 0.077f, 0.415f)), floatArrayOf(1f, 1f, 1f), NONE, smooth(0.55f, 0.85f, p.lid) * 0.9f),
-            DrawItem(Part.MOUTH, skull, ORANGE, NONE, p.mouthGlow),
         )
     }
 

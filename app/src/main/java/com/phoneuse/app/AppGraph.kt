@@ -82,7 +82,7 @@ object AppGraph {
             settings.themeMode
                 .catch { e ->
                     android.util.Log.w("AppGraph", "reading the theme failed", e)
-                    emit(ThemeMode.SYSTEM)
+                    emit(ThemeMode.DARK)
                 }
                 .collect { theme.value = it }
         }
@@ -93,7 +93,7 @@ object AppGraph {
         }
         scope.launch {
             delay(THEME_WAIT_MS)
-            theme.compareAndSet(null, ThemeMode.SYSTEM)
+            theme.compareAndSet(null, ThemeMode.DARK)
             size.compareAndSet(null, FontSize.DEFAULT)
         }
         voiceLanguage = settings.voiceLanguage.catch { emit(SettingsStore.DEFAULT_VOICE_LANGUAGE) }

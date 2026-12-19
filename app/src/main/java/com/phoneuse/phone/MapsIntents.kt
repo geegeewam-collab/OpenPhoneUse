@@ -17,10 +17,10 @@ object MapsIntents {
     const val GOOGLE = "com.google.android.apps.maps"
 
     fun appName(pkg: String?): String = when (pkg) {
-        NAVER -> tr("Naver Map", "네이버 지도")
-        KAKAO -> tr("KakaoMap", "카카오맵")
-        GOOGLE -> tr("Google Maps", "Google 지도")
-        else -> tr("Web map", "웹 지도")
+        NAVER -> "Naver Map"
+        KAKAO -> "KakaoMap"
+        GOOGLE -> "Google Maps"
+        else -> "Web map"
     }
 
     /** Where a route goes: the URI and the app package it is meant for (null: any browser or app). */

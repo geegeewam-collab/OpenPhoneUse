@@ -67,12 +67,12 @@ data class QuickAction(
 )
 
 val QUICK_ACTIONS get() = listOf(
-    QuickAction(tr("Find nearby", "근처 찾기"), tr("Find a pharmacy that's open nearby", "근처에 문 연 약국 찾아줘"), { PuIcons.Pin }, accent = true, short = tr("Nearby", "근처")),
-    QuickAction(tr("When to go?", "언제 나가?"), tr("I'm meeting at Gangnam Station at 7. When should I leave?", "7시에 강남역 약속인데 언제 나가야 돼?"), { PuIcons.Route }, short = tr("Directions", "길찾기")),
-    QuickAction(tr("Find photos", "사진 찾기"), tr("Sort today's photos into folders by date", "오늘 찍은 사진 날짜별 폴더로 정리해줘"), { PuIcons.Photo }, short = tr("Photos", "사진")),
-    QuickAction(tr("Sum up alerts", "알림 요약"), tr("Summarize my unread notifications", "안 읽은 알림 요약해줘"), { PuIcons.Lines }, short = tr("Alerts", "알림")),
-    QuickAction(tr("Add event", "일정 넣기"), tr("Add a dentist appointment tomorrow at 3 PM", "내일 오후 3시 치과 일정 넣어줘"), { PuIcons.Calendar }, short = tr("Events", "일정")),
-    QuickAction(tr("Tidy files", "파일 정리"), tr("Tidy up my Downloads folder", "다운로드 폴더 정리해줘"), { PuIcons.Folder }, short = tr("Files", "파일")),
+    QuickAction("Find nearby", "Find a pharmacy that's open nearby", { PuIcons.Pin }, accent = true, short = "Nearby"),
+    QuickAction("When to go?", "I'm heading to town at 7. When should I leave?", { PuIcons.Route }, short = "Directions"),
+    QuickAction("Find photos", "Sort today's photos into folders by date", { PuIcons.Photo }, short = "Photos"),
+    QuickAction("Sum up alerts", "Summarize my unread notifications", { PuIcons.Lines }, short = "Alerts"),
+    QuickAction("Add event", "Add a dentist appointment tomorrow at 3 PM", { PuIcons.Calendar }, short = "Events"),
+    QuickAction("Tidy files", "Tidy up my Downloads folder", { PuIcons.Folder }, short = "Files"),
 )
 
 /** From this width the home takes board UnfoldedHome's layout (the unfolded two-pane chat column). */
@@ -159,7 +159,7 @@ fun HomeContent(
                 if (nudges.isNotEmpty()) NudgeCards(nudges, now, onNudgeAction, onNudgeClose)
 
                 if (layoutReady && layout.slots.isEmpty() && !editing) {
-                    PuButton(tr("Add your first widget", "첫 위젯 추가"), { picker = true }, Modifier.fillMaxWidth())
+                    PuButton("Add your first widget", { picker = true }, Modifier.fillMaxWidth())
                 } else if (layoutReady) {
                     TodayWidgetBoard(
                         tiles = tiles, actions = tileActions, layout = layout, scrollState = scroll,
@@ -179,7 +179,7 @@ fun HomeContent(
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(tr("Try it now", "바로 해보기"), Modifier.padding(horizontal = 4.dp), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.textSub)
+                        Text("Try it now", Modifier.padding(horizontal = 4.dp), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.textSub)
                         for (row in QUICK_ACTIONS.chunked(3)) {
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (qa in row) QuickTile(qa, Modifier.weight(1f).fillMaxHeight()) { onQuickAction(qa) }
@@ -201,8 +201,8 @@ fun HomeContent(
                         ) {
                             Text(
                                 buildAnnotatedString {
-                                    withStyle(androidx.compose.ui.text.SpanStyle(color = c.textSub)) { append(tr("Continue · ", "이어서 · ")) }
-                                    append(latest.title.ifBlank { tr("New chat", "새 대화") })
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = c.textSub)) { append("Continue · ") }
+                                    append(latest.title.ifBlank { "New chat" })
                                 },
                                 Modifier.weight(1f),
                                 fontSize = 14.sp,
@@ -241,7 +241,7 @@ private fun QuickTile(qa: QuickAction, modifier: Modifier, label: String = qa.la
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.line, shape)
-            .clickable(role = Role.Button, onClickLabel = tr("Put an example in the input", "입력창에 예시 넣기"), onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = "Put an example in the input", onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {

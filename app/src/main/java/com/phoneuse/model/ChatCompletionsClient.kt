@@ -223,7 +223,7 @@ class ChatCompletionsClient(
     private fun keyRefused(status: Int, reason: String?): String {
         val key = apiKey.trim()
         val said = reason?.let { if (key.length >= 4) it.replace(key, "***") else it }?.trim().orEmpty()
-        val head = if (key.isEmpty()) "HTTP $status, " + tr("no API key was sent", "API 키를 보내지 않았어요") else "HTTP $status"
+        val head = if (key.isEmpty()) "HTTP $status, " + "no API key was sent" else "HTTP $status"
         return endpoint.unauthorizedMessage + " (" + head + (if (said.isNotEmpty()) ": $said" else "") + ")"
     }
 

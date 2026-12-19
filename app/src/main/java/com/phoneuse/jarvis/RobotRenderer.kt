@@ -4,7 +4,6 @@ import android.opengl.GLES30
 import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.FloatBuffer
 
 /**
  * Draws Jarvis with OpenGL ES 3 into a transparent surface. Must be created and used on the drawing thread that owns
@@ -18,9 +17,6 @@ class RobotRenderer {
     private val meshes = HashMap<Part, Gpu>()
     private var width = 1
     private var height = 1
-    private val mouthPos = FloatArray(RobotMesh.mouthVertexCount() * 3)
-    private val mouthAlpha = FloatArray(RobotMesh.mouthVertexCount())
-    private var mouthBuffer: FloatBuffer? = null
 
     fun create() {
         lit = program(LIT_VS, LIT_FS)
@@ -34,12 +30,6 @@ class RobotRenderer {
         meshes[Part.LID] = upload(RobotMesh.sphere(RobotMesh.LID_R, 40, 16, (Math.PI / 2).toFloat()))
         meshes[Part.HIGHLIGHT] = upload(RobotMesh.sphere(0.028f, 12, 8))
         meshes[Part.SHADOW] = upload(RobotMesh.shadowDisc())
-        RobotMesh.mouth(0f, mouthPos, mouthAlpha)
-        meshes[Part.MOUTH] = upload(
-            Mesh(mouthPos, FloatArray(mouthPos.size), mouthAlpha, RobotMesh.mouthIndices),
-            dynamic = true,
-        )
-        mouthBuffer = ByteBuffer.allocateDirect(RobotMesh.mouthVertexCount() * STRIDE).order(ByteOrder.nativeOrder()).asFloatBuffer()
     }
 
     fun resize(w: Int, h: Int) {
@@ -57,7 +47,6 @@ class RobotRenderer {
         val vp = RobotScene.viewProj(aspect)
         val cam = RobotScene.cameraPos
         val items = RobotScene.items(pose)
-        updateMouth(pose.mouthCurve)
 
         // The contact shadow first, without writing depth, so the body covers it.
         GLES30.glEnable(GLES30.GL_BLEND)
@@ -80,13 +69,13 @@ class RobotRenderer {
             GLES30.glDrawElements(GLES30.GL_TRIANGLES, gpu.count, GLES30.GL_UNSIGNED_INT, 0)
         }
 
-        // Light coming through: the mouth seam and the glint in the eye, over the shell.
+        // The glint in the eye, blended over the shell.
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GLES30.glDepthMask(false)
         GLES30.glEnable(GLES30.GL_POLYGON_OFFSET_FILL)
         GLES30.glPolygonOffset(-2f, -2f)
-        for (it in items) if (it.part == Part.MOUTH || it.part == Part.HIGHLIGHT) drawFlat(it, vp)
+        for (it in items) if (it.part == Part.HIGHLIGHT) drawFlat(it, vp)
         GLES30.glDisable(GLES30.GL_POLYGON_OFFSET_FILL)
         GLES30.glDepthMask(true)
         GLES30.glDisable(GLES30.GL_BLEND)
@@ -102,20 +91,6 @@ class RobotRenderer {
         GLES30.glUniform1f(GLES30.glGetUniformLocation(flat, "uAlpha"), item.alpha)
         GLES30.glBindVertexArray(gpu.vao)
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, gpu.count, GLES30.GL_UNSIGNED_INT, 0)
-    }
-
-    private fun updateMouth(curve: Float) {
-        val gpu = meshes[Part.MOUTH] ?: return
-        val buf = mouthBuffer ?: return
-        RobotMesh.mouth(curve, mouthPos, mouthAlpha)
-        buf.clear()
-        for (i in 0 until RobotMesh.mouthVertexCount()) {
-            buf.put(mouthPos, i * 3, 3); buf.put(0f); buf.put(0f); buf.put(1f); buf.put(mouthAlpha[i])
-        }
-        buf.flip()
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, gpu.vbo)
-        GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, buf.remaining() * 4, buf)
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
     }
 
     fun release() {

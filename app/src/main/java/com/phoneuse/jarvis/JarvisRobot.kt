@@ -25,7 +25,7 @@ fun JarvisRobot(driver: RobotDriver, modifier: Modifier = Modifier, onTouched: (
     val touched by rememberUpdatedState(onTouched)
     Box(
         modifier
-            .semantics { contentDescription = tr("Jarvis", "자비스") }
+            .semantics { contentDescription = "Jarvis" }
             .pointerInput(driver) {
                 detectTapGestures { at ->
                     touched()

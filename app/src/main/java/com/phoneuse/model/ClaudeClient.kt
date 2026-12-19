@@ -414,7 +414,7 @@ class ClaudeClient(
         }
         // A refused turn may stop mid-call: none of its calls run.
         if (stop == "refusal") {
-            val reply = if (hasText) text.toString() else tr("Claude declined this request.", "Claude가 이 요청을 거절했어요.")
+            val reply = if (hasText) text.toString() else "Claude declined this request."
             return ModelTurn(reply, emptyList(), usage) to stop
         }
         return ModelTurn(if (hasText) text.toString() else null, calls, usage, cited.withUniqueUrls()) to stop
@@ -459,7 +459,7 @@ class ClaudeClient(
         private const val MAX_CONTINUATIONS = 3
         private const val ERROR_BODY_LIMIT = 500
 
-        private val UNAUTHORIZED get() = tr("Check your Claude API key", "Claude API 키를 확인해 주세요")
+        private val UNAUTHORIZED get() = "Check your Claude API key"
 
         /** Models that rejected output_config.effort / adaptive thinking; not sent to them again this session. */
         private val noEffort: MutableSet<String> = ConcurrentHashMap.newKeySet()

@@ -27,12 +27,12 @@ fun confirmCopy(category: RiskCategory, summary: String): ConfirmCopy {
         val (paths, extra) = trash
         val total = paths.size + extra
         return ConfirmCopy(
-            kicker = tr("Confirm delete", "삭제 확인"),
-            question = tr("Move $total file${if (total == 1) "" else "s"} to the trash?", "파일 ${total}개를 휴지통으로 옮길까요?"),
-            details = paths + listOfNotNull(if (extra > 0) tr("$extra more", "외 ${extra}개") else null),
+            kicker = "Confirm delete",
+            question = "Move $total file${if (total == 1) "" else "s"} to the trash?",
+            details = paths + listOfNotNull(if (extra > 0) "$extra more" else null),
             monoDetails = true,
-            note = tr("Moves them to the app's trash folder (.PhoneUseTrash). You can restore them later.", "앱 휴지통 폴더(.PhoneUseTrash)로 옮겨요. 나중에 되돌릴 수 있어요."),
-            allowLabel = tr("Move to trash", "휴지통으로 옮기기"),
+            note = "Moves them to the app's trash folder (.PhoneUseTrash). You can restore them later.",
+            allowLabel = "Move to trash",
         )
     }
     if (category == RiskCategory.SEND && summary.startsWith(SmsTool.CONFIRM_PREFIX)) {
@@ -42,12 +42,12 @@ fun confirmCopy(category: RiskCategory, summary: String): ConfirmCopy {
         val named = to.any(Char::isLetter)
         val body = rest.substringAfter('\n', "")
         return ConfirmCopy(
-            kicker = tr("Confirm text message", "문자 전송 확인"),
-            question = tr("Send this text to $to?", if (named) "${to}에게 이 문자를 보낼까요?" else "${to}에 이 문자를 보낼까요?"),
+            kicker = "Confirm text message",
+            question = "Send this text to $to?",
             details = listOf(body),
             monoDetails = false,
-            note = tr("To $to · ${body.length} characters", "${if (named) "받는 사람" else "받는 번호"} $to · ${body.length}자"),
-            allowLabel = tr("Send", "보내기"),
+            note = "To $to · ${body.length} characters",
+            allowLabel = "Send",
         )
     }
     if (category == RiskCategory.SEND && summary.startsWith(CallTool.CONFIRM_PREFIX)) {
@@ -55,12 +55,12 @@ fun confirmCopy(category: RiskCategory, summary: String): ConfirmCopy {
         val number = rest.substringBefore('\n').trim()
         val name = rest.substringAfter('\n', "").trim()
         return ConfirmCopy(
-            kicker = tr("Confirm call", "전화 확인"),
-            question = if (name.isEmpty()) tr("Call $number?", "${number}에 전화할까요?") else tr("Call $name?", "${name}에게 전화할까요?"),
+            kicker = "Confirm call",
+            question = if (name.isEmpty()) "Call $number?" else "Call $name?",
             details = if (name.isEmpty()) emptyList() else listOf(number),
             monoDetails = false,
-            note = tr("The call starts right away.", "허용하면 바로 전화가 걸려요."),
-            allowLabel = tr("Call", "전화 걸기"),
+            note = "The call starts right away.",
+            allowLabel = "Call",
         )
     }
     if (category == RiskCategory.CHANGE && summary.startsWith(AlarmTool.ALARM_PREFIX)) {
@@ -68,42 +68,42 @@ fun confirmCopy(category: RiskCategory, summary: String): ConfirmCopy {
         val lines = summary.removePrefix(AlarmTool.ALARM_PREFIX).split('\n').map { it.trim() }
         val time = lines.first()
         return ConfirmCopy(
-            kicker = tr("Confirm alarm", "알람 확인"),
-            question = tr("Set an alarm for $time?", "${time}에 알람을 맞출까요?"),
+            kicker = "Confirm alarm",
+            question = "Set an alarm for $time?",
             details = lines.drop(1).filter { it.isNotEmpty() },
             monoDetails = false,
             note = null,
-            allowLabel = tr("Set", "맞추기"),
+            allowLabel = "Set",
         )
     }
     if (category == RiskCategory.CHANGE && summary.startsWith(AlarmTool.TIMER_PREFIX)) {
         val lines = summary.removePrefix(AlarmTool.TIMER_PREFIX).split('\n').map { it.trim() }
         val length = lines.first()
         return ConfirmCopy(
-            kicker = tr("Confirm timer", "타이머 확인"),
-            question = tr("Start a $length timer?", "$length 타이머를 시작할까요?"),
+            kicker = "Confirm timer",
+            question = "Start a $length timer?",
             details = lines.drop(1).filter { it.isNotEmpty() },
             monoDetails = false,
             note = null,
-            allowLabel = tr("Start", "시작"),
+            allowLabel = "Start",
         )
     }
     if (category == RiskCategory.CHANGE && summary.startsWith(ContactAdder.CONFIRM_PREFIX)) {
         return ConfirmCopy(
-            kicker = tr("Confirm new contact", "연락처 저장 확인"),
-            question = tr("Save this contact?", "이 연락처를 저장할까요?"),
+            kicker = "Confirm new contact",
+            question = "Save this contact?",
             details = summary.removePrefix(ContactAdder.CONFIRM_PREFIX).split('\n').map { it.trim() }.filter { it.isNotEmpty() },
             monoDetails = false,
             note = null,
-            allowLabel = tr("Save", "저장"),
+            allowLabel = "Save",
         )
     }
     val details = listOf(summary.trim()).filter { it.isNotEmpty() }
     return when (category) {
-        RiskCategory.MONEY -> ConfirmCopy(tr("Confirm payment", "결제 확인"), tr("This leads to a payment. Continue?", "결제로 이어지는 동작이에요. 진행할까요?"), details, false, null, tr("Allow payment", "결제 허용"))
-        RiskCategory.SECURITY -> ConfirmCopy(tr("Confirm security action", "보안 확인"), tr("This affects your account or permissions. Continue?", "계정·권한에 관한 동작이에요. 진행할까요?"), details, false, null, tr("Allow", "허용"))
-        RiskCategory.DELETE -> ConfirmCopy(tr("Confirm delete", "삭제 확인"), tr("This deletes something. Continue?", "지우는 동작이에요. 진행할까요?"), details, false, null, tr("Allow delete", "삭제 허용"))
-        RiskCategory.SEND -> ConfirmCopy(tr("Confirm send", "전송 확인"), tr("Send it as is?", "이대로 보낼까요?"), details, false, null, tr("Send", "보내기"))
-        RiskCategory.CHANGE -> ConfirmCopy(tr("Confirm change", "변경 확인"), tr("This changes a phone setting. Go ahead?", "폰 설정을 바꿔요. 이대로 할까요?"), details, false, null, tr("Continue", "진행"))
+        RiskCategory.MONEY -> ConfirmCopy("Confirm payment", "This leads to a payment. Continue?", details, false, null, "Allow payment")
+        RiskCategory.SECURITY -> ConfirmCopy("Confirm security action", "This affects your account or permissions. Continue?", details, false, null, "Allow")
+        RiskCategory.DELETE -> ConfirmCopy("Confirm delete", "This deletes something. Continue?", details, false, null, "Allow delete")
+        RiskCategory.SEND -> ConfirmCopy("Confirm send", "Send it as is?", details, false, null, "Send")
+        RiskCategory.CHANGE -> ConfirmCopy("Confirm change", "This changes a phone setting. Go ahead?", details, false, null, "Continue")
     }
 }

@@ -44,18 +44,18 @@ object OAuthTokenEndpoint {
                 val text = r.body?.string().orEmpty()
                 if (!r.isSuccessful) {
                     val code = errorCode(text)
-                    throw AuthException(tr("Couldn't get a token (HTTP ${r.code}${code?.let { ", $it" }.orEmpty()})", "토큰 발급에 실패했어요 (HTTP ${r.code}${code?.let { ", $it" }.orEmpty()})"), r.code)
+                    throw AuthException("Couldn't get a token (HTTP ${r.code}${code?.let { ", $it" }.orEmpty()})", r.code)
                 }
                 try {
                     json.parseToJsonElement(text).jsonObject
                 } catch (e: Exception) {
-                    throw AuthException(tr("Couldn't read the token response", "토큰 응답을 읽을 수 없어요"), r.code)
+                    throw AuthException("Couldn't read the token response", r.code)
                 }
             }
         } catch (e: IOException) {
-            throw AuthException(tr("Couldn't get a token because of a network error", "네트워크 오류로 토큰을 받지 못했어요"))
+            throw AuthException("Couldn't get a token because of a network error")
         }
-        val access = body.str("access_token") ?: throw AuthException(tr("The token response has no access_token", "토큰 응답에 access_token이 없어요"))
+        val access = body.str("access_token") ?: throw AuthException("The token response has no access_token")
         val expiresIn = (body["expires_in"] as? JsonPrimitive)?.let { it.longOrNull ?: it.contentOrNull?.toLongOrNull() }
         OAuthTokenSet(access, body.str("refresh_token") ?: previousRefresh, expiresIn?.let { now() + it })
     }
@@ -65,10 +65,10 @@ object OAuthTokenEndpoint {
         val request = Request.Builder().url(url).post(FormBody.Builder().add("token", token).build()).build()
         try {
             http.newBuilder().callTimeout(10, java.util.concurrent.TimeUnit.SECONDS).build().newCall(request).execute().use { r ->
-                if (!r.isSuccessful) throw AuthException(tr("Couldn't revoke the token (HTTP ${r.code})", "토큰을 취소하지 못했어요 (HTTP ${r.code})"), r.code)
+                if (!r.isSuccessful) throw AuthException("Couldn't revoke the token (HTTP ${r.code})", r.code)
             }
         } catch (e: IOException) {
-            throw AuthException(tr("Couldn't revoke the token because of a network error", "네트워크 오류로 토큰을 취소하지 못했어요"))
+            throw AuthException("Couldn't revoke the token because of a network error")
         }
     }
 

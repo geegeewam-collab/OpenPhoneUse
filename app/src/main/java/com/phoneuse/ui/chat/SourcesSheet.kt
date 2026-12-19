@@ -67,21 +67,21 @@ internal data class SearchSummary(
     val hasPages: Boolean get() = groups.isNotEmpty() || cited.isNotEmpty()
     val hasDetails: Boolean get() = hasPages || otherQueries.isNotEmpty()
 
-    val searchLabel: String get() = tr(if (count == 1) "1 web search" else "$count web searches", "웹 검색 ${count}회")
+    val searchLabel: String get() = if (count == 1) "1 web search" else "$count web searches"
 
     /** The queries alone when all cited pages are on cards or there are no citations. */
     val sheetTitle: String
         get() = when {
-            !hasPages -> tr("Searched for", "검색어")
-            groups.isEmpty() -> tr("Sources cited", "인용한 출처")
-            else -> tr("Sources", "출처")
+            !hasPages -> "Searched for"
+            groups.isEmpty() -> "Sources cited"
+            else -> "Sources"
         }
 
     val buttonLabel: String
         get() {
             if (!hasPages) return searchLabel
-            if (count == 0) return tr("Sources · $sourceCount", "출처 ${sourceCount}개")
-            val sources = tr(if (sourceCount == 1) "1 source cited" else "$sourceCount sources cited", "출처 ${sourceCount}개")
+            if (count == 0) return "Sources · $sourceCount"
+            val sources = if (sourceCount == 1) "1 source cited" else "$sourceCount sources cited"
             return "$searchLabel · $sources"
         }
 }
@@ -132,7 +132,7 @@ internal fun SearchLine(summary: SearchSummary) {
 @Composable
 internal fun SourcesButton(summary: SearchSummary, onCardAction: (CardAction) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val clickLabel = if (summary.hasPages) tr("Show sources", "출처 보기") else tr("Show search queries", "검색어 보기")
+    val clickLabel = if (summary.hasPages) "Show sources" else "Show search queries"
     Row(
         Modifier
             .heightIn(min = 48.dp)
@@ -170,11 +170,11 @@ private fun SourcesSheet(summary: SearchSummary, onCardAction: (CardAction) -> U
                 }
                 if (summary.cited.isNotEmpty()) {
                     // Pages no search is known to have found; the sheet's title names them when that holds for all.
-                    if (summary.groups.isNotEmpty()) SectionHeading(tr("Sources cited", "인용한 출처"))
+                    if (summary.groups.isNotEmpty()) SectionHeading("Sources cited")
                     for (page in summary.cited) SourceRow(page, onCardAction)
                 }
                 if (summary.otherQueries.isNotEmpty()) {
-                    SectionHeading(if (summary.groups.isEmpty()) tr("Searched for", "검색어") else tr("Other searches", "다른 검색어"))
+                    SectionHeading(if (summary.groups.isEmpty()) "Searched for" else "Other searches")
                 }
             }
             for (query in summary.otherQueries) {
@@ -217,7 +217,7 @@ private fun SourceRow(source: SourceLink, onCardAction: (CardAction) -> Unit) {
     val title = source.title.takeUnless { it.isBlank() || it == source.url || it.removePrefix("www.").equals(site, ignoreCase = true) }
     val link = if (url == null) Modifier else Modifier.clickable(
         role = Role.Button,
-        onClickLabel = tr("Open source", "출처 열기"),
+        onClickLabel = "Open source",
     ) { onCardAction(CardAction.OpenUrl(url.toString())) }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(link).heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 8.dp),

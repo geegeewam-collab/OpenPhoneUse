@@ -32,8 +32,8 @@ object RobotMesh {
     const val PUPIL_Z = 0.37f
     const val FLOOR_Y = RING_Y - RING_R - TUBE_R
 
-    /** Where the eye looks out of the head: up and to the left, where the logo's dot is. */
-    val EYE_DIR: FloatArray = Mat4.norm(floatArrayOf(-0.56f, 0.34f, 0.76f))
+    /** Where the eye looks out of the head: dead centre, straight at whoever is looking. */
+    val EYE_DIR: FloatArray = Mat4.norm(floatArrayOf(0f, 0f, 1f))
     private const val SOCKET_ANGLE = 0.45f
     private const val SOCKET_SINK = 0.26f
 

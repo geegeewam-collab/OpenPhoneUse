@@ -31,28 +31,28 @@ internal fun RunExportButton(messages: List<ChatMessage>, reply: ChatMessage) {
             val ok = withContext(Dispatchers.IO) {
                 runCatching { checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) } }.isSuccess
             }
-            Toast.makeText(context, if (ok) tr("Saved", "저장됨") else tr("Couldn’t save", "저장하지 못했어요"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (ok) "Saved" else "Couldn’t save", Toast.LENGTH_SHORT).show()
             if (ok) { open = false; include = false }
         }
     }
-    TextButton(onClick = { include = false; open = true }) { Text(tr("Export this run", "이 작업만 내보내기")) }
+    TextButton(onClick = { include = false; open = true }) { Text("Export this run") }
     if (!open) return
     val preview = remember(messages, reply, include) { runReport(messages, reply, include) }
     AlertDialog(
         onDismissRequest = { open = false; include = false },
-        title = { Text(tr("Review before saving", "저장할 내용 확인")) },
+        title = { Text("Review before saving") },
         text = {
             Column {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(include, { include = it })
-                    Text(tr("Include private text, results, queries and links", "개인 입력·결과·검색어·링크 포함"))
+                    Text("Include private text, results, queries and links")
                 }
                 Text(preview, Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()))
             }
         },
         confirmButton = {
-            TextButton(onClick = { pending = preview; save.launch("Jarvis-${reply.id}.txt") }) { Text(tr("Save", "저장")) }
+            TextButton(onClick = { pending = preview; save.launch("Jarvis-${reply.id}.txt") }) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = { open = false; include = false }) { Text(tr("Cancel", "취소")) } },
+        dismissButton = { TextButton(onClick = { open = false; include = false }) { Text("Cancel") } },
     )
 }

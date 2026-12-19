@@ -155,13 +155,10 @@ object Preview {
             Part.HIGHLIGHT to RobotMesh.sphere(0.028f, 12, 8),
             Part.SHADOW to RobotMesh.shadowDisc(),
         )
-        val mp = FloatArray(RobotMesh.mouthVertexCount() * 3); val ma = FloatArray(RobotMesh.mouthVertexCount())
-        RobotMesh.mouth(pose.mouthCurve, mp, ma)
-        val mouth = Mesh(mp, FloatArray(mp.size), ma, RobotMesh.mouthIndices)
         val items = RobotScene.items(pose)
-        val order = items.filter { it.part == Part.SHADOW } + items.filter { !it.part.glow } + items.filter { it.part == Part.MOUTH || it.part == Part.HIGHLIGHT }
+        val order = items.filter { it.part == Part.SHADOW } + items.filter { !it.part.glow } + items.filter { it.part == Part.HIGHLIGHT }
         for (item in order) {
-            val m = if (item.part == Part.MOUTH) mouth else meshes.getValue(item.part)
+            val m = meshes.getValue(item.part)
             val mvp = Mat4.mul(vp, item.model)
             val n = m.vertexCount
             val sx = FloatArray(n); val sy = FloatArray(n); val sz = FloatArray(n)
@@ -182,7 +179,7 @@ object Preview {
             val idx = m.idx
             var t = 0
             while (t < idx.size) {
-                tri(idx[t], idx[t + 1], idx[t + 2], sx, sy, sz, col, a, color, depth, w, h, !item.part.glow, item.part == Part.MOUTH || item.part == Part.HIGHLIGHT)
+                tri(idx[t], idx[t + 1], idx[t + 2], sx, sy, sz, col, a, color, depth, w, h, !item.part.glow, item.part == Part.HIGHLIGHT)
                 t += 3
             }
         }

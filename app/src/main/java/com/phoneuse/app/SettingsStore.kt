@@ -156,7 +156,7 @@ class SettingsStore internal constructor(
     }
 
     val themeMode: Flow<ThemeMode> = store.data.map { prefs ->
-        prefs[THEME]?.let { s -> ThemeMode.entries.firstOrNull { it.name == s } } ?: ThemeMode.SYSTEM
+        prefs[THEME]?.let { s -> ThemeMode.entries.firstOrNull { it.name == s } } ?: ThemeMode.DARK
     }
 
     /** Null until the first layout change. The home uses its default grid until then. */
