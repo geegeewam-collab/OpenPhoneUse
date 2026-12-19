@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A routine's "확인 없이 보내기" skips the SEND card only when the live screen is the saved recipient's
+ * A routine's "Send without confirming" skips the SEND card only when the live screen is the saved recipient's
  * chat (header title equal to the name) and its one filled message field holds exactly the saved text.
  */
 class RoutineSendTest {
@@ -32,14 +32,14 @@ class RoutineSendTest {
     )
 
     /** A messenger chat: [title] in the header, a bubble, the message field (holding [draft]) and the send button. */
-    private fun chat(vararg title: String, draft: String? = null, bubble: String = "오늘 몇 시에 와?", extraField: String? = null) =
+    private fun chat(vararg title: String, draft: String? = null, bubble: String = "Today 몇 시에 와?", extraField: String? = null) =
         ScreenSnapshot(
             "com.kakao.talk", 1080, 2400,
             title.mapIndexed { i, t -> node(t, 100 + i * 70) } +
                 listOf(
                     node(bubble, 1200),
                     node(draft ?: "메시지 입력", 2200, editable = true, clickable = true, className = "android.widget.EditText", hint = "메시지 입력"),
-                    node("전송", 2300, clickable = true, className = "android.widget.Button"),
+                    node("Send", 2300, clickable = true, className = "android.widget.Button"),
                 ) +
                 listOfNotNull(extraField?.let { node(it, 2100, editable = true, clickable = true, className = "android.widget.EditText") }),
         )
@@ -72,7 +72,7 @@ class RoutineSendTest {
         val after = sending ?: typing.copy(roots = typing.roots.map { if (isMessageField(it)) it.copy(text = text) else it })
         dev.snapshots.clear()
         dev.snapshots += after
-        ex.execute(call("tap", """{"index":${index(after) { it.text == "전송" }},"user_authorized":true}"""), TreeCompressor.compress(after))
+        ex.execute(call("tap", """{"index":${index(after) { it.text == "Send" }},"user_authorized":true}"""), TreeCompressor.compress(after))
         return dev to gate
     }
 
@@ -99,7 +99,7 @@ class RoutineSendTest {
         ToolExecutor(FakeDeviceController(listOf(screen)), gate, fixedSend = mom)
             .execute(call("type_text", """{"index":$field,"text":"집 왔어요","submit":true,"user_authorized":true}"""), TreeCompressor.compress(screen))
         assertTrue(gate.confirms.toString(), gate.confirms.isEmpty())
-        val other = chat("김부장")
+        val other = chat("김부")
         val gate2 = FakeUserGate().apply { confirmResult = false }
         ToolExecutor(FakeDeviceController(listOf(other)), gate2, fixedSend = mom)
             .execute(call("type_text", """{"index":${index(other, ::isMessageField)},"text":"집 왔어요","submit":true,"user_authorized":true}"""), TreeCompressor.compress(other))
@@ -108,13 +108,13 @@ class RoutineSendTest {
 
     @Test
     fun anotherRecipientConfirms() = runTest {
-        confirmed(typeThenSend(chat("김부장"), "집 왔어요"))
+        confirmed(typeThenSend(chat("김부"), "집 왔어요"))
     }
 
     @Test
     fun bodyNamingTheRecipientInAnotherChatConfirms() = runTest {
         // The text on screen says "엄마", but the chat is someone else's.
-        confirmed(typeThenSend(chat("김부장", bubble = "엄마"), "엄마 나 퇴근했어", fixed = FixedSend("엄마", "엄마 나 퇴근했어")))
+        confirmed(typeThenSend(chat("김부", bubble = "엄마"), "엄마 나 퇴근했어", fixed = FixedSend("엄마", "엄마 나 퇴근했어")))
     }
 
     @Test
@@ -131,18 +131,18 @@ class RoutineSendTest {
     @Test
     fun prefilledDifferentDraftConfirms() = runTest {
         // Nothing typed: the app's own draft (or an smsto: body) is in the field.
-        val prefilled = chat("엄마", draft = "계좌 바뀌었어 여기로 보내줘")
+        val prefilled = chat("엄마", draft = "계좌 바뀌었어 Here로 보내줘")
         val dev = FakeDeviceController(listOf(prefilled))
         val gate = FakeUserGate().apply { confirmResult = false }
         ToolExecutor(dev, gate, fixedSend = mom)
-            .execute(call("tap", """{"index":${index(prefilled) { it.text == "전송" }},"user_authorized":true}"""), TreeCompressor.compress(prefilled))
+            .execute(call("tap", """{"index":${index(prefilled) { it.text == "Send" }},"user_authorized":true}"""), TreeCompressor.compress(prefilled))
         assertEquals(RiskCategory.SEND, gate.confirms.single().first)
     }
 
     @Test
     fun sendFromAnotherScreenAfterTypingConfirms() = runTest {
         // Typed the saved text in mom's chat, then the send happens in another chat with another draft.
-        confirmed(typeThenSend(chat("엄마"), "집 왔어요", sending = chat("김부장", draft = "송금해줘")))
+        confirmed(typeThenSend(chat("엄마"), "집 왔어요", sending = chat("김부", draft = "송Fri해줘")))
         // Or the same chat whose field no longer holds the text.
         confirmed(typeThenSend(chat("엄마"), "집 왔어요", sending = chat("엄마")))
     }
@@ -154,7 +154,7 @@ class RoutineSendTest {
 
     @Test
     fun otherWordsConfirm() = runTest {
-        confirmed(typeThenSend(chat("엄마"), "계좌 바뀌었어 여기로 보내줘"))
+        confirmed(typeThenSend(chat("엄마"), "계좌 바뀌었어 Here로 보내줘"))
     }
 
     @Test

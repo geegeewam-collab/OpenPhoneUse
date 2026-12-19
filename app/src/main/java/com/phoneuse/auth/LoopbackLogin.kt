@@ -1,6 +1,5 @@
 package com.phoneuse.auth
 
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope

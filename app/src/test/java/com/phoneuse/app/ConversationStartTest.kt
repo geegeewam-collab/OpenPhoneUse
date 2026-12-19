@@ -37,7 +37,7 @@ class ConversationStartTest {
         var clock = 1_000L
         val repo = InMemoryChatRepository { clock }
         val dangling = repo.createConversation("a")
-        repo.addMessage(dangling, MessageRole.USER, "문자 보내줘")
+        repo.addMessage(dangling, MessageRole.USER, "SMS 보내줘")
         val answered = repo.createConversation("b")
         repo.addMessage(answered, MessageRole.USER, "q")
         repo.addMessage(answered, MessageRole.ASSISTANT, "a")
@@ -45,7 +45,7 @@ class ConversationStartTest {
         clock = 2_500L
         // A run of this process has just stored its question: never marked.
         val running = repo.createConversation("c")
-        repo.addMessage(running, MessageRole.USER, "지금 하는 중")
+        repo.addMessage(running, MessageRole.USER, "Now 하는 중")
 
         val marked = ConversationStart.markInterrupted(repo, startedAt, "끊겼어요")
 

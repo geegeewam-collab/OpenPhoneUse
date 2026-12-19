@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 
 /** The tool-result note telling the model a permission card is in the chat. The button name follows the app language. */
 object PermissionNote {

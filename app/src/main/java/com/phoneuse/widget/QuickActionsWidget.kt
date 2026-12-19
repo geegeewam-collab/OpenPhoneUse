@@ -35,7 +35,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
-import com.phoneuse.i18n.tr
 
 /**
  * A grid of the user's saved prompts ([QuickTileStore]); a tap starts the prompt in the chat like a card button, so

@@ -1,7 +1,6 @@
 package com.phoneuse.agent
 
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import com.phoneuse.memory.MemoryRanker
 
 /** How long answers should be (settings "말투와 호칭"); [verbosity] is sent as the request's text.verbosity. */
@@ -11,7 +10,7 @@ enum class AnswerLength(private val en: String, private val ko: String, val verb
     LONG("Detailed", "자세히", "high"),
     ;
 
-    val label: String get() = tr(en, ko)
+    val label: String get() = en
 }
 
 /** Settings "말투와 호칭" and "나에 대해 알려주기", put at the start of the prompt. */

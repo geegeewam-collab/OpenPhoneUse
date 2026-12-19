@@ -25,10 +25,10 @@ class AskChipsTest {
 
     @Test
     fun anAskTypedAroundThisHourComesFirst() {
-        val asks = listOf(AskRecord("출근길 지하철 막히는지 알려줘", at(1, 8)), AskRecord("저녁 메뉴 추천", at(1, 19)))
+        val asks = listOf(AskRecord("출근길 지하철 막히는지 알려줘", at(1, 8)), AskRecord("Dinner nearby 추천", at(1, 19)))
         val chips = AskChips.pick(now, asks, emptyList())
         assertEquals("출근길 지하철 막히는지 알려줘", chips.first().prompt)
-        assertTrue(chips.none { it.prompt == "저녁 메뉴 추천" })
+        assertTrue(chips.none { it.prompt == "Dinner nearby 추천" })
         assertEquals(AskChips.COUNT, chips.size)
     }
 
@@ -44,11 +44,11 @@ class AskChipsTest {
     @Test
     fun moreFrequentAsksRankHigher() {
         val asks = listOf(
-            AskRecord("날씨 알려줘", at(1, 8)),
-            AskRecord("뉴스 요약해줘", at(1, 7)),
-            AskRecord("뉴스 요약해줘", at(2, 8)),
+            AskRecord("Weather 알려줘", at(1, 8)),
+            AskRecord("뉴스 Summary해줘", at(1, 7)),
+            AskRecord("뉴스 Summary해줘", at(2, 8)),
         )
-        assertEquals(listOf("뉴스 요약해줘", "날씨 알려줘"), AskChips.habitual(now, asks).map { it.prompt })
+        assertEquals(listOf("뉴스 Summary해줘", "Weather 알려줘"), AskChips.habitual(now, asks).map { it.prompt })
     }
 
     @Test
@@ -61,24 +61,24 @@ class AskChipsTest {
     @Test
     fun aRoutineDueSoonBecomesAChip() {
         val routines = listOf(
-            timeRoutine(1, "아침 브리핑", 9, 0),
-            timeRoutine(2, "저녁 정리", 21, 0),
-            timeRoutine(3, "꺼진 루틴", 8, 30, enabled = false),
+            timeRoutine(1, "Morning briefing", 9, 0),
+            timeRoutine(2, "Evening 정리", 21, 0),
+            timeRoutine(3, "꺼진 Routines", 8, 30, enabled = false),
         )
         val chip = AskChips.dueRoutine(now, routines)
-        assertEquals("아침 브리핑 해줘", chip?.prompt)
-        assertEquals("아침 브리핑", chip?.label)
+        assertEquals("Morning briefing 해줘", chip?.prompt)
+        assertEquals("Morning briefing", chip?.label)
     }
 
     @Test
     fun aRoutineOnAnotherDayOrAlreadyPastIsNotDue() {
-        assertNull(AskChips.dueRoutine(now, listOf(timeRoutine(1, "주말 청소", 9, 0, setOf(DayOfWeek.SATURDAY)))))
-        assertNull(AskChips.dueRoutine(now, listOf(timeRoutine(2, "새벽 알림", 7, 0))))
+        assertNull(AskChips.dueRoutine(now, listOf(timeRoutine(1, "Weekends 청소", 9, 0, setOf(DayOfWeek.SATURDAY)))))
+        assertNull(AskChips.dueRoutine(now, listOf(timeRoutine(2, "Early morning Notifications", 7, 0))))
     }
 
     @Test
     fun duplicatesAreDroppedAndDefaultsFillTheRest() {
-        val asks = listOf(AskRecord("오늘 날씨, 일정, 택배, 밤사이 알림 한눈에 정리해줘", at(1, 8)))
+        val asks = listOf(AskRecord("Weather, Events, Parcels, Overnight messages 한눈에 정리해줘", at(1, 8)))
         val chips = AskChips.pick(now, asks, emptyList())
         assertEquals(3, chips.size)
         assertEquals(3, chips.map { it.prompt }.toSet().size)
@@ -91,9 +91,9 @@ class AskChipsTest {
 
     @Test
     fun longLabelsAreCut() {
-        val label = AskChips.label("다음 주 부산 출장 KTX 왕복 기차표 제일 싼 시간대로 찾아줘")
+        val label = AskChips.label("다음 주 부산 출 KTX 왕복 기차표 제Sun 싼 시간대로 찾아줘")
         assertEquals(AskChips.LABEL_CHARS, label.length)
         assertTrue(label.endsWith("…"))
-        assertEquals("택배 어디야", AskChips.label("택배 어디야? 빨리 알려줘"))
+        assertEquals("Parcels 어디야", AskChips.label("Parcels 어디야? 빨리 알려줘"))
     }
 }

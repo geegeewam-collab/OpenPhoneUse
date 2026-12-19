@@ -1,6 +1,5 @@
 package com.phoneuse.app
 
-import com.phoneuse.i18n.tr
 import android.content.Context
 import android.os.Environment
 import android.os.Handler

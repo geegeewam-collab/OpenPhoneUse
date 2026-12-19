@@ -1,7 +1,6 @@
 package com.phoneuse.widget
 
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.InputItem
 import com.phoneuse.routine.Reminder
 import com.phoneuse.routine.UpcomingEvent

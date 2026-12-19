@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import com.phoneuse.today.TodayCorner
 import com.phoneuse.today.TodayKind
 import com.phoneuse.today.TodayLayout

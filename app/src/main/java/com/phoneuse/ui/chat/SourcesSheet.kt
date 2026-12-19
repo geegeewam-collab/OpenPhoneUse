@@ -40,7 +40,6 @@ import com.phoneuse.cards.CardSpec
 import com.phoneuse.cards.ResultsCard
 import com.phoneuse.cards.SourceLink
 import com.phoneuse.chat.ReplyExtras
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.Citation
 import com.phoneuse.model.citationUrlKey
 import com.phoneuse.model.indexByUrl

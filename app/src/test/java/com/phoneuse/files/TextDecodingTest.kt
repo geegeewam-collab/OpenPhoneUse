@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TextDecodingTest {
-    private val korean = "안녕하세요. 오늘 회의는 3시에 시작합니다.\n자막 파일 예시입니다."
+    private val korean = "안녕하세요. Today 회의는 3시에 Start합니다.\n자막 File 예시입니다."
 
     @Test fun utf8AndItsBom() {
         assertEquals(korean, TextDecoding.decode(korean.toByteArray(Charsets.UTF_8)))

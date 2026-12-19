@@ -1,6 +1,5 @@
 package com.phoneuse.ui.cards
 
-import com.phoneuse.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

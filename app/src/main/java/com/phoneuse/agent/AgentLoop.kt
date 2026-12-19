@@ -2,7 +2,6 @@ package com.phoneuse.agent
 
 import com.phoneuse.BuildConfig
 import com.phoneuse.chat.HistoryBuilder
-import com.phoneuse.i18n.tr
 import com.phoneuse.i18n.Lang
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.chat.ForgottenMemory

@@ -1,7 +1,6 @@
 package com.phoneuse.auth
 
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

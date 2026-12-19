@@ -1,6 +1,5 @@
 package com.phoneuse.ui.usage
 
-import com.phoneuse.i18n.tr
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Canvas

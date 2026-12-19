@@ -9,7 +9,6 @@ import android.widget.Toast
 import com.phoneuse.app.AppGraph
 import com.phoneuse.app.Source
 import com.phoneuse.chat.MessageRole
-import com.phoneuse.i18n.tr
 import com.phoneuse.ui.LaunchToken
 import com.phoneuse.ui.chat.copyToClipboard
 import kotlinx.coroutines.CoroutineScope

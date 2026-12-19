@@ -4,7 +4,6 @@ import com.phoneuse.app.SettingsStore
 import com.phoneuse.app.VoiceLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
-import com.phoneuse.i18n.tr
 import java.util.Locale
 
 /**

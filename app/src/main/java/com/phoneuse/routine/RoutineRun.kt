@@ -2,7 +2,6 @@ package com.phoneuse.routine
 
 import com.phoneuse.agent.FixedSend
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import java.time.Instant
 import java.time.ZoneId
 

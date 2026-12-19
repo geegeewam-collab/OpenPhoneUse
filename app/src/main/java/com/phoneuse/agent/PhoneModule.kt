@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.cards.LatLng
 import com.phoneuse.cards.PermissionCard
 import com.phoneuse.model.ToolSpec

@@ -2,7 +2,6 @@ package com.phoneuse.ui
 
 import com.phoneuse.understand.UnderstandScheduler
 import com.phoneuse.understand.UnderstandText
-import com.phoneuse.i18n.tr
 import android.Manifest
 import android.content.Context
 import android.content.Intent

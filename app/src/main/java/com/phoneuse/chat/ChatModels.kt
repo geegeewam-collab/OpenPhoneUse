@@ -2,7 +2,6 @@ package com.phoneuse.chat
 
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.cards.SourceLink
-import com.phoneuse.i18n.tr
 import kotlinx.serialization.Serializable
 
 enum class MessageRole { USER, ASSISTANT }

@@ -37,7 +37,6 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.phoneuse.R
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime

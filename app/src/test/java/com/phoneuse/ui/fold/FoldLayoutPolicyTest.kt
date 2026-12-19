@@ -143,8 +143,8 @@ class FoldLayoutPolicyTest {
         assertEquals("t2", FoldLayoutPolicy.latestReply(reply))
         val error = ChatMessage(4, 1, MessageRole.ASSISTANT, "문제가 생겼어요. 다시 해 주세요.", emptyList(), 4)
         assertEquals("문제가 생겼어요. 다시 해 주세요.", FoldLayoutPolicy.latestReply(reply + error))
-        val noticeOnly = ChatMessage(5, 1, MessageRole.ASSISTANT, " ", emptyList(), 5, extras = ReplyExtras(notice = "빠른 모드로 끊었어요"))
-        assertEquals("빠른 모드로 끊었어요", FoldLayoutPolicy.latestReply(reply + noticeOnly))
+        val noticeOnly = ChatMessage(5, 1, MessageRole.ASSISTANT, " ", emptyList(), 5, extras = ReplyExtras(notice = "Fast mode로 끊었어요"))
+        assertEquals("Fast mode로 끊었어요", FoldLayoutPolicy.latestReply(reply + noticeOnly))
     }
 
     @Test fun flexReplyIsTheLiveAnswerWhileWorkingAndHidesTheOldReply() {
@@ -191,7 +191,7 @@ class FoldLayoutPolicyTest {
 
     @Test fun routeFlexButtonsMatchTheBoard() {
         val b = FoldLayoutPolicy.flexButtons(route)
-        assertEquals(listOf("18:05에 알림", "지도 앱에서 열기", "도착 시간 보내기"), b.map { it.label })
+        assertEquals(listOf("18:05에 Notifications", "Open in maps app", "Share arrival time"), b.map { it.label })
         assertEquals(CardActions.routeReminder(route), b[0].action)
         assertEquals(CardActions.openRoute(route), b[1].action)
         assertEquals(CardActions.shareArrival(route), b[2].action)
@@ -201,11 +201,11 @@ class FoldLayoutPolicyTest {
 
     @Test fun eventFlexButtonsAddConflictActionsOnlyWithConflicts() {
         val plain = EventCard("치과", "2026-11-03T10:00", "2026-11-03T11:00")
-        assertEquals(listOf("고치기", "그대로 저장"), FoldLayoutPolicy.flexButtons(plain).map { it.label })
+        assertEquals(listOf("Edit", "Save as is"), FoldLayoutPolicy.flexButtons(plain).map { it.label })
         val meeting = EventConflict("회의", "2026-11-03T10:30", "2026-11-03T11:30")
         val clash = plain.copy(conflicts = listOf(meeting))
         val b = FoldLayoutPolicy.flexButtons(clash)
-        assertEquals(listOf("고치기", "그대로 저장", "불참 알리기", "비는 시간 찾기"), b.map { it.label })
+        assertEquals(listOf("Edit", "Save as is", "Decline", "Find free time"), b.map { it.label })
         assertEquals(CardActions.notifyConflict(0), b[2].action)
     }
 
@@ -214,31 +214,31 @@ class FoldLayoutPolicyTest {
         val card = EventCard("치과", "2026-11-03T10:00", "2026-11-03T11:00", conflicts = listOf(meeting, meeting, meeting))
         val b = FoldLayoutPolicy.flexButtons(card)
         assertEquals(
-            listOf("고치기", "그대로 저장", "1번 일정 불참 알리기", "2번 일정 불참 알리기", "3번 일정 불참 알리기", "비는 시간 찾기"),
+            listOf("Edit", "Save as is", "1번 Events Decline", "2번 Events Decline", "3번 Events Decline", "Find free time"),
             b.map { it.label },
         )
         assertEquals((0..2).map { CardActions.notifyConflict(it) }, b.subList(2, 5).map { it.action })
-        // Only the card's own buttons leave the card: its one "불참 알리기" (the first conflict) and the rest.
-        assertEquals(setOf("고치기", "그대로 저장", "불참 알리기", "비는 시간 찾기"), FoldLayoutPolicy.movedButtons(card))
+        // Only the card's own buttons leave the card: its one "Decline" (the first conflict) and the rest.
+        assertEquals(setOf("Edit", "Save as is", "Decline", "Find free time"), FoldLayoutPolicy.movedButtons(card))
     }
 
     @Test fun movedButtonsAreTheCardsOwnLabels() {
         // The route reminder is shortened in flex; the card's longer label is the one left out.
-        assertEquals(setOf("18:05에 나갈 준비 알림", "지도 앱에서 열기", "도착 시간 보내기"), FoldLayoutPolicy.movedButtons(route))
+        assertEquals(setOf("18:05에 나갈 준비 Notifications", "Open in maps app", "Share arrival time"), FoldLayoutPolicy.movedButtons(route))
         assertEquals(emptySet<String>(), FoldLayoutPolicy.movedButtons(stat))
     }
 
     @Test fun draftFlexButtonsNameTheChannel() {
-        val sms = DraftCard("sms", body = "곧 도착해")
+        val sms = DraftCard("sms", body = "곧 Delivered해")
         val b = FoldLayoutPolicy.flexButtons(sms)
-        assertEquals(listOf("복사", "고치기", "문자로 보내기"), b.map { it.label })
-        assertEquals(CardAction.CopyText("곧 도착해"), b[0].action)
-        assertEquals("메일로 보내기", FoldLayoutPolicy.flexButtons(sms.copy(channel = "email")).last().label)
-        assertEquals("메모로 저장", FoldLayoutPolicy.flexButtons(sms.copy(channel = "note")).last().label)
+        assertEquals(listOf("Copy", "Edit", "Send as text"), b.map { it.label })
+        assertEquals(CardAction.CopyText("곧 Delivered해"), b[0].action)
+        assertEquals("Send as email", FoldLayoutPolicy.flexButtons(sms.copy(channel = "email")).last().label)
+        assertEquals("Save as note", FoldLayoutPolicy.flexButtons(sms.copy(channel = "note")).last().label)
     }
 
     @Test fun permissionFlexButtonAsksForIt() {
-        val card = PermissionCard("위치", listOf("android.permission.ACCESS_FINE_LOCATION"))
+        val card = PermissionCard("Location", listOf("android.permission.ACCESS_FINE_LOCATION"))
         assertEquals(listOf(CardActions.requestPermission(card)), FoldLayoutPolicy.flexButtons(card).map { it.action })
     }
 

@@ -1,6 +1,5 @@
 package com.phoneuse.ui.routines
 
-import com.phoneuse.i18n.tr
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint

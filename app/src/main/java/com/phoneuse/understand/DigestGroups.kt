@@ -1,6 +1,5 @@
 package com.phoneuse.understand
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.phone.StoredNotification
 
 /** The groups of the board "Digest", in its order; [id] is the stable name, [tone] the digest card's group tone. */

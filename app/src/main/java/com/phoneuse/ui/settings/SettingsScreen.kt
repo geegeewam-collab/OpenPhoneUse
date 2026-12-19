@@ -2,7 +2,6 @@ package com.phoneuse.ui.settings
 
 import com.phoneuse.understand.UnderstandScheduler
 import com.phoneuse.understand.UnderstandText
-import com.phoneuse.i18n.tr
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri

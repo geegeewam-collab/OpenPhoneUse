@@ -27,7 +27,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
 import com.phoneuse.app.AppGraph
-import com.phoneuse.i18n.tr
 import com.phoneuse.memory.Confidence
 import com.phoneuse.memory.Memory
 import kotlinx.coroutines.flow.catch

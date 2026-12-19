@@ -28,13 +28,13 @@ class ReminderTimeTest {
 
     @Test
     fun rejectsGarbage() {
-        for (bad in listOf("", "25:00", "18:60", "내일 아침", "2026-13-01T00:00")) assertNull(bad, ReminderTime.parse(bad, fivePm))
+        for (bad in listOf("", "25:00", "18:60", "Tomorrow morning", "2026-13-01T00:00")) assertNull(bad, ReminderTime.parse(bad, fivePm))
     }
 
     @Test
     fun describesWhen() {
         assertEquals("18:05", ReminderTime.describe(ZonedDateTime.of(2026, 11, 1, 18, 5, 0, 0, seoul), fivePm))
-        assertEquals("내일 08:00", ReminderTime.describe(ZonedDateTime.of(2026, 11, 2, 8, 0, 0, 0, seoul), fivePm))
-        assertEquals("11월 5일 08:00", ReminderTime.describe(ZonedDateTime.of(2026, 11, 5, 8, 0, 0, 0, seoul), fivePm))
+        assertEquals("tomorrow 08:00", ReminderTime.describe(ZonedDateTime.of(2026, 11, 2, 8, 0, 0, 0, seoul), fivePm))
+        assertEquals("11Mon 5Sun 08:00", ReminderTime.describe(ZonedDateTime.of(2026, 11, 5, 8, 0, 0, 0, seoul), fivePm))
     }
 }

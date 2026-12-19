@@ -1,6 +1,5 @@
 package com.phoneuse.routine
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.memory.MemoryKind
 import com.phoneuse.memory.MemoryStore
 import com.phoneuse.phone.PlaceSearch

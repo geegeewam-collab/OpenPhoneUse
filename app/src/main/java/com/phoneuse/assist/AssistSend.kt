@@ -1,6 +1,5 @@
 package com.phoneuse.assist
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.app.AssistAction
 import com.phoneuse.chat.Conversation
 import kotlinx.coroutines.CoroutineScope

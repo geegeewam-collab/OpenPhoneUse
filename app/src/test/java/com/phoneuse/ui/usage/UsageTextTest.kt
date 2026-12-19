@@ -9,8 +9,8 @@ import java.time.LocalDate
 class UsageTextTest {
     @Test fun dayLabels() {
         val sunday = DayUsage(LocalDate.of(2026, 11, 1), emptyMap())
-        assertEquals("일", UsageText.dayLabel(sunday, isToday = false))
-        assertEquals("오늘", UsageText.dayLabel(sunday, isToday = true))
+        assertEquals("Sun", UsageText.dayLabel(sunday, isToday = false))
+        assertEquals("Today", UsageText.dayLabel(sunday, isToday = true))
     }
 
     @Test fun shares() {

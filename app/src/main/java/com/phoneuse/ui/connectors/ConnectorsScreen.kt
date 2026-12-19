@@ -1,7 +1,6 @@
 package com.phoneuse.ui.connectors
 
 import com.phoneuse.phone.Declared
-import com.phoneuse.i18n.tr
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context

@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.phone.PhoneReply
 import com.phoneuse.phone.PhoneOutcome
 

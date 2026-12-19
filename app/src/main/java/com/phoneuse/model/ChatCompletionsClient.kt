@@ -1,6 +1,5 @@
 package com.phoneuse.model
 
-import com.phoneuse.i18n.tr
 
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers

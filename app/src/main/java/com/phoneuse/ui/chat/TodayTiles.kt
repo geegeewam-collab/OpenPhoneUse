@@ -26,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.phoneuse.i18n.tr
 import com.phoneuse.today.TodaySummary
 import com.phoneuse.today.TodayTile
 import com.phoneuse.ui.theme.MonoStyle

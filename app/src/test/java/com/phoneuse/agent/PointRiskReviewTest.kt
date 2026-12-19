@@ -47,7 +47,7 @@ class PointRiskReviewTest {
     )
 
     @Test fun unlabeledIconNextToFilledFieldIsSend() = runTest {
-        val (gate, dev) = run(composer("안녕하세요 오늘 회의"), "tap", """{"x":990,"y":2050}""")
+        val (gate, dev) = run(composer("안녕하세요 Today 회의"), "tap", """{"x":990,"y":2050}""")
         assertEquals(RiskCategory.SEND, gate.confirms.single().first)
         assertTrue(dev.calls.none { it.startsWith("tap") })
     }

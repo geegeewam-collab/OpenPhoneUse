@@ -1,6 +1,5 @@
 package com.phoneuse.ui.cards
 
-import com.phoneuse.i18n.tr
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData

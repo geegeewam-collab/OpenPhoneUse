@@ -54,7 +54,7 @@ class CoordinateRiskTest {
             "com.shop",
             *filler.toTypedArray(),
             node(listOf(2), Bounds(100, 1000, 300, 1100), className = "android.widget.ImageButton", clickable = true),
-            node(listOf(3), Bounds(320, 1000, 900, 1100), text = "10,000원 결제하기"),
+            node(listOf(3), Bounds(320, 1000, 900, 1100), text = "10,000원 Payment하기"),
         )
         val (gate, dev) = run(s, "tap", """{"x":200,"y":1050}""")
         assertEquals(RiskCategory.MONEY, gate.confirms.single().first)
@@ -66,7 +66,7 @@ class CoordinateRiskTest {
             "com.notes",
             *filler.toTypedArray(),
             node(listOf(2), Bounds(100, 1000, 300, 1100), className = "android.widget.ImageButton", clickable = true),
-            node(listOf(3), Bounds(320, 1000, 900, 1100), text = "메모 영구 삭제"),
+            node(listOf(3), Bounds(320, 1000, 900, 1100), text = "Note 영구 Delete"),
         )
         val screen = TreeCompressor.compress(s)
         val index = screen.elements.entries.first { it.value.className == "android.widget.ImageButton" }.key
@@ -81,7 +81,7 @@ class CoordinateRiskTest {
             children = listOf(
                 node(listOf(2, 0), Bounds(100, 1000, 500, 1100), text = "다음", clickable = true),
                 node(listOf(2, 1), Bounds(600, 1000, 980, 1100), clickable = true),
-                node(listOf(2, 2), Bounds(100, 1150, 980, 1250), text = "총 32,000원 결제"),
+                node(listOf(2, 2), Bounds(100, 1150, 980, 1250), text = "총 32,000원 Payment"),
             ),
         )
         val s = snap("com.browser", *filler.toTypedArray(), web)
@@ -97,7 +97,7 @@ class CoordinateRiskTest {
             "com.shop",
             *filler.toTypedArray(),
             node(listOf(2), Bounds(0, 300, 1080, 2100), className = "android.webkit.WebView"),
-            node(listOf(3), Bounds(100, 1100, 900, 1160), text = "결제하기"),
+            node(listOf(3), Bounds(100, 1100, 900, 1160), text = "Payment하기"),
         )
         val (gate, dev) = run(s, "swipe", """{"x1":540,"y1":1000,"x2":540,"y2":400}""")
         assertTrue(gate.confirms.toString(), gate.confirms.isEmpty())
@@ -117,7 +117,7 @@ class CoordinateRiskTest {
             listOf(
                 node(listOf(0), Bounds(0, 0, 1812, 100), text = "상단", clickable = true),
                 node(listOf(1), Bounds(100, 1000, 300, 1100), className = "android.widget.ImageButton", clickable = true),
-                node(listOf(2), Bounds(600, 1000, 1200, 1100), text = "결제하기"),
+                node(listOf(2), Bounds(600, 1000, 1200, 1100), text = "Payment하기"),
             ),
             density = 2.3f,
         )
@@ -127,8 +127,8 @@ class CoordinateRiskTest {
 
     @Test fun containerTextDecidesForAPointOnItsUnlabeledPart() = runTest {
         val row = node(
-            listOf(2), Bounds(0, 1000, 1080, 1200), desc = "항목", clickable = true,
-            children = listOf(node(listOf(2, 0), Bounds(600, 1000, 1080, 1200), text = "주문 취소")),
+            listOf(2), Bounds(0, 1000, 1080, 1200), desc = "항Thu", clickable = true,
+            children = listOf(node(listOf(2, 0), Bounds(600, 1000, 1080, 1200), text = "주문 Cancel")),
         )
         val s = snap("com.shop", *filler.toTypedArray(), row)
         val (gate, _) = run(s, "tap", """{"x":100,"y":1100}""")
@@ -138,7 +138,7 @@ class CoordinateRiskTest {
     @Test fun longSwipeFromSlideToPayConfirms() = runTest {
         val slider = node(
             listOf(2), Bounds(0, 1800, 1080, 1950), desc = "슬라이더", clickable = true,
-            children = listOf(node(listOf(2, 0), Bounds(300, 1800, 800, 1950), text = "밀어서 결제")),
+            children = listOf(node(listOf(2, 0), Bounds(300, 1800, 800, 1950), text = "밀어서 Payment")),
         )
         val s = snap("com.shop", *filler.toTypedArray(), slider)
         val (gate, dev) = run(s, "swipe", """{"x1":100,"y1":1875,"x2":1000,"y2":1875}""")
@@ -151,9 +151,9 @@ class CoordinateRiskTest {
             "com.news",
             *filler.toTypedArray(),
             node(listOf(2), Bounds(100, 1000, 300, 1100), className = "android.widget.ImageButton", clickable = true),
-            node(listOf(3), Bounds(100, 1800, 900, 1900), text = "오늘의 뉴스"),
+            node(listOf(3), Bounds(100, 1800, 900, 1900), text = "Today의 뉴스"),
             // Risky text far away (> 150dp) from the point does not count.
-            node(listOf(4), Bounds(100, 2120, 900, 2190), text = "구독 결제"),
+            node(listOf(4), Bounds(100, 2120, 900, 2190), text = "구독 Payment"),
         )
         val (gate, dev) = run(s, "tap", """{"x":200,"y":1050}""")
         assertTrue(gate.confirms.toString(), gate.confirms.isEmpty())

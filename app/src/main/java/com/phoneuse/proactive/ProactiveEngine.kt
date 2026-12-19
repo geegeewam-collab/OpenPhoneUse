@@ -1,7 +1,6 @@
 package com.phoneuse.proactive
 
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import com.phoneuse.memory.MemoryKind
 import com.phoneuse.phone.StoredNotification
 import com.phoneuse.routine.UpcomingEvent
@@ -182,10 +181,7 @@ object ProactiveEngine {
         val place = e.location.trim().take(30)
         Nudge(
             NudgeKind.LEAVE,
-            tr(
-                "Leave at ${hm(depart, now.zone)} to reach ${e.title.trim().take(20)} by ${hm(depart + travelMs, now.zone)}",
-                "${hm(depart, now.zone)}에 나가면 ${e.title.trim().take(20)} ${hm(depart + travelMs, now.zone)} 도착",
-            ),
+            "Leave at ${hm(depart, now.zone)} to reach ${e.title.trim().take(20)} by ${hm(depart + travelMs, now.zone)}",
             "About ${est.minutes} min to $place · estimated from the distance",
             listOf(
                 NudgeAction("Map app", lat = est.lat, lng = est.lng, place = place),
@@ -359,7 +355,7 @@ object ProactiveEngine {
 
     const val PARCEL_PROMPT_KO = "오늘 오는 택배 어디쯤 왔어?"
     const val PARCEL_PROMPT_EN = "Where are the parcels arriving today?"
-    val PARCEL_PROMPT: String get() = tr(PARCEL_PROMPT_EN, PARCEL_PROMPT_KO)
+    val PARCEL_PROMPT: String get() = PARCEL_PROMPT_EN
     private const val MEMORY_CHARS = 60
 
     private fun ms(t: ZonedDateTime) = t.toInstant().toEpochMilli()
@@ -403,8 +399,8 @@ object BriefingText {
     const val REPLY_PROMPT_KO = "답장 필요한 알림 요약해줘"
     const val REPLY_PROMPT_EN = "Summarize the notifications that need a reply"
     const val ROUTINE_PROMPT_EN = "Make a routine: every day"
-    val TODAY_PROMPT: String get() = tr(TODAY_PROMPT_EN, TODAY_PROMPT_KO)
-    val REPLY_PROMPT: String get() = tr(REPLY_PROMPT_EN, REPLY_PROMPT_KO)
+    val TODAY_PROMPT: String get() = TODAY_PROMPT_EN
+    val REPLY_PROMPT: String get() = REPLY_PROMPT_EN
 
     /** "10:00 팀 회의, 15:00 치과. 택배 1개 오늘 도착. 밤사이 답장 필요한 메시지 2개." */
     fun body(events: List<UpcomingEvent>, parcels: Int, replies: Int, zone: ZoneId): String {

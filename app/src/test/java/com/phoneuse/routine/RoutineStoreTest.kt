@@ -17,7 +17,7 @@ class RoutineStoreTest {
         // A full or read-only disk must not throw into a click handler.
         val file = tmp.root.resolve("routines.json")
         val store = RoutineStore(file)
-        val a = store.save(routine("아침"))
+        val a = store.save(routine("Morning"))
         // The temporary file's path is taken by a directory, so the next write fails.
         java.io.File(file.path + ".new").mkdirs()
         org.junit.Assert.assertFalse(store.userEdit { update(a.id) { it.copy(enabled = false) } })
@@ -31,8 +31,8 @@ class RoutineStoreTest {
     fun survivesReopening() {
         val file = tmp.root.resolve("routines.json")
         val store = RoutineStore(file)
-        val a = store.save(routine("아침"))
-        val b = store.save(routine("회사", Trigger.Place("회사", 37.5, 127.0)))
+        val a = store.save(routine("Morning"))
+        val b = store.save(routine("Work", Trigger.Place("Work", 37.5, 127.0)))
         assertEquals(listOf(1L, 2L), listOf(a.id, b.id))
         store.update(a.id) { it.copy(enabled = false, lastRunAt = 5, lastResult = "됐어요") }
         val reminder = store.addReminder(1000, "약 먹기")
@@ -51,7 +51,7 @@ class RoutineStoreTest {
         assertEquals(store.fires, again.fires)
         assertEquals(99L, again.calendarAt)
         // Ids keep growing past everything stored.
-        assertEquals(4L, again.save(routine("밤")).id)
+        assertEquals(4L, again.save(routine("Night")).id)
     }
 
     @Test
@@ -61,7 +61,7 @@ class RoutineStoreTest {
         val runs = listOf(
             DeferredRun(1, RoutineEvent.TimeDue(1), 10),
             DeferredRun(2, RoutineEvent.PlaceCrossed(2, PlaceEdge.EXIT), 11),
-            DeferredRun(3, RoutineEvent.NotificationPosted("com.x", "CJ", "택배", 5), 12),
+            DeferredRun(3, RoutineEvent.NotificationPosted("com.x", "CJ", "Parcels", 5), 12),
             DeferredRun(4, RoutineEvent.DeviceChanged(DeviceKind.BLUETOOTH_CONNECTED, "내 차"), 13),
             DeferredRun(5, RoutineEvent.EventSoon(5, "치과", "강남", 99), 14),
             DeferredRun(6, RoutineEvent.Manual, 15),
@@ -81,7 +81,7 @@ class RoutineStoreTest {
     @Test
     fun deleteDropsItsState() {
         val store = RoutineStore(tmp.root.resolve("r.json"))
-        val a = store.save(routine("회사", Trigger.Place("회사", 37.5, 127.0)))
+        val a = store.save(routine("Work", Trigger.Place("Work", 37.5, 127.0)))
         store.inside = setOf(a.id)
         store.fires = listOf(EventFire(a.id, 1, "", "", 2))
         store.delete(a.id)

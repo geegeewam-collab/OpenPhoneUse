@@ -1,6 +1,5 @@
 package com.phoneuse.phone
 
-import com.phoneuse.i18n.tr
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject

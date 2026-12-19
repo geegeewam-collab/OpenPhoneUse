@@ -1,6 +1,5 @@
 package com.phoneuse.ui.settings
 
-import com.phoneuse.i18n.tr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager

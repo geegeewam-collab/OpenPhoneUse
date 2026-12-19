@@ -1,6 +1,5 @@
 package com.phoneuse.overlay
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.risk.RiskCategory
 
 enum class AgentPhase { IDLE, THINKING, ACTING, WAITING_USER }

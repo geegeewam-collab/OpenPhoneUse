@@ -1,6 +1,5 @@
 package com.phoneuse.widget
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.routine.NextRun
 import com.phoneuse.routine.Routine
 import com.phoneuse.routine.RoutineText

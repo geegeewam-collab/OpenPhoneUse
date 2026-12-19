@@ -1,6 +1,5 @@
 package com.phoneuse.ui.fold
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.cards.CardAction
 import com.phoneuse.cards.CardActions
 import com.phoneuse.cards.CardSpec

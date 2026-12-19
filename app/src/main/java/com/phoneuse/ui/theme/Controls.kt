@@ -1,6 +1,5 @@
 package com.phoneuse.ui.theme
 
-import com.phoneuse.i18n.tr
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background

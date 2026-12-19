@@ -1,6 +1,5 @@
 package com.phoneuse.chat
 
-import com.phoneuse.i18n.tr
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json

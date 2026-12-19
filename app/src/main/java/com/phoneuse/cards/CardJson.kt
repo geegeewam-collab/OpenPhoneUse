@@ -1,6 +1,5 @@
 package com.phoneuse.cards
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.understand.DigestBucket
 import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerializationException

@@ -1,6 +1,5 @@
 package com.phoneuse.phone
 
-import com.phoneuse.i18n.tr
 
 /** Saving to the phone's contacts; Android's is [AndroidContactWriter]. */
 interface ContactWriter {

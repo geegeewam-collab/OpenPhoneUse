@@ -105,7 +105,7 @@ class RetiredSignInTest {
         val account = loadAccount(settings)
         assertFalse(account.chatGptSignedIn)
         assertNull(account.email)
-        assertEquals(tr("Sign-in needed", "로그인이 필요해요"), account.summary)
+        assertEquals("Sign-in needed", account.summary)
         // The old value was deleted without ever being decrypted.
         assertTrue(box.opened.none { "old-refresh" in it })
     }

@@ -18,7 +18,6 @@ import com.anthropic.models.messages.ThinkingConfigAdaptive
 import com.anthropic.models.messages.Tool
 import com.anthropic.models.messages.WebSearchTool20260209
 import com.anthropic.models.models.ModelListParams
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await

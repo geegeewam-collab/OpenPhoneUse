@@ -1,6 +1,5 @@
 package com.phoneuse.routine
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.cards.PermissionCard
 
 /**
@@ -24,10 +23,7 @@ object RoutinePermissions {
     val ALWAYS_LABEL: String get() = "Location: Allow all the time"
 
     /** Guidance shown with the background-location card. */
-    val ALWAYS_HINT: String get() = tr(
-        "In Settings, change the location permission to \"Allow all the time\" so arrivals and departures are noticed even when the app isn't in use.",
-        "설정에서 위치 권한을 '항상 허용'으로 바꿔 주세요. 그래야 앱을 안 쓰고 있을 때도 도착·출발을 알아요.",
-    )
+    val ALWAYS_HINT: String get() = "In Settings, change the location permission to \"Allow all the time\" so arrivals and departures are noticed even when the app isn't in use."
 
     data class Need(val required: String, val card: PermissionCard)
 

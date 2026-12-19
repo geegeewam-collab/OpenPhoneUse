@@ -1,6 +1,5 @@
 package com.phoneuse.cards
 
-import com.phoneuse.i18n.tr
 
 /**
  * What a card button does. The app runs [Dial], [Navigate], [OpenUrl], [CopyText] and [RequestPermission] itself; anything that
@@ -79,7 +78,7 @@ object CardActions {
     fun makeAlbum(card: PhotosCard, selected: Set<String>): CardAction.Prompt {
         val n = numbers(card, selected)
         return CardAction.Prompt(
-            if (n == null) tr(ALBUM_ALL_EN, ALBUM_ALL_KO) else "Make an album from photos $n",
+            if (n == null) ALBUM_ALL_EN else "Make an album from photos $n",
         )
     }
 
@@ -111,10 +110,7 @@ object CardActions {
     fun digestItem(group: DigestGroup, index: Int, item: DigestItem): CardAction.Prompt {
         val action = item.action?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_LABEL) ?: "Handle it"
         return CardAction.Prompt(
-            tr(
-                "Summary '${group.label.trim().take(MAX_LABEL)}' item ${index + 1}: $action",
-                "요약 '${group.label.trim().take(MAX_LABEL)}' ${index + 1}번 항목: $action",
-            ),
+            "Summary '${group.label.trim().take(MAX_LABEL)}' item ${index + 1}: $action",
         )
     }
 

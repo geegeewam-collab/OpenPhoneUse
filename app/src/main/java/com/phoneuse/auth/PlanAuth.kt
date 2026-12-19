@@ -1,7 +1,6 @@
 package com.phoneuse.auth
 
 import com.phoneuse.app.SettingsStore
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.ModelAuth
 import com.phoneuse.model.ModelException
 import kotlinx.coroutines.CoroutineScope
@@ -471,10 +470,7 @@ class PlanAuth(
             "refresh_token_invalidated", "refresh_token_reused", INVALID_CLIENT,
         )
 
-        val NOT_ENABLED = tr(
-            "ChatGPT plan usage isn't allowed for this sign-in. Sign in again and allow it",
-            "이 로그인은 ChatGPT 요금제 사용이 허용되지 않았어요. 다시 로그인해서 허용해 주세요",
-        )
+        val NOT_ENABLED = "ChatGPT plan usage isn't allowed for this sign-in. Sign in again and allow it"
     }
 }
 

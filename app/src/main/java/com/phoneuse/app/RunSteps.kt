@@ -1,7 +1,6 @@
 package com.phoneuse.app
 
 import com.phoneuse.chat.StepLog
-import com.phoneuse.i18n.tr
 
 /** The run and steer() share these rows. Publish under the same lock so live snapshots stay in order. */
 internal class RunSteps(private val publish: (List<StepLog>) -> Unit) {
@@ -48,10 +47,7 @@ internal class RunSteps(private val publish: (List<StepLog>) -> Unit) {
         finished = true
         for (action in actions.values) {
             if (action.direct == null) {
-                rows[action.row] = rows[action.row].copy(detail = tr(
-                    "The run ended before Jarvis could confirm the outcome.",
-                    "작업이 끝나 이 단계의 결과를 확인할 수 없었어요.",
-                ))
+                rows[action.row] = rows[action.row].copy(detail = "The run ended before Jarvis could confirm the outcome.")
             }
         }
         actions.clear()

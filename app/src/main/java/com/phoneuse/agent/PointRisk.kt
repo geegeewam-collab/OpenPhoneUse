@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.risk.RiskCategory
 import com.phoneuse.risk.RiskGuard
 import com.phoneuse.screen.Bounds

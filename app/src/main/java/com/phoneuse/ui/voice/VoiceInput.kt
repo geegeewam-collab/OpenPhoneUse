@@ -28,7 +28,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.phoneuse.app.AppGraph
 import com.phoneuse.app.dictationWaitNow
 import com.phoneuse.app.voiceLanguageNow
-import com.phoneuse.i18n.tr
 import com.phoneuse.voice.VoiceEngine
 import com.phoneuse.voice.VoiceError
 import com.phoneuse.voice.VoicePhase

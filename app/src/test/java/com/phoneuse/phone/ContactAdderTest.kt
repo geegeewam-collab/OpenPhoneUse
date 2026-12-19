@@ -22,7 +22,7 @@ class ContactAdderTest {
         override fun hasPermission() = readable
         override fun search(name: String, limit: Int): List<Contact> {
             asked += name
-            return listOf(Contact("민수", listOf("02-555-0000", "010-1234-5678"), emptyList())).filter { name in it.name }
+            return listOf(Contact("민Wed", listOf("02-555-0000", "010-1234-5678"), emptyList())).filter { name in it.name }
         }
     }
 
@@ -57,7 +57,7 @@ class ContactAdderTest {
     fun returnsPermissionNeededWhenDenied() {
         writer.writable = false
         val r = add("지현", "010-9876-5432")
-        assertTrue(r.text, r.text.startsWith("권한 필요: 연락처 저장"))
+        assertTrue(r.text, r.text.startsWith("권한 Needed: Save contacts"))
         assertEquals(listOf("android.permission.WRITE_CONTACTS"), (r as PhoneReply.PermissionNeeded).permissions)
         assertTrue(cards.isEmpty())
         assertTrue(writer.inserted.isEmpty())
@@ -65,14 +65,14 @@ class ContactAdderTest {
 
     @Test
     fun sameNameAndNumberIsAlreadySaved() {
-        val r = add("민수", "010 1234 5678")
-        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("이미 저장됨"))
-        assertEquals(listOf("민수"), book.asked)
+        val r = add("민Wed", "010 1234 5678")
+        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("이미 Saved"))
+        assertEquals(listOf("민Wed"), book.asked)
         assertTrue(cards.isEmpty())
         assertTrue(writer.inserted.isEmpty())
         // The same name with another number is a new save.
-        assertTrue(add("민수", "010-2222-3333").text.startsWith("OK"))
-        assertEquals(listOf(Triple("민수", "01022223333", null)), writer.inserted)
+        assertTrue(add("민Wed", "010-2222-3333").text.startsWith("OK"))
+        assertEquals(listOf(Triple("민Wed", "01022223333", null)), writer.inserted)
     }
 
     @Test
@@ -89,12 +89,12 @@ class ContactAdderTest {
     @Test
     fun unreadableContactsSkipTheDuplicateCheck() {
         book.readable = false
-        assertTrue(add("민수", "010-1234-5678").text.startsWith("OK"))
+        assertTrue(add("민Wed", "010-1234-5678").text.startsWith("OK"))
         assertTrue(book.asked.isEmpty())
         assertEquals(1, cards.size)
         // No contacts source at all works the same way.
         val bare = Writer()
-        val r = runBlocking { ContactAdder(bare).add("민수", "010-1234-5678", null) { _, _ -> true } }
+        val r = runBlocking { ContactAdder(bare).add("민Wed", "010-1234-5678", null) { _, _ -> true } }
         assertTrue(r.text, r.text.startsWith("OK"))
         assertEquals(1, bare.inserted.size)
     }
@@ -105,7 +105,7 @@ class ContactAdderTest {
         assertTrue(add("지현", "010-9876-5432") is PhoneReply.Cancelled)
         assertTrue(writer.inserted.isEmpty())
         // The card names the contact and the number that would be saved.
-        assertEquals(listOf("01098765432" to "\uE004연락처 저장 → 지현\n01098765432"), cards)
+        assertEquals(listOf("01098765432" to "\uE004Save contact → 지현\n01098765432"), cards)
         assertEquals(ContactAdder.confirmSummary("지현", "01098765432"), cards[0].second)
     }
 
@@ -118,8 +118,8 @@ class ContactAdderTest {
         // The card shows the address that would be saved too.
         assertEquals(ContactAdder.confirmSummary("김 지현", "+821098765432", "jh@example.com"), cards.single().second)
         // A blank email is no email.
-        add("수아", "010-1111-2222", "  ")
-        assertEquals(Triple("수아", "01011112222", null), writer.inserted.last())
+        add("Wed아", "010-1111-2222", "  ")
+        assertEquals(Triple("Wed아", "01011112222", null), writer.inserted.last())
     }
 
     @Test

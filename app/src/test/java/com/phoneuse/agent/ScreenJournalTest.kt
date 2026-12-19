@@ -24,22 +24,22 @@ class ScreenJournalTest {
 
     @Test fun tabsVisitedBackAndForthAreNamed() {
         val j = ScreenJournal()
-        val assets = screen("자산", "수익", "총자산 1,234,000원")
-        val profit = screen("자산", "수익", "수익률 +3.2%")
-        assertNull(j.revisit(1, "탭: 수익", profit))
+        val assets = screen("자산", "Wed익", "총자산 1,234,000원")
+        val profit = screen("자산", "Wed익", "Wed익률 +3.2%")
+        assertNull(j.revisit(1, "탭: Wed익", profit))
         assertNull(j.revisit(2, "탭: 자산", assets))
         assertEquals(
-            "Seen before: this screen looks the same as after step 1 (탭: 수익) (2 visits).",
-            j.revisit(3, "탭: 수익", profit),
+            "Seen before: this screen looks the same as after step 1 (탭: Wed익) (2 visits).",
+            j.revisit(3, "탭: Wed익", profit),
         )
     }
 
     @Test fun livePricesDoNotMakeAScreenNew() {
         val j = ScreenJournal()
-        j.revisit(1, "탭: 새로고침", screen("삼성전자", "70,100원"))
+        j.revisit(1, "탭: Refresh", screen("삼성전자", "70,100원"))
         assertEquals(
-            "Seen before: this screen looks the same as after step 1 (탭: 새로고침) (2 visits).",
-            j.revisit(2, "탭: 새로고침", screen("삼성전자", "70,300원")),
+            "Seen before: this screen looks the same as after step 1 (탭: Refresh) (2 visits).",
+            j.revisit(2, "탭: Refresh", screen("삼성전자", "70,300원")),
         )
     }
 
@@ -71,20 +71,20 @@ class ScreenJournalTest {
 
     @Test fun openingDifferentItemsFromOneListIsNotALoop() {
         val j = ScreenJournal()
-        val list = screen("받은편지함", "메일 하나", "메일 둘", "메일 셋")
-        for ((i, item) in listOf("메일 하나", "메일 둘", "메일 셋").withIndex()) {
+        val list = screen("받은편지함", "Email 하나", "Email 둘", "Email 셋")
+        for ((i, item) in listOf("Email 하나", "Email 둘", "Email 셋").withIndex()) {
             val detail = screen("본문", item)
             assertNull(j.revisit(i * 2 + 1, "탭: $item", detail, from = list))
             j.revisit(i * 2 + 2, "키: back", list, from = detail)
-            assertNull(j.loopRefusal("탭: ${listOf("메일 하나", "메일 둘", "메일 셋").getOrElse(i + 1) { "x" }}", list))
+            assertNull(j.loopRefusal("탭: ${listOf("Email 하나", "Email 둘", "Email 셋").getOrElse(i + 1) { "x" }}", list))
         }
         // Going back to the list three times is the same step each time, but it leaves from a different screen.
-        assertNull(j.loopRefusal("키: back", screen("본문", "메일 넷")))
+        assertNull(j.loopRefusal("키: back", screen("본문", "Email 넷")))
     }
 
     @Test fun aScrollThatNoLongerMovesIsStoppedOnTheThirdTry() {
         val j = ScreenJournal()
-        val end = screen("마지막 항목")
+        val end = screen("마지막 항Thu")
         j.revisit(1, "스크롤: 아래", end, from = end)
         assertNull(j.loopRefusal("스크롤: 아래", end))
         j.revisit(2, "스크롤: 아래", end, from = end)
@@ -95,8 +95,8 @@ class ScreenJournalTest {
     @Test fun aCounterGoingUpIsNotALoop() {
         val j = ScreenJournal()
         for (n in 1..4) {
-            assertNull(j.loopRefusal("탭: +", screen("수량", "$n", "+")))
-            j.revisit(n, "탭: +", screen("수량", "${n + 1}", "+"), from = screen("수량", "$n", "+"))
+            assertNull(j.loopRefusal("탭: +", screen("Wed량", "$n", "+")))
+            j.revisit(n, "탭: +", screen("Wed량", "${n + 1}", "+"), from = screen("Wed량", "$n", "+"))
         }
     }
 
@@ -111,6 +111,6 @@ class ScreenJournalTest {
     }
 
     @Test fun digestKeepsTheAppAndFirstLabels() {
-        assertEquals("[earlier screen: viva.republica.toss · 자산 | 수익]", ScreenJournal.digest(screen("자산", "수익")))
+        assertEquals("[earlier screen: viva.republica.toss · 자산 | Wed익]", ScreenJournal.digest(screen("자산", "Wed익")))
     }
 }

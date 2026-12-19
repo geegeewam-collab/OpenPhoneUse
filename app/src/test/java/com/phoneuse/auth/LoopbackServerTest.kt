@@ -47,7 +47,7 @@ class LoopbackServerTest {
         val code = async(Dispatchers.IO) { LoopbackServer(port, 5_000).awaitCode("s") }
         get(port, "/auth/callback?code=c1&state=s").use {
             assertEquals(200, it.code)
-            assertTrue(it.body!!.string().contains("로그인 코드를 받았어요. OpenPhoneUse로 돌아가 로그인을 마치고 결과를 확인해 주세요."))
+            assertTrue(it.body!!.string().contains("Code received. Return to OpenPhoneUse to finish signing in and check the result."))
         }
         assertEquals("c1", code.await())
     }
@@ -115,7 +115,7 @@ class LoopbackServerTest {
                 LoopbackServer(busy.localPort, 2_000).awaitCode("s")
                 fail("expected port busy")
             } catch (e: AuthException) {
-                assertEquals("로그인 서버를 열 수 없어요", e.message)
+                assertEquals("Couldn't open the sign-in server", e.message)
             }
         }
     }

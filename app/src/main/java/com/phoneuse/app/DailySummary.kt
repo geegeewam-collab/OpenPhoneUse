@@ -1,6 +1,5 @@
 package com.phoneuse.app
 
-import com.phoneuse.i18n.tr
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel

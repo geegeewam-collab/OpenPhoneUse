@@ -54,7 +54,7 @@ class GoogleToolsTest {
         server.enqueue(json("""{"messages":[{"id":"m1","threadId":"t1"}],"resultSizeEstimate":1}"""))
         server.enqueue(
             json(
-                """{"id":"m1","snippet":"내일 회의","payload":{"headers":[
+                """{"id":"m1","snippet":"tomorrow 회의","payload":{"headers":[
                   {"name":"From","value":"Kim <kim@x.com>"},{"name":"Subject","value":"회의"},{"name":"Date","value":"Mon, 2 Nov 2026 09:00:00 +0900"}]}}""",
             ),
         )

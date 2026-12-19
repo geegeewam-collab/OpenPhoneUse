@@ -35,7 +35,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
 import com.phoneuse.app.AppGraph
-import com.phoneuse.i18n.tr
 import com.phoneuse.proactive.ProactiveSystem
 import com.phoneuse.routine.RoutineSystem
 import kotlinx.coroutines.CancellationException

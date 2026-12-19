@@ -17,7 +17,6 @@ import com.phoneuse.R
 import com.phoneuse.app.ChatCard
 import com.phoneuse.app.QuietChannel
 import com.phoneuse.auth.PlanConfig
-import com.phoneuse.i18n.tr
 import com.phoneuse.ui.LaunchTargets
 import com.phoneuse.ui.LaunchToken
 import com.phoneuse.ui.MainActivity
@@ -45,7 +44,7 @@ object Notifier {
         REMINDERS("phoneuse_reminders", NotificationManager.IMPORTANCE_HIGH, "Reminders", "알림", quietable = false),
         ;
 
-        val label: String get() = tr(en, ko)
+        val label: String get() = en
     }
 
     const val TAG_RESULT = "result"

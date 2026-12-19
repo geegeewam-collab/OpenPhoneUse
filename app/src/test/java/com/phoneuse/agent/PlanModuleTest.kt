@@ -16,7 +16,7 @@ class PlanModuleTest {
         assertTrue(ex.specs.any { it.name == "update_plan" })
         val result = ex.execute(InputItem.FunctionCall("c", "update_plan", steps), null)
         assertEquals("OK: plan updated (1/3 done)\n[x] Open Settings\n[>] Turn on DND\n[ ] Check the tile", result.output)
-        assertEquals("완료 · Open Settings\n진행 중 · Turn on DND\n대기 중 · Check the tile", result.plan!!.checklist)
+        assertEquals("Done · Open Settings\nIn progress · Turn on DND\nWaiting · Check the tile", result.plan!!.checklist)
     }
 
     @Test fun emptyPlanIsAnError() = runTest {
@@ -33,7 +33,7 @@ class PlanModuleTest {
             assertEquals("Plan update", pending.heading)
             Lang.korean = true
             assertEquals("계획 · Turn on DND", current.heading)
-            assertEquals("계획 업데이트", pending.heading)
+            assertEquals("Plan update", pending.heading)
         } finally {
             Lang.korean = saved
         }
@@ -43,7 +43,7 @@ class PlanModuleTest {
         val raw = """{"steps":[{"text":null,"status":"in_progress"},{"text":8,"status":"pending"}]}"""
         val result = ex.execute(InputItem.FunctionCall("c", "update_plan", raw), null)
         assertEquals(null, result.plan!!.currentItem)
-        assertEquals("진행 중 · 이름 없는 단계\n대기 중 · 이름 없는 단계", result.plan.checklist)
+        assertEquals("In progress · Untitled step\nWaiting · Untitled step", result.plan.checklist)
     }
 
     @Test fun successiveUpdatesKeepTheirOwnOrderedChecklist() = runTest {

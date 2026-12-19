@@ -1,6 +1,5 @@
 package com.phoneuse.routine
 
-import com.phoneuse.i18n.tr
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

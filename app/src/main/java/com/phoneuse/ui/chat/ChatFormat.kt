@@ -1,6 +1,5 @@
 package com.phoneuse.ui.chat
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.chat.Conversation
 import com.phoneuse.i18n.Lang
 import java.time.Instant

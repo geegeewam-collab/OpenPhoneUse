@@ -1,6 +1,5 @@
 package com.phoneuse.ui.chat
 
-import com.phoneuse.i18n.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context

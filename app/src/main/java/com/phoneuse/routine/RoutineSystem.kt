@@ -17,7 +17,6 @@ import com.phoneuse.app.AppGraph
 import com.phoneuse.app.QuietHours
 import com.phoneuse.app.Source
 import com.phoneuse.cards.PermissionCard
-import com.phoneuse.i18n.tr
 import com.phoneuse.notify.AppScreen
 import com.phoneuse.notify.Notifier
 import com.phoneuse.notify.NotifyText
@@ -100,10 +99,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
     }
 
     /** What the user is told when routines.json could not be read. */
-    fun brokenText(aside: File): String = tr(
-        "Couldn't read the routines file, so I started with an empty list. The old file was kept as ${aside.name}.",
-        "루틴 파일을 읽지 못해 빈 목록으로 시작했어요. 예전 파일은 ${aside.name}로 남겨 뒀어요.",
-    )
+    fun brokenText(aside: File): String = "Couldn't read the routines file, so I started with an empty list. The old file was kept as ${aside.name}."
 
     // ---- scheduling ----------------------------------------------------------------------------
 
@@ -413,10 +409,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
 
     /** Skipped while the plan is paused after a usage limit. Told once: a routine that keeps firing doesn't keep notifying. */
     private fun skipPaused(r: Routine) {
-        val text = tr(
-            "Didn't run: paused after reaching the usage limit for your ChatGPT plan or this app",
-            "실행하지 않았어요: ChatGPT 요금제 또는 이 앱의 사용량 한도에 도달해서 잠시 멈췄어요",
-        )
+        val text = "Didn't run: paused after reaching the usage limit for your ChatGPT plan or this app"
         if (r.lastResult == text) return
         post(r, text, manageUsage = true)
         record(r, text)

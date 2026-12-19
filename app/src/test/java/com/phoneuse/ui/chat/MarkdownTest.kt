@@ -22,8 +22,8 @@ class MarkdownTest {
     @Test
     fun inlineBoldItalicAndCode() {
         assertEquals(
-            listOf(plain("PDF "), bold("12개"), plain("를 "), MdSpan("문서", italic = true), plain(" 폴더 "), MdSpan("a_b.pdf", code = true)),
-            Markdown.inline("PDF **12개**를 *문서* 폴더 `a_b.pdf`"),
+            listOf(plain("PDF "), bold("12"), plain("를 "), MdSpan("문서", italic = true), plain(" 폴더 "), MdSpan("a_b.pdf", code = true)),
+            Markdown.inline("PDF **12**를 *문서* 폴더 `a_b.pdf`"),
         )
     }
 
@@ -46,8 +46,8 @@ class MarkdownTest {
     @Test
     fun headings() {
         assertEquals(
-            listOf(MdBlock.Heading(1, listOf(plain("제목"))), MdBlock.Heading(3, listOf(plain("재료")))),
-            Markdown.parse("# 제목\n### 재료"),
+            listOf(MdBlock.Heading(1, listOf(plain("제Thu"))), MdBlock.Heading(3, listOf(plain("재료")))),
+            Markdown.parse("# 제Thu\n### 재료"),
         )
         assertEquals(listOf(MdBlock.Paragraph(listOf(plain("#해시태그")))), Markdown.parse("#해시태그"))
     }
@@ -56,7 +56,7 @@ class MarkdownTest {
     fun bulletListWithNesting() {
         assertEquals(
             listOf(
-                MdBlock.Paragraph(listOf(plain("할 일:"))),
+                MdBlock.Paragraph(listOf(plain("What to do:"))),
                 MdBlock.Bullets(
                     listOf(
                         MdListItem(listOf(plain("우유")), 0),
@@ -66,7 +66,7 @@ class MarkdownTest {
                     ),
                 ),
             ),
-            Markdown.parse("할 일:\n- 우유\n* **두부**\n  - 연두부\n• 대파"),
+            Markdown.parse("What to do:\n- 우유\n* **두부**\n  - 연두부\n• 대파"),
         )
     }
 
@@ -96,12 +96,12 @@ class MarkdownTest {
 
     @Test
     fun simpleTable() {
-        val parsed = Markdown.parse("재료:\n| 이름 | 양 |\n|---|:--:|\n| 묵은지 | 1/4포기 |\n| **돼지고기** | 200g |\n\n끝")
+        val parsed = Markdown.parse("재료:\n| Label | 양 |\n|---|:--:|\n| 묵은지 | 1/4포기 |\n| **돼지고기** | 200g |\n\n끝")
         assertEquals(
             listOf(
                 MdBlock.Paragraph(listOf(plain("재료:"))),
                 MdBlock.Table(
-                    header = listOf(listOf(plain("이름")), listOf(plain("양"))),
+                    header = listOf(listOf(plain("Label")), listOf(plain("양"))),
                     rows = listOf(
                         listOf(listOf(plain("묵은지")), listOf(plain("1/4포기"))),
                         listOf(listOf(bold("돼지고기")), listOf(plain("200g"))),
@@ -156,12 +156,12 @@ class MarkdownTest {
     }
 
     @Test fun quoteLinesBecomeOneHighlightedBlock() {
-        val blocks = Markdown.parse("결론이에요.\n\n> **추천: A**\n> 가장 싸요\n\n끝")
+        val blocks = Markdown.parse("결론.\n\n> **추천: A**\n> 가 싸요\n\n끝")
         assertEquals(3, blocks.size)
         val quote = blocks[1] as MdBlock.Quote
         assertEquals("추천: A", quote.spans.first().text)
         assertTrue(quote.spans.first().bold)
-        assertEquals("추천: A\n가장 싸요", quote.spans.joinToString("") { it.text })
+        assertEquals("추천: A\n가 싸요", quote.spans.joinToString("") { it.text })
     }
 
     private fun link(t: String, url: String) = MdSpan(t, url = url)
@@ -169,8 +169,8 @@ class MarkdownTest {
     @Test
     fun linkBecomesATappableSpan() {
         assertEquals(
-            listOf(plain("날씨 ("), link("example.com", "https://example.com/a"), plain(") 끝")),
-            Markdown.inline("날씨 ([example.com](https://example.com/a)) 끝"),
+            listOf(plain("Weather ("), link("example.com", "https://example.com/a"), plain(") 끝")),
+            Markdown.inline("Weather ([example.com](https://example.com/a)) 끝"),
         )
         assertEquals(listOf(link("a", "http://a.example")), Markdown.inline("[a](http://a.example)"))
         assertEquals(listOf(link("a", "HTTPS://a.example")), Markdown.inline("[a](HTTPS://a.example)"))
@@ -246,7 +246,7 @@ class MarkdownTest {
 
     @Test
     fun unfinishedLinkStaysLiteralInTheParser() {
-        assertEquals(listOf(plain("날씨 [a](https://b.example/c")), Markdown.inline("날씨 [a](https://b.example/c"))
+        assertEquals(listOf(plain("Weather [a](https://b.example/c")), Markdown.inline("Weather [a](https://b.example/c"))
     }
 
     @Test

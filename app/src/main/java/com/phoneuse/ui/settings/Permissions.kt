@@ -1,6 +1,5 @@
 package com.phoneuse.ui.settings
 
-import com.phoneuse.i18n.tr
 import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException

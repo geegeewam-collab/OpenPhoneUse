@@ -40,7 +40,6 @@ import com.phoneuse.R
 import com.phoneuse.app.AppGraph
 import com.phoneuse.assist.recentConversation
 import com.phoneuse.chat.MessageRole
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 

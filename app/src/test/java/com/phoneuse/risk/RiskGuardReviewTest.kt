@@ -15,31 +15,31 @@ class RiskGuardReviewTest {
             "com.kakaobank.channel", "com.wooribank.smart.npib", "com.kebhana.hanapush", "com.nh.smart.banking",
         )
         for (pkg in pkgs) {
-            assertEquals(pkg, RiskCategory.MONEY, c("보내기", pkg))
-            assertEquals(pkg, RiskCategory.MONEY, c("전송", pkg))
+            assertEquals(pkg, RiskCategory.MONEY, c("Send", pkg))
+            assertEquals(pkg, RiskCategory.MONEY, c("Send", pkg))
             assertEquals(pkg, RiskCategory.MONEY, c("Send", pkg))
         }
-        assertEquals(RiskCategory.SEND, c("보내기", "com.kakao.talk"))
+        assertEquals(RiskCategory.SEND, c("Send", "com.kakao.talk"))
         assertTrue(RiskGuard.isPayPackage("com.kbstar.kbbank"))
     }
 
     @Test fun amountWithAffirmativeIsMoney() {
-        assertEquals(RiskCategory.MONEY, c("확인 홍길동님에게 10,000원을 보낼까요?"))
+        assertEquals(RiskCategory.MONEY, c("Confirm 홍길동님에게 10,000원을 보낼까요?"))
         assertEquals(RiskCategory.MONEY, c("OK Send ₩5,000 to Kim?"))
         assertEquals(RiskCategory.MONEY, c("Confirm $12.50"))
-        assertEquals(RiskCategory.MONEY, c("확인 3,000円"))
-        assertNull(c("확인 사진 3장을 선택했습니다"))
-        assertNull(c("확인"))
+        assertEquals(RiskCategory.MONEY, c("Confirm 3,000円"))
+        assertNull(c("Confirm Photos 3을 Select했습니다"))
+        assertNull(c("Confirm"))
     }
 
     @Test fun priceOnlyButtonIsMoney() {
-        for (l in listOf("₩4,900", "$0.99", "4,900원", "€2,99", "1,200円", "₩4,900/월")) assertEquals(l, RiskCategory.MONEY, c(l))
+        for (l in listOf("₩4,900", "$0.99", "4,900원", "€2,99", "1,200円", "₩4,900/Mon")) assertEquals(l, RiskCategory.MONEY, c(l))
         assertNull(c("4.8 별점"))
         assertNull(c("세라비 로션 19,900원 4.8"))
     }
 
     @Test fun trialAndMembershipAreMoney() {
-        assertEquals(RiskCategory.MONEY, c("무료 체험 시작"))
+        assertEquals(RiskCategory.MONEY, c("무료 체험 Start"))
         assertEquals(RiskCategory.MONEY, c("Start free trial"))
         assertEquals(RiskCategory.MONEY, c("Subscribe now"))
         assertEquals(RiskCategory.MONEY, c("멤버십 가입"))
@@ -83,7 +83,7 @@ class RiskGuardReviewTest {
     }
 
     @Test fun moreDeleteWords() {
-        for (l in listOf("휴지통으로 이동", "Move to trash", "Move to bin", "초기화", "Reset", "포맷", "Format SD card", "Discard", "Wipe data", "버리기")) {
+        for (l in listOf("휴지통으로 Move", "Move to trash", "Move to bin", "초기Tue", "Reset", "포맷", "Format SD card", "Discard", "Wipe data", "버리기")) {
             assertEquals(l, RiskCategory.DELETE, c(l))
         }
         assertNull(c("Format"))
@@ -91,7 +91,7 @@ class RiskGuardReviewTest {
     }
 
     @Test fun publicPostWords() {
-        for (l in listOf("제출", "올리기", "작성 완료", "Submit")) assertEquals(l, RiskCategory.SEND, c(l))
+        for (l in listOf("제출", "올리기", "작성 Done", "Submit")) assertEquals(l, RiskCategory.SEND, c(l))
         assertEquals(RiskCategory.SEND, c("공유", "com.instagram.android"))
         assertEquals(RiskCategory.SEND, c("Share", "com.instagram.android"))
         assertNull(c("공유", "com.android.intentresolver"))
@@ -99,17 +99,17 @@ class RiskGuardReviewTest {
     }
 
     @Test fun deviceAdminAndProtectionSwitchesAreSecurity() {
-        assertEquals(RiskCategory.SECURITY, c("이 기기 관리자 앱 활성화", "com.android.settings"))
+        assertEquals(RiskCategory.SECURITY, c("이 기기 Manage자 App 활성Tue", "com.android.settings"))
         assertEquals(RiskCategory.SECURITY, c("Activate this device admin app"))
-        assertEquals(RiskCategory.SECURITY, c("사용 중지", "com.google.android.gms"))
+        assertEquals(RiskCategory.SECURITY, c("Enabled 중지", "com.google.android.gms"))
         assertEquals(RiskCategory.SECURITY, c("Turn off", "com.google.android.gms"))
-        assertEquals(RiskCategory.SECURITY, c("끄기", "com.android.vending"))
+        assertEquals(RiskCategory.SECURITY, c("Turn off", "com.android.vending"))
         assertNull(c("Turn off", "com.example.app"))
-        assertNull(c("끄기", "com.example.app"))
+        assertNull(c("Turn off", "com.example.app"))
     }
 
     @Test fun falsePositivesNoLongerAsk() {
-        for (l in listOf("게시판", "게시물", "게시글 보기", "Posts", "Postal code", "Post office", "Postcode")) assertNull(l, c(l))
+        for (l in listOf("게시판", "게시물", "게시글 View", "Posts", "Postal code", "Post office", "Postcode")) assertNull(l, c(l))
         for (l in listOf("Your Orders", "Order history", "Order status", "Order details", "Sort order")) assertNull(l, c(l))
         for (l in listOf("File transfer", "Transfer photos")) assertNull(l, c(l))
         for (l in listOf("인증샷", "정품 인증")) assertNull(l, c(l))

@@ -1,6 +1,5 @@
 package com.phoneuse.ui.digest
 
-import com.phoneuse.i18n.tr
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -1,7 +1,6 @@
 package com.phoneuse.widget
 
 import android.content.Context
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

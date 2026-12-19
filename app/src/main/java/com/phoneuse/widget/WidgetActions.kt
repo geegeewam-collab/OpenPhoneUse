@@ -9,7 +9,6 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import com.phoneuse.app.AppGraph
-import com.phoneuse.i18n.tr
 import com.phoneuse.routine.RoutineSystem
 import com.phoneuse.ui.LaunchToken
 import kotlinx.coroutines.Dispatchers

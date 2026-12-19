@@ -15,7 +15,6 @@ import android.util.Log
 import com.phoneuse.R
 import com.phoneuse.app.AppGraph
 import com.phoneuse.cards.LatLng
-import com.phoneuse.i18n.tr
 import com.phoneuse.memory.Memory
 import com.phoneuse.notify.Notifier
 import com.phoneuse.model.InputItem

@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import com.phoneuse.app.AppGraph
 import com.phoneuse.app.ThemeMode
-import com.phoneuse.i18n.tr
 import com.phoneuse.ui.theme.ButtonKind
 import com.phoneuse.ui.theme.IconBtn
 import com.phoneuse.ui.theme.PhoneUseTheme
@@ -111,10 +110,7 @@ private fun Editor(initial: List<QuickTile>, custom: Boolean, onSave: (List<Quic
         Text("Quick actions", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
         Text(
-            tr(
-                "Each tile sends its prompt as a new task. Sends, payments and deletions still ask you first.",
-                "타일을 누르면 그 문장으로 새 작업을 시작해요. 보내기·결제·삭제는 그래도 먼저 확인해요.",
-            ),
+            "Each tile sends its prompt as a new task. Sends, payments and deletions still ask you first.",
             color = c.textSub, fontSize = 13.sp,
         )
         Spacer(Modifier.height(12.dp))

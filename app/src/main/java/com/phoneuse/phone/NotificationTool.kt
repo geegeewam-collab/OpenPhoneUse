@@ -1,6 +1,5 @@
 package com.phoneuse.phone
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.cards.PermissionCard
 import com.phoneuse.understand.DigestBucket
 import com.phoneuse.understand.DigestGroups

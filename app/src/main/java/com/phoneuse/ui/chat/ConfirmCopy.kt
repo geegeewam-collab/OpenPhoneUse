@@ -1,7 +1,6 @@
 package com.phoneuse.ui.chat
 
 import com.phoneuse.agent.FileModule
-import com.phoneuse.i18n.tr
 import com.phoneuse.phone.AlarmTool
 import com.phoneuse.phone.CallTool
 import com.phoneuse.phone.ContactAdder

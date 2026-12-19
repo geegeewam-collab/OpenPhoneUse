@@ -1,6 +1,5 @@
 package com.phoneuse.connectors
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.agent.ConnectorTools
 import com.phoneuse.agent.ActionFact
 import com.phoneuse.agent.ToolResult

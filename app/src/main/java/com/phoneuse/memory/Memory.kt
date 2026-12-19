@@ -1,6 +1,5 @@
 package com.phoneuse.memory
 
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.flow.Flow
 
 /** What a memory is about; [wire] is the name the model uses, [label] the memory screen's tab. */
@@ -13,7 +12,7 @@ enum class MemoryKind(val wire: String, private val en: String, private val ko: 
     APP_TIP("app_tip", "App tip", "앱 요령"),
     ;
 
-    val label: String get() = tr(en, ko)
+    val label: String get() = en
 
     companion object {
         fun fromWire(s: String?): MemoryKind? = entries.firstOrNull { it.wire == s?.trim()?.lowercase() }

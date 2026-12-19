@@ -2,7 +2,6 @@ package com.phoneuse.app
 
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.ChatCompletionsClient
 import com.phoneuse.model.ClaudeClient
 

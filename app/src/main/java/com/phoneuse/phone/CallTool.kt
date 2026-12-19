@@ -1,6 +1,5 @@
 package com.phoneuse.phone
 
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

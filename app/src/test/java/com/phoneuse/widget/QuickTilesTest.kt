@@ -9,8 +9,8 @@ class QuickTilesTest {
     @Test
     fun tilesSurviveARoundTrip() {
         val tiles = listOf(
-            QuickTile("무음", "1시간 무음 켜줘", TileIcon.MOON),
-            QuickTile("집", "집으로 길안내", TileIcon.HOME),
+            QuickTile("Silent", "Silent 1 hour 켜줘", TileIcon.MOON),
+            QuickTile("집", "Navigate home", TileIcon.HOME),
         )
         assertEquals(tiles, QuickTiles.decode(QuickTiles.encode(tiles)))
     }
@@ -26,14 +26,14 @@ class QuickTilesTest {
 
     @Test
     fun readingIsForgiving() {
-        val tiles = QuickTiles.decode("""[{"label":"","prompt":"알람  맞춰줘","icon":"rocket","extra":1},{"prompt":"절전 모드"}]""")!!
-        assertEquals(QuickTile("알람 맞춰줘", "알람 맞춰줘", TileIcon.BOLT), tiles[0])
-        assertEquals(QuickTile("절전 모드", "절전 모드", TileIcon.BOLT), tiles[1])
+        val tiles = QuickTiles.decode("""[{"label":"","prompt":"Alarm  맞춰줘","icon":"rocket","extra":1},{"prompt":"Battery saver"}]""")!!
+        assertEquals(QuickTile("Alarm 맞춰줘", "Alarm 맞춰줘", TileIcon.BOLT), tiles[0])
+        assertEquals(QuickTile("Battery saver", "Battery saver", TileIcon.BOLT), tiles[1])
     }
 
     @Test
     fun cleanCutsAndCaps() {
-        val many = (1..10).map { QuickTile("라벨".repeat(20), "할 일 $it ".repeat(100)) }
+        val many = (1..10).map { QuickTile("라벨".repeat(20), "What to do $it ".repeat(100)) }
         val clean = QuickTiles.clean(many)
         assertEquals(QuickTiles.MAX_TILES, clean.size)
         assertTrue(clean.all { it.label.length <= QuickTiles.LABEL_CHARS && it.prompt.length <= QuickTiles.PROMPT_CHARS })
@@ -44,7 +44,7 @@ class QuickTilesTest {
         val defaults = QuickTiles.defaults()
         assertEquals(QuickTiles.MAX_TILES, defaults.size)
         assertEquals(defaults, QuickTiles.clean(defaults))
-        assertEquals("1시간 무음", defaults.first().label)
+        assertEquals("Silent 1 hour", defaults.first().label)
     }
 
     @Test

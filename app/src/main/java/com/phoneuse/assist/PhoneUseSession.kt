@@ -1,6 +1,5 @@
 package com.phoneuse.assist
 
-import com.phoneuse.i18n.tr
 import android.Manifest
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver

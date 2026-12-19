@@ -9,11 +9,11 @@ import org.junit.Test
 
 class JudgmentCheckTest {
     @Test fun koreanForms() {
-        assertTrue(JudgmentCheck.amountAppears(4500, "KRW", "승인 4,500원 일시불"))
-        assertTrue(JudgmentCheck.amountAppears(4500, "KRW", "결제 완료 | 스타벅스 4500"))
-        assertTrue(JudgmentCheck.amountAppears(100000, "KRW", "10만원 확인"))
+        assertTrue(JudgmentCheck.amountAppears(4500, "KRW", "승인 4,500원 Sun시불"))
+        assertTrue(JudgmentCheck.amountAppears(4500, "KRW", "Payment Done | 스타벅스 4500"))
+        assertTrue(JudgmentCheck.amountAppears(100000, "KRW", "10만원 Confirm"))
         assertTrue(JudgmentCheck.amountAppears(100000, "KRW", "10만 원을 보낼까요?"))
-        assertTrue(JudgmentCheck.amountAppears(12000, "KRW", "1.2만원 결제"))
+        assertTrue(JudgmentCheck.amountAppears(12000, "KRW", "1.2만원 Payment"))
         assertTrue(JudgmentCheck.amountAppears(3000, "KRW", "3천원 적립"))
         assertTrue(JudgmentCheck.amountAppears(4500, "KRW", "₩4,500 paid"))
     }
@@ -21,7 +21,7 @@ class JudgmentCheckTest {
     @Test fun numbersInsideOtherNumbersDoNotCount() {
         assertFalse(JudgmentCheck.amountAppears(4500, "KRW", "승인 14,500원"))
         assertFalse(JudgmentCheck.amountAppears(4500, "KRW", "승인 4,5001원"))
-        assertFalse(JudgmentCheck.amountAppears(4500, "KRW", "만보기 5,000걸음 달성! 10원 받기"))
+        assertFalse(JudgmentCheck.amountAppears(4500, "KRW", "만View 5,000걸음 달성! 10원 받기"))
     }
 
     @Test fun usdForms() {
@@ -31,10 +31,10 @@ class JudgmentCheckTest {
         assertFalse(JudgmentCheck.amountAppears(1250, "USD", "You paid $112.50"))
     }
 
-    private val step = StoredNotification("k", "viva.republica.toss", "토스", "토스", "만보기 5,000걸음 달성! 10원 받기", 0L)
+    private val step = StoredNotification("k", "viva.republica.toss", "Sat스", "Sat스", "만View 5,000걸음 달성! 10원 받기", 0L)
 
     @Test fun inventedAmountBecomesOther() {
-        val j = NoticeJudgment(0, NoticeKind.SPEND, 450000, "KRW", "토스", null, Ref.Event(3), null, null, Sender.BUSINESS, false, "s")
+        val j = NoticeJudgment(0, NoticeKind.SPEND, 450000, "KRW", "Sat스", null, Ref.Event(3), null, null, Sender.BUSINESS, false, "s")
         val c = JudgmentCheck.clean(j, step)
         assertEquals(NoticeKind.OTHER, c.kind)
         assertNull(c.amountMinor); assertNull(c.currency); assertNull(c.merchant); assertNull(c.sameAs)
@@ -47,7 +47,7 @@ class JudgmentCheckTest {
     }
 
     @Test fun amountInTheTitleCounts() {
-        val n = StoredNotification("k", "com.x", "x", "4,500원 결제 완료", "스타벅스", 0L)
+        val n = StoredNotification("k", "com.x", "x", "4,500원 Payment Done", "스타벅스", 0L)
         val j = NoticeJudgment(0, NoticeKind.SPEND, 4500, "KRW", "스타벅스", null, null, null, null, Sender.BUSINESS, false, "")
         assertEquals(j, JudgmentCheck.clean(j, n))
     }

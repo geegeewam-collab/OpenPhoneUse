@@ -28,7 +28,7 @@ class ProactiveEngineTest {
     private fun ms(t: ZonedDateTime) = t.toInstant().toEpochMilli()
 
     private fun kakao(postedAt: ZonedDateTime, key: String = "k1", group: Boolean = false) =
-        StoredNotification(key, "com.kakao.talk", "카카오톡", "김민수", "내일 몇 시에 볼까?", ms(postedAt), group)
+        StoredNotification(key, "com.kakao.talk", "카카오톡", "김민Wed", "tomorrow 몇 시에 볼까?", ms(postedAt), group)
 
     /** [n] as the analysis judged them: a person (or a group) waiting for an answer. */
     private fun sourcesOf(vararg n: StoredNotification) = NudgeSources(notifications = n.toList(), facts = factsOf(*n))
@@ -99,7 +99,7 @@ class ProactiveEngineTest {
         val out = ParcelRecord(7, "CJ대한통운", "123456789012", null, ParcelStage.OUT_FOR_DELIVERY, ms(now.minusMinutes(5)), null)
         val first = ProactiveEngine.plan(now, NudgeSources(parcels = listOf(out)), settings, emptyList()).single()
         assertEquals("parcel:7:out_for_delivery", first.dedupeKey)
-        assertEquals("CJ대한통운 · 배송 출발", first.body)
+        assertEquals("UPS · Out for delivery", first.body)
         val log = listOf(sent(first, now))
         assertTrue(ProactiveEngine.plan(now.plusMinutes(15), NudgeSources(parcels = listOf(out)), settings, log).isEmpty())
         // The same parcel delivered later is one more nudge.
@@ -116,11 +116,11 @@ class ProactiveEngineTest {
         val now = at(2, 7, 31)
         val parcel = ParcelRecord(7, "CJ대한통운", null, null, ParcelStage.OUT_FOR_DELIVERY, ms(at(2, 7, 0)), null)
         val brief = ProactiveEngine.plan(now, NudgeSources(parcels = listOf(parcel)), settings.copy(enabled = setOf(NudgeKind.BRIEFING)), emptyList()).single()
-        assertTrue(brief.body, brief.body.contains("택배 1개"))
+        assertTrue(brief.body, brief.body.contains("Parcels 1"))
         // A parcel delivered yesterday is not today's.
         val old = parcel.copy(stage = ParcelStage.DELIVERED, at = ms(at(1, 14)), deliveredAt = ms(at(1, 14)))
         val none = ProactiveEngine.plan(now, NudgeSources(parcels = listOf(old)), settings.copy(enabled = setOf(NudgeKind.BRIEFING)), emptyList()).single()
-        assertFalse(none.body, none.body.contains("택배"))
+        assertFalse(none.body, none.body.contains("Parcels"))
     }
 
     @Test
@@ -152,7 +152,7 @@ class ProactiveEngineTest {
         val usual = NudgeSources(payments = unusual(now).payments.dropLast(1) + PaymentRecord("배달의민족", 25_000, ms(now.minusMinutes(10))))
         assertTrue(ProactiveEngine.plan(now, usual, settings, emptyList()).isEmpty())
         val evening = ProactiveEngine.plan(at(2, 21, 1), usual, settings, emptyList()).single()
-        assertEquals("오늘 결제 1건 · ₩25,000", evening.title)
+        assertEquals("Today Payment 1건 · ₩25,000", evening.title)
         // A first payment somewhere has no "usual" to compare with.
         val first = NudgeSources(payments = listOf(PaymentRecord("항공사", 900_000, ms(now.minusMinutes(1)))))
         assertTrue(ProactiveEngine.plan(now, first, settings, emptyList()).isEmpty())
@@ -164,15 +164,15 @@ class ProactiveEngineTest {
     fun repeatedAskSuggestsRoutine() {
         val now = at(5, 9)
         val asks = listOf(
-            AskRecord("오늘 날씨 알려줘", ms(at(2, 8, 10))),
-            AskRecord("오늘 날씨 알려줘!", ms(at(3, 7, 50))),
-            AskRecord("오늘  날씨 알려 줘. 우산 필요해?", ms(at(4, 8, 5))),
+            AskRecord("Weather 알려줘", ms(at(2, 8, 10))),
+            AskRecord("Weather 알려줘!", ms(at(3, 7, 50))),
+            AskRecord("Today  Weather 알려 줘. 우산 Needed해?", ms(at(4, 8, 5))),
             // Same words in the evening are another kind of ask.
-            AskRecord("오늘 날씨 알려줘", ms(at(4, 19, 0))),
+            AskRecord("Weather 알려줘", ms(at(4, 19, 0))),
         )
         val n = ProactiveEngine.plan(now, NudgeSources(asks = asks), settings, emptyList()).single { it.kind == NudgeKind.ROUTINE }
-        assertEquals("루틴 만들어줘: 매일 8시에 오늘  날씨 알려 줘", n.actions.single().prompt)
-        assertTrue(n.body.startsWith("“오늘  날씨 알려 줘” · 이번 주 3번"))
+        assertEquals("Routines 만들어줘: Every day 8시에 Today  Weather 알려 줘", n.actions.single().prompt)
+        assertTrue(n.body.startsWith("“Today  Weather 알려 줘” · This week 3번"))
         // Twice is not a habit yet; older than a week does not count.
         assertTrue(ProactiveEngine.plan(now, NudgeSources(asks = asks.drop(1)), settings, emptyList()).none { it.kind == NudgeKind.ROUTINE })
         assertTrue(ProactiveEngine.plan(at(12, 9), NudgeSources(asks = asks), settings, emptyList()).none { it.kind == NudgeKind.ROUTINE })
@@ -180,21 +180,21 @@ class ProactiveEngineTest {
 
     @Test
     fun anniversaryThreeDaysBefore() {
-        fun memory(confidence: Confidence = Confidence.SURE, date: String? = "11월 20일") =
-            Memory(7, "엄마 생신은 11월 20일", MemoryKind.PERSON, confidence, 0, 0, date = date)
+        fun memory(confidence: Confidence = Confidence.SURE, date: String? = "11Mon 20Sun") =
+            Memory(7, "엄마 생신은 11Mon 20Sun", MemoryKind.PERSON, confidence, 0, 0, date = date)
         val sources = NudgeSources(memories = listOf(memory()))
         // Without the morning briefing, which is also due at these times.
         val settings = settings.copy(enabled = NudgeKind.entries.toSet() - NudgeKind.BRIEFING)
         val before = ProactiveEngine.plan(at(17, 9, 30), sources, settings, emptyList()).single()
         assertEquals(NudgeKind.ANNIVERSARY, before.kind)
-        assertEquals("기념일이 3일 남았어요 · 11월 20일 금요일", before.title)
-        assertEquals(listOf("선물 고르기", "나중에"), before.actions.map { it.label })
+        assertEquals("기념Sun이 3Sun 남았어요 · 11Mon 20Sun Fri요Sun", before.title)
+        assertEquals(listOf("Pick a gift", "Later"), before.actions.map { it.label })
         // Not yet at 08:00, and nothing on other days.
         assertTrue(ProactiveEngine.plan(at(17, 8), sources, settings, emptyList()).none { it.kind == NudgeKind.ANNIVERSARY })
         assertTrue(ProactiveEngine.plan(at(16, 10), sources, settings, emptyList()).none { it.kind == NudgeKind.ANNIVERSARY })
         // The day itself, in the morning.
         val day = ProactiveEngine.plan(at(20, 8), sources, settings, emptyList()).single { it.kind == NudgeKind.ANNIVERSARY }
-        assertEquals("축하 문자 초안", day.actions.first().label)
+        assertEquals("Draft greeting", day.actions.first().label)
         // A guess (maybe from someone else's text) is never used; the date may also be only in the text.
         assertTrue(ProactiveEngine.plan(at(17, 9, 30), NudgeSources(memories = listOf(memory(Confidence.GUESS))), settings, emptyList()).isEmpty())
         assertEquals(1, ProactiveEngine.plan(at(17, 9, 30), NudgeSources(memories = listOf(memory(date = null))), settings, emptyList()).size)
@@ -207,10 +207,10 @@ class ProactiveEngineTest {
         assertTrue(ProactiveEngine.plan(at(2, 12, 59), sources, settings, emptyList()).isEmpty())
         val n = ProactiveEngine.plan(at(2, 13, 1), sources, settings, emptyList()).single()
         assertEquals(NudgeKind.REPLY, n.kind)
-        assertEquals("김민수님에게 아직 답장 안 했어요", n.title)
+        assertEquals("김민Wed님에게 아직 답 안 했어요", n.title)
         // The button names the app and the time only, never the message.
         val prompt = n.actions.single().prompt!!
-        assertEquals("카카오톡에서 10:00에 온 1:1 메시지에 보낼 답장 초안 써줘", prompt)
+        assertEquals("카카오톡에서 10:00에 온 1:1 메시지에 보낼 답 초안 써줘", prompt)
         assertFalse(prompt.contains("몇 시"))
         // Read or answered (gone from the shade): nothing to remind.
         val read = kakao(posted).copy(removedAt = ms(at(2, 11)))
@@ -228,8 +228,8 @@ class ProactiveEngineTest {
         // Leave at 14:28 (27 min + 5 min buffer), told at 14:18.
         assertTrue(ProactiveEngine.plan(at(2, 14, 17), sources, settings, emptyList()).isEmpty())
         val n = ProactiveEngine.plan(at(2, 14, 18), sources, settings, emptyList()).single()
-        assertEquals("14:28에 나가면 치과 14:55 도착", n.title)
-        assertEquals(listOf("지도 앱", "10분 늦는다고 보내기"), n.actions.map { it.label })
+        assertEquals("14:28에 나가면 치과 14:55 Delivered", n.title)
+        assertEquals(listOf("Map app", "10분 늦는다고 Send"), n.actions.map { it.label })
         val leaveOnly = settings.copy(enabled = setOf(NudgeKind.LEAVE))
         // The leave time gets an exact alarm once it is near; further off, the plain inexact poll.
         assertEquals(ProactiveEngine.NextCheck(ms(at(2, 14, 18)), exact = true), ProactiveEngine.nextCheck(at(2, 14, 10), sources, leaveOnly, emptyList()))
@@ -246,7 +246,7 @@ class ProactiveEngineTest {
     @Test
     fun todoOnItsDueMorning() {
         val said = at(1, 20)
-        val todo = Memory(3, "보고서 제출", MemoryKind.TODO, Confidence.SURE, ms(said), ms(said), due = "내일")
+        val todo = Memory(3, "보고서 제출", MemoryKind.TODO, Confidence.SURE, ms(said), ms(said), due = "Tomorrow")
         val sources = NudgeSources(memories = listOf(todo))
         val n = ProactiveEngine.plan(at(2, 8), sources, settings, emptyList()).single { it.kind == NudgeKind.TODO }
         assertEquals("보고서 제출", n.body)

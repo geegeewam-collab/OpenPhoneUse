@@ -1,6 +1,5 @@
 package com.phoneuse.phone
 
-import com.phoneuse.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager

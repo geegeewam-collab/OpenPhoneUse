@@ -1,6 +1,5 @@
 package com.phoneuse.auth
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.ModelAuth
 
 class ApiKeyAuth(private val key: String) : ModelAuth {

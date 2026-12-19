@@ -1,6 +1,5 @@
 package com.phoneuse.app
 
-import com.phoneuse.i18n.tr
 import android.app.NotificationManager
 import android.content.Context
 import com.phoneuse.chat.ChatDb

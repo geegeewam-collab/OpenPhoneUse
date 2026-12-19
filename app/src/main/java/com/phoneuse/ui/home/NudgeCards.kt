@@ -1,6 +1,5 @@
 package com.phoneuse.ui.home
 
-import com.phoneuse.i18n.tr
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background

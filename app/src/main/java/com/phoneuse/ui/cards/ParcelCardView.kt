@@ -1,7 +1,6 @@
 package com.phoneuse.ui.cards
 
 import com.phoneuse.understand.ParcelStage
-import com.phoneuse.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

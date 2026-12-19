@@ -47,24 +47,24 @@ class NudgeSupportTest {
         assertEquals("서울특별시 강남구", BriefingText.area("역삼동, 강남구, 서울특별시, 06236, 대한민국"))
         assertEquals("성남시 분당구", BriefingText.area("정자동, 분당구, 성남시, 경기도, 13561, 대한민국"))
         assertNull(BriefingText.area(null))
-        assertEquals("맑음 4°→13°, 우산 필요 없어요", BriefingText.weatherLine("**맑음 4°→13°, 우산 필요 없어요** ([기상청](https://weather.go.kr))\n출처: …"))
+        assertEquals("맑음 4°→13°, 우산 Needed 없어요", BriefingText.weatherLine("**맑음 4°→13°, 우산 Needed 없어요** ([기상청](https://weather.go.kr))\nSources: …"))
         assertNull(BriefingText.weatherLine("  \n "))
-        assertEquals("오늘 남은 일정은 없어요. 밤사이 답장 필요한 메시지 2개.", BriefingText.body(emptyList(), 0, 2, seoul))
+        assertEquals("Nothing else on your calendar today. Night사이 Needs a reply한 메시지 2.", BriefingText.body(emptyList(), 0, 2, seoul))
     }
 
     @Test
     fun memoryDates() {
         fun m(text: String, date: String? = null, due: String? = null, createdAt: Long = 0) =
             Memory(1, text, MemoryKind.PERSON, Confidence.SURE, createdAt, createdAt, date = date, due = due)
-        assertEquals(MonthDay.of(11, 20), MemoryDates.monthDay(m("엄마 생신", date = "11월 20일")))
-        assertEquals(MonthDay.of(3, 5), MemoryDates.monthDay(m("결혼기념일", date = "1999-03-05")))
-        assertEquals(MonthDay.of(3, 5), MemoryDates.monthDay(m("결혼기념일", date = "3/5")))
-        assertEquals(MonthDay.of(1, 9), MemoryDates.monthDay(m("아빠 생일은 1월 9일")))
-        assertNull(MemoryDates.monthDay(m("할머니 생신 음력 8월 3일")))
+        assertEquals(MonthDay.of(11, 20), MemoryDates.monthDay(m("엄마 생신", date = "11Mon 20Sun")))
+        assertEquals(MonthDay.of(3, 5), MemoryDates.monthDay(m("결혼기념Sun", date = "1999-03-05")))
+        assertEquals(MonthDay.of(3, 5), MemoryDates.monthDay(m("결혼기념Sun", date = "3/5")))
+        assertEquals(MonthDay.of(1, 9), MemoryDates.monthDay(m("아빠 생Sun은 1Mon 9Sun")))
+        assertNull(MemoryDates.monthDay(m("할머니 생신 음력 8Mon 3Sun")))
         val said = LocalDate.of(2026, 11, 1).atTime(20, 0).atZone(seoul).toInstant().toEpochMilli()
-        assertEquals(LocalDate.of(2026, 11, 2), MemoryDates.due(m("보고서", due = "내일", createdAt = said), seoul))
+        assertEquals(LocalDate.of(2026, 11, 2), MemoryDates.due(m("보고서", due = "Tomorrow", createdAt = said), seoul))
         assertEquals(LocalDate.of(2026, 11, 15), MemoryDates.due(m("보고서", due = "2026-11-15"), seoul))
-        assertEquals(LocalDate.of(2027, 1, 3), MemoryDates.due(m("보고서", due = "1월 3일", createdAt = said), seoul))
+        assertEquals(LocalDate.of(2027, 1, 3), MemoryDates.due(m("보고서", due = "1Mon 3Sun", createdAt = said), seoul))
         assertTrue(MemoryDates.usable(listOf(m("a"), m("b").copy(confidence = Confidence.GUESS))).size == 1)
     }
 
@@ -87,8 +87,8 @@ class NudgeSupportTest {
     @Test
     fun askLogForgetsDeletedConversations() {
         val log = AskLog(File(tmp.root, AskLog.FILE_NAME))
-        log.add("엄마한테 전화번호 물어봐", 1, conversationId = 1)
-        log.add("오늘 날씨", 2, conversationId = 2)
+        log.add("엄마한테 전Tue번호 물어봐", 1, conversationId = 1)
+        log.add("Weather", 2, conversationId = 2)
         log.forget(setOf(1L))
         assertEquals(listOf(2L), log.all().map { it.conversationId })
         assertEquals(listOf(2L), AskLog(File(tmp.root, AskLog.FILE_NAME)).all().map { it.conversationId })
@@ -99,16 +99,16 @@ class NudgeSupportTest {
     fun askLogKeepsOnlyTheUsersOwnAsks() {
         val log = AskLog(File(tmp.root, AskLog.FILE_NAME))
         val day = 24 * 60 * 60_000L
-        log.add("  오늘 날씨 알려줘 ", 1 * day, conversationId = 1)
-        log.add("오늘 날씨 알려줘", 2 * day, conversationId = 2)
-        log.add("오늘 날씨 알려줘", 3 * day, conversationId = 3)
+        log.add("  Weather 알려줘 ", 1 * day, conversationId = 1)
+        log.add("Weather 알려줘", 2 * day, conversationId = 2)
+        log.add("Weather 알려줘", 3 * day, conversationId = 3)
         // A tile puts this prompt in the composer; sent unchanged it is ours, not a habit.
         log.add(com.phoneuse.today.TodaySummary.PARCEL_PROMPT, 3 * day, conversationId = 4)
-        log.add("루틴 만들어줘: 매일 8시에 오늘 날씨", 3 * day, conversationId = 5)
+        log.add("Routines 만들어줘: Every day 8시에 Weather", 3 * day, conversationId = 5)
         assertEquals(5, AskLog(File(tmp.root, AskLog.FILE_NAME)).all().size)
 
         val usable = AskLog.usable(log.all(), tainted = setOf(2L), now = 4 * day)
-        assertEquals(listOf("오늘 날씨 알려줘" to 1 * day, "오늘 날씨 알려줘" to 3 * day), usable.map { it.text to it.at })
+        assertEquals(listOf("Weather 알려줘" to 1 * day, "Weather 알려줘" to 3 * day), usable.map { it.text to it.at })
         // Conversation 2 read third-party text since, so only two remain: no routine suggestion.
         val now = java.time.Instant.ofEpochMilli(4 * day).atZone(seoul)
         assertTrue(ProactiveEngine.plan(now, NudgeSources(asks = usable), NudgeSettings(), emptyList()).none { it.kind == NudgeKind.ROUTINE })

@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.cards.PermissionCard
 import com.phoneuse.cards.RoutineCard
 import com.phoneuse.memory.MemoryStore
@@ -78,11 +77,7 @@ internal class RoutineModule(private val access: RoutineAccess?) : ToolModule {
         val steps = RoutineText.steps(parsed.action).joinToString(", ") { it.text }
         val need = permission?.let { " This routine also needs the ${it.label} permission to fire (the [Allow permission] button under the card)." }.orEmpty()
         return ToolResult(
-            tr(
-                "OK: a preview card is showing (${RoutineText.whenText(parsed.trigger)} -> $steps). Not saved yet: the user must tap [Save routine] on the card.$need Tell them briefly, then call finish.",
-                "OK: 미리보기 카드를 띄웠어요 (${RoutineText.whenText(parsed.trigger)} → $steps). 아직 저장 안 됐어요: 사용자가 카드의 " +
-                    "[루틴 저장]을 눌러야 저장돼요.$need 짧게 안내하고 finish 하세요.",
-            ),
+            "OK: a preview card is showing (${RoutineText.whenText(parsed.trigger)} -> $steps). Not saved yet: the user must tap [Save routine] on the card.$need Tell them briefly, then call finish.",
             null, null, null,
             card = card,
             fact = ActionFact.Returned,

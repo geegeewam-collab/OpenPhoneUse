@@ -57,7 +57,6 @@ import com.phoneuse.app.AppGraph
 import com.phoneuse.app.ThemeMode
 import com.phoneuse.app.VoiceLanguage
 import com.phoneuse.app.voiceLanguageNow
-import com.phoneuse.i18n.tr
 import com.phoneuse.memory.MemoryKind
 import com.phoneuse.memory.NewMemory
 import com.phoneuse.ui.LaunchToken

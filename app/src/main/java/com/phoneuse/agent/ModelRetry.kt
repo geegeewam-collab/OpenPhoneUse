@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.ModelException
 import com.phoneuse.model.ModelFailure
 import kotlinx.coroutines.delay
@@ -70,10 +69,7 @@ internal object ModelRetry {
     fun message(e: ModelException): String = when {
         // Already said in full by the plan route (planFailure), and it must not promise a reset or a quick retry.
         e.code == ModelException.PLAN_USAGE_LIMIT -> e.message.orEmpty()
-        usageLimit(e) -> tr(
-            "You've reached your model usage limit. Try again after it resets, or switch the model or sign-in in Settings.",
-            "모델 사용 한도에 도달했어요. 한도가 초기화된 뒤 다시 시도하거나 설정에서 모델이나 로그인 방식을 바꿔 주세요.",
-        )
+        usageLimit(e) -> "You've reached your model usage limit. Try again after it resets, or switch the model or sign-in in Settings."
         e.status == 429 -> "The model is busy (rate limited). Please try again in a moment."
         contextOverflow(e) -> "This conversation got too long for the model. Please start a new chat."
         e.failure == ModelFailure.NETWORK -> "Couldn't reach the model. Check your internet connection and try again."

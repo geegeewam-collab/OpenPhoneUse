@@ -25,21 +25,21 @@ class RoutineJsonTest {
         return (r as RoutineParse.Error).reason
     }
 
-    private val ask = """"action":{"type":"ask","prompt":"오늘 일정 알려줘"}"""
+    private val ask = """"action":{"type":"ask","prompt":"Today Events 알려줘"}"""
 
     @Test
     fun parsesEveryTriggerKind() {
         assertEquals(
             Trigger.Time(7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)),
-            ok("""{"title":"아침","trigger":{"type":"time","hour":7,"minute":30,"days":["mon","fri"]},$ask}""").trigger,
+            ok("""{"title":"Morning","trigger":{"type":"time","hour":7,"minute":30,"days":["mon","fri"]},$ask}""").trigger,
         )
         assertEquals(
-            Trigger.Place("회사", 37.498, 127.027, 200, PlaceEdge.EXIT),
-            ok("""{"title":"퇴근","trigger":{"type":"place","name":"회사","lat":37.498,"lng":127.027,"radius_m":200,"on":"exit"},$ask}""").trigger,
+            Trigger.Place("Work", 37.498, 127.027, 200, PlaceEdge.EXIT),
+            ok("""{"title":"퇴근","trigger":{"type":"place","name":"Work","lat":37.498,"lng":127.027,"radius_m":200,"on":"exit"},$ask}""").trigger,
         )
         assertEquals(
-            Trigger.Notification("com.kakao.talk", "택배"),
-            ok("""{"title":"택배","trigger":{"type":"notification","package":"com.kakao.talk","keyword":"택배"},$ask}""").trigger,
+            Trigger.Notification("com.kakao.talk", "Parcels"),
+            ok("""{"title":"Parcels","trigger":{"type":"notification","package":"com.kakao.talk","keyword":"Parcels"},$ask}""").trigger,
         )
         assertEquals(
             Trigger.Device(DeviceKind.BLUETOOTH_CONNECTED, "내 차"),
@@ -57,9 +57,9 @@ class RoutineJsonTest {
     @Test
     fun parsesConditionsAndActions() {
         val r = ok(
-            """{"title":"일 모드","trigger":{"type":"device","kind":"charger"},
+            """{"title":"Work mode","trigger":{"type":"device","kind":"charger"},
                "conditions":{"days":["mon","tue","wed","thu","fri"],"time_from":"20:00","time_to":"02:00","only_when_unlocked":true,"cooldown_min":1440},
-               "action":{"type":"ask","prompt":"무음으로","needs_device":true,"steps":[{"text":"무음 켜기","device":true},"회의 알려주기"]}}""",
+               "action":{"type":"ask","prompt":"Silent으로","needs_device":true,"steps":[{"text":"Turn on silent mode","device":true},"회의 알려주기"]}}""",
         )
         assertEquals(
             Conditions(
@@ -71,7 +71,7 @@ class RoutineJsonTest {
             ),
             r.conditions,
         )
-        assertEquals(RoutineAction.Ask("무음으로", true, listOf(RoutineStep("무음 켜기", true), RoutineStep("회의 알려주기"))), r.action)
+        assertEquals(RoutineAction.Ask("Silent으로", true, listOf(RoutineStep("Turn on silent mode", true), RoutineStep("회의 알려주기"))), r.action)
         assertEquals(RoutineAction.Notify("물 마셔요"), ok("""{"title":"t","trigger":{"type":"time","hour":9,"minute":0},"action":{"type":"notify","text":"물 마셔요"}}""").action)
         assertEquals(
             RoutineAction.OpenApp("com.spotify.music", "Spotify"),
@@ -81,11 +81,11 @@ class RoutineJsonTest {
 
     @Test
     fun rejectsRadiusUnder150() {
-        val reason = error("""{"title":"회사","trigger":{"type":"place","name":"회사","lat":37.5,"lng":127.0,"radius_m":100},$ask}""")
+        val reason = error("""{"title":"Work","trigger":{"type":"place","name":"Work","lat":37.5,"lng":127.0,"radius_m":100},$ask}""")
         assertTrue(reason, reason.contains("150"))
         // 150 itself is fine, and a missing radius takes the default.
-        assertEquals(150, (ok("""{"title":"회사","trigger":{"type":"place","name":"회사","lat":37.5,"lng":127.0,"radius_m":150},$ask}""").trigger as Trigger.Place).radiusM)
-        assertEquals(Routine.DEFAULT_RADIUS_M, (ok("""{"title":"회사","trigger":{"type":"place","name":"회사","lat":37.5,"lng":127.0},$ask}""").trigger as Trigger.Place).radiusM)
+        assertEquals(150, (ok("""{"title":"Work","trigger":{"type":"place","name":"Work","lat":37.5,"lng":127.0,"radius_m":150},$ask}""").trigger as Trigger.Place).radiusM)
+        assertEquals(Routine.DEFAULT_RADIUS_M, (ok("""{"title":"Work","trigger":{"type":"place","name":"Work","lat":37.5,"lng":127.0},$ask}""").trigger as Trigger.Place).radiusM)
     }
 
     @Test
@@ -93,8 +93,8 @@ class RoutineJsonTest {
         error("""{"trigger":{"type":"time","hour":7,"minute":0},$ask}""") // no title
         error("""{"title":"t","trigger":{"type":"time","hour":24,"minute":0},$ask}""")
         error("""{"title":"t","trigger":{"type":"time","hour":7,"minute":0,"days":["someday"]},$ask}""")
-        error("""{"title":"t","trigger":{"type":"place","name":"회사","lat":137.5,"lng":127.0},$ask}""")
-        error("""{"title":"t","trigger":{"type":"place","name":"회사"},$ask}""")
+        error("""{"title":"t","trigger":{"type":"place","name":"Work","lat":137.5,"lng":127.0},$ask}""")
+        error("""{"title":"t","trigger":{"type":"place","name":"Work"},$ask}""")
         // A notification trigger with neither app nor keyword would fire on every notification.
         error("""{"title":"t","trigger":{"type":"notification"},$ask}""")
         error("""{"title":"t","trigger":{"type":"device","kind":"toaster"},$ask}""")
@@ -143,23 +143,23 @@ class RoutineJsonTest {
     fun storageRoundTripKeepsEverything() {
         val r = Routine(
             id = 4,
-            title = "일 모드",
-            trigger = Trigger.Place("회사", 37.5, 127.03, 300, PlaceEdge.ENTER),
+            title = "Work mode",
+            trigger = Trigger.Place("Work", 37.5, 127.03, 300, PlaceEdge.ENTER),
             conditions = Conditions(days = setOf(DayOfWeek.MONDAY), timeFrom = LocalTime.of(7, 0), timeTo = LocalTime.of(10, 30), onlyWhenUnlocked = true, cooldownMin = 0),
-            action = RoutineAction.Ask("무음", true, listOf(RoutineStep("무음 켜기", true))),
+            action = RoutineAction.Ask("Silent", true, listOf(RoutineStep("Turn on silent mode", true))),
             enabled = false,
             lastRunAt = 1_700_000_000_000,
             cooldownFrom = 1_699_000_000_000,
-            lastResult = "무음으로 했어요",
+            lastResult = "Silent으로 했어요",
             conversationId = 12,
             sendWithoutConfirm = true,
             sendTo = "엄마",
             sendBody = "출근했어요",
-            sentence = "회사 도착하면 무음",
+            sentence = "Work On arrival Silent",
             cardKey = "k1",
         )
         assertEquals(r, ok(RoutineJson.encode(r).toString(), fromModel = false))
-        for (t in listOf(Trigger.Time(23, 0), Trigger.Notification(keyword = "택배"), Trigger.Device(DeviceKind.WIFI_CONNECTED, "home"), Trigger.BeforeEvent(30))) {
+        for (t in listOf(Trigger.Time(23, 0), Trigger.Notification(keyword = "Parcels"), Trigger.Device(DeviceKind.WIFI_CONNECTED, "home"), Trigger.BeforeEvent(30))) {
             val x = r.copy(trigger = t, action = RoutineAction.Notify("hi"))
             assertEquals(x, ok(RoutineJson.encode(x).toString(), fromModel = false))
         }
@@ -172,6 +172,6 @@ class RoutineJsonTest {
         fun ask(extra: String) = ok("""{"title":"t","trigger":{"type":"time","at":"08:00"},"action":{"type":"ask","prompt":"p"$extra}}""")
         assertTrue(ask("").needsDevice)
         assertFalse(ask(""","needs_device":false""").needsDevice)
-        assertTrue(ask(""","needs_device":false,"steps":[{"text":"열기","device":true}]""").needsDevice)
+        assertTrue(ask(""","needs_device":false,"steps":[{"text":"Open","device":true}]""").needsDevice)
     }
 }

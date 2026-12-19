@@ -86,11 +86,11 @@ class SettleScreenTest {
     }
 
     @Test fun stabilityHashSeesRealChanges() {
-        val a = screen(app(node(text = "검색 결과가 없습니다 다른 검색어를 입력하세요")))
-        val b = screen(app(node(text = "스타벅스 강남점 영업 중 오후 10시에 영업 종료")))
+        val a = screen(app(node(text = "Search Result가 없습니다 다른 Searched for를 입력하세요")))
+        val b = screen(app(node(text = "스타벅스 강남점 open Afternoon 10시에 영업 종료")))
         assertNotEquals(TreeCompressor.stabilityHash(a), TreeCompressor.stabilityHash(b))
-        val c = screen(app(node(text = "확인", clickable = true)))
-        val d = screen(app(node(text = "취소", clickable = true)))
+        val c = screen(app(node(text = "Confirm", clickable = true)))
+        val d = screen(app(node(text = "Cancel", clickable = true)))
         assertNotEquals(TreeCompressor.stabilityHash(c), TreeCompressor.stabilityHash(d))
     }
 
@@ -109,11 +109,11 @@ class SettleScreenTest {
     // ---- covered elements ---------------------------------------------------------------------
 
     @Test fun coveredElementsAreNotListedAndPartlyCoveredOnesAreTappedInTheirVisiblePart() {
-        val under = node(text = "보내기", b = Bounds(0, 2000, 200, 2100), clickable = true, covered = true)
-        val half = node(text = "목록", b = Bounds(0, 1000, 1080, 2000), clickable = true, uncovered = Bounds(0, 1000, 1080, 1400))
+        val under = node(text = "Send", b = Bounds(0, 2000, 200, 2100), clickable = true, covered = true)
+        val half = node(text = "Thu록", b = Bounds(0, 1000, 1080, 2000), clickable = true, uncovered = Bounds(0, 1000, 1080, 1400))
         val c = TreeCompressor.compress(screen(app(under, half)))
-        assertFalse(c.text.contains("보내기"))
-        val i = c.elements.entries.single { it.value.text == "목록" }.key
+        assertFalse(c.text.contains("Send"))
+        val i = c.elements.entries.single { it.value.text == "Thu록" }.key
         assertEquals(540 to 1200, c.tapPoint(i))
         assertTrue(c.text.contains("(540,1200)"))
     }

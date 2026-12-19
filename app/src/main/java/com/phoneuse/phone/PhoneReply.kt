@@ -1,7 +1,6 @@
 package com.phoneuse.phone
 
 import com.phoneuse.cards.CardSpec
-import com.phoneuse.i18n.tr
 
 /** A phone tool's user-facing fact. Only these templates, counts and levels may reach the chat. */
 class PhoneOutcome private constructor(val text: String, val unverified: Boolean = false) {
@@ -39,22 +38,13 @@ class PhoneOutcome private constructor(val text: String, val unverified: Boolean
                 level == null && requestedLevel != null -> "Jarvis requested $requestedLevel% volume."
                 level == null -> null
                 requestedLevel == null || level == requestedLevel -> "The phone reported $level% volume."
-                else -> tr(
-                    "Jarvis requested $requestedLevel% volume. The phone reported $level% afterward.",
-                    "요청한 음량은 ${requestedLevel}%였고 조절 후 확인한 음량은 ${level}%였어요.",
-                )
+                else -> "Jarvis requested $requestedLevel% volume. The phone reported $level% afterward."
             }
             val ringer = when {
                 requestedRinger == null -> null
-                reportedRinger == null -> tr(
-                    "Jarvis requested ${requestedRinger.id} mode.",
-                    "${requestedRinger.label} 모드를 요청했어요.",
-                )
+                reportedRinger == null -> "Jarvis requested ${requestedRinger.id} mode."
                 requestedRinger == reportedRinger -> "The phone reported ${reportedRinger.id} mode."
-                else -> tr(
-                    "Jarvis requested ${requestedRinger.id} mode. The phone reported ${reportedRinger.id} mode afterward.",
-                    "${requestedRinger.label} 모드를 요청했지만 조절 후 확인한 벨 모드는 ${reportedRinger.label}였어요.",
-                )
+                else -> "Jarvis requested ${requestedRinger.id} mode. The phone reported ${reportedRinger.id} mode afterward."
             }
             val unverified = (requestedLevel != null && level == null) || (requestedRinger != null && reportedRinger == null)
             return PhoneOutcome(listOfNotNull(volume, ringer).joinToString(" "), unverified)

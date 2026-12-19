@@ -1,6 +1,5 @@
 package com.phoneuse.app
 
-import com.phoneuse.i18n.tr
 
 /** How a run ended. */
 enum class RunOutcome { FINISHED, FAILED, CANCELLED, SERVICE_LOST }

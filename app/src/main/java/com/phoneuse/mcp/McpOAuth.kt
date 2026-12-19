@@ -1,6 +1,5 @@
 package com.phoneuse.mcp
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.auth.AuthException
 import com.phoneuse.auth.LoopbackLogin
 import com.phoneuse.auth.OAuthTokenEndpoint

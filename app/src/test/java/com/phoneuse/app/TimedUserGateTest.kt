@@ -28,18 +28,18 @@ class TimedUserGateTest {
     fun unansweredQuestionsEndAsRefusals() = runTest {
         val waiting = mutableListOf<String>()
         val gate = TimedUserGate(Never, 60_000) { waiting += it }
-        assertFalse(gate.confirm(RiskCategory.SEND, "민수에게 보내기"))
+        assertFalse(gate.confirm(RiskCategory.SEND, "민Wed에게 Send"))
         assertEquals(TimedUserGate.NO_ANSWER, gate.ask("어느 쪽?", listOf("a", "b")))
         gate.handToUser("로그인")
-        assertEquals(listOf("민수에게 보내기", "어느 쪽?", "로그인"), waiting)
+        assertEquals(listOf("민Wed에게 Send", "어느 쪽?", "로그인"), waiting)
     }
 
     @Test
     fun answersPassThrough() = runTest {
         val inner = FakeUserGate().apply { askResult = "a" }
         val gate = TimedUserGate(inner, 60_000)
-        assertTrue(gate.confirm(RiskCategory.SEND, "보내기"))
+        assertTrue(gate.confirm(RiskCategory.SEND, "Send"))
         assertEquals("a", gate.ask("q", listOf("a", "b")))
-        assertEquals(listOf(RiskCategory.SEND to "보내기"), inner.confirms)
+        assertEquals(listOf(RiskCategory.SEND to "Send"), inner.confirms)
     }
 }

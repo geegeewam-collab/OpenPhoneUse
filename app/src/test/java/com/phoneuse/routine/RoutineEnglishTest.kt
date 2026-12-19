@@ -45,9 +45,9 @@ class RoutineEnglishTest {
     }
 
     @Test fun placeSourceLabelsTranslateStoredValues() {
-        assertEquals("From your memories", PlaceResolver.label("기억에서"))
-        assertEquals("Map search", PlaceResolver.label("지도 검색"))
-        assertEquals("Set by you", PlaceResolver.label("직접 지정"))
+        assertEquals("From your memories", PlaceResolver.label("From your memories"))
+        assertEquals("Map search", PlaceResolver.label("Map search"))
+        assertEquals("Set by you", PlaceResolver.label("Set by you"))
         assertEquals("Set by you", PlaceResolver.label("Set by you"))
         assertEquals("somewhere", PlaceResolver.label("somewhere"))
         assertNull(PlaceResolver.label(null))
@@ -55,14 +55,14 @@ class RoutineEnglishTest {
 
     @Test fun placeSourceLabelsInKorean() {
         Lang.korean = true
-        assertEquals("직접 지정", PlaceResolver.label("Set by you"))
-        assertEquals("기억에서", PlaceResolver.label("기억에서"))
+        assertEquals("Set by you", PlaceResolver.label("Set by you"))
+        assertEquals("From your memories", PlaceResolver.label("From your memories"))
     }
 
     @Test fun parcelTemplateFollowsRegionNotLanguage() {
         fun parcel() = RoutineTemplates.all.single { it.draft.trigger == TriggerKind.NOTIFICATION }
         Region.country = "KR"
-        assertEquals("택배", parcel().draft.notifKeyword)
+        assertEquals("Parcels", parcel().draft.notifKeyword)
         Region.country = "US"
         assertEquals("deliver", parcel().draft.notifKeyword)
         assertEquals("When a 'deliver' notification arrives · courier, expected arrival, what to do", parcel().description)

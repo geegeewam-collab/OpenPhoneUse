@@ -1,6 +1,5 @@
 package com.phoneuse.mcp
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.model.ToolSpec
 import com.phoneuse.risk.RiskCategory
 import kotlinx.coroutines.CancellationException

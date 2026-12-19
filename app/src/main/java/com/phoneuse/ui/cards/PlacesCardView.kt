@@ -1,6 +1,5 @@
 package com.phoneuse.ui.cards
 
-import com.phoneuse.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas

@@ -1,6 +1,5 @@
 package com.phoneuse.ui.cards
 
-import com.phoneuse.i18n.tr
 import android.net.Uri
 import android.util.Size
 import androidx.compose.foundation.Image

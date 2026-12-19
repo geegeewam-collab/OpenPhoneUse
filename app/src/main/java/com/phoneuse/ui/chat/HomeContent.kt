@@ -1,7 +1,6 @@
 package com.phoneuse.ui.chat
 
 import androidx.activity.compose.BackHandler
-import com.phoneuse.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

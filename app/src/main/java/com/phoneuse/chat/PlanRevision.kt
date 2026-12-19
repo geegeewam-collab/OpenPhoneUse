@@ -1,13 +1,12 @@
 package com.phoneuse.chat
 
-import com.phoneuse.i18n.tr
 
 enum class PlanStatus(val wire: String, val mark: String, val en: String, val ko: String) {
     PENDING("pending", "[ ]", "Pending", "대기 중"),
     IN_PROGRESS("in_progress", "[>]", "In progress", "진행 중"),
     DONE("done", "[x]", "Done", "완료");
 
-    val label get() = tr(en, ko)
+    val label get() = en
 }
 
 data class PlanItem(val text: String, val status: PlanStatus) {

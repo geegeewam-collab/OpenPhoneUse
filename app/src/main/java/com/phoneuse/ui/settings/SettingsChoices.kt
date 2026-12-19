@@ -1,6 +1,5 @@
 package com.phoneuse.ui.settings
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.app.AssistAction
 import com.phoneuse.app.ControlSpeed
 import com.phoneuse.app.FontSize

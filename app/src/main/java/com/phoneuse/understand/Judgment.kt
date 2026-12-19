@@ -1,7 +1,6 @@
 package com.phoneuse.understand
 
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale

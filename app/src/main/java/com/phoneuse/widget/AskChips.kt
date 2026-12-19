@@ -1,6 +1,5 @@
 package com.phoneuse.widget
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.proactive.AskKinds
 import com.phoneuse.proactive.AskRecord
 import com.phoneuse.proactive.BriefingText

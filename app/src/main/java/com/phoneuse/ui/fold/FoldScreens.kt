@@ -1,6 +1,5 @@
 package com.phoneuse.ui.fold
 
-import com.phoneuse.i18n.tr
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

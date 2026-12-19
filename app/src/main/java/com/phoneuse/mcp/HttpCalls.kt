@@ -1,6 +1,5 @@
 package com.phoneuse.mcp
 
-import com.phoneuse.i18n.tr
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation

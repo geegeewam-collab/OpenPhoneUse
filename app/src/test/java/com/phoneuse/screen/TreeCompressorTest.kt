@@ -30,12 +30,12 @@ class TreeCompressorTest {
         ScreenSnapshot("com.android.settings", 1080, 2520, listOf(root(*kids)))
 
     @Test fun switchLine() {
-        val sw = node(text = "다크 모드", cls = "android.widget.Switch", b = Bounds(0, 800, 1080, 824), clickable = true, checkable = true)
+        val sw = node(text = "Dark 모드", cls = "android.widget.Switch", b = Bounds(0, 800, 1080, 824), clickable = true, checkable = true)
         val c = TreeCompressor.compress(ScreenSnapshot("com.android.settings", 1080, 2520, listOf(root(sw))))
         assertEquals("app: com.android.settings | screen 1080x2520", c.text.lines()[0])
-        assertTrue(c.text.contains("""[1] Switch "다크 모드" clickable unchecked (540,812)"""))
+        assertTrue(c.text.contains("""[1] Switch "Dark 모드" clickable unchecked (540,812)"""))
         assertEquals(sw, c.elements[1])
-        assertEquals("다크 모드", c.labels[1])
+        assertEquals("Dark 모드", c.labels[1])
         assertEquals("com.android.settings", c.packageName)
     }
 
@@ -86,11 +86,11 @@ class TreeCompressorTest {
     }
 
     @Test fun fullLabelsKeepUntruncatedText() {
-        val long = "가".repeat(116) + "결제하기"
+        val long = "가".repeat(116) + "Payment하기"
         val c = TreeCompressor.compress(snap(node(text = "  $long ", clickable = true)))
         assertEquals(long, c.fullLabels[1])
         assertEquals(80, c.labels[1]!!.length)
-        assertFalse(c.text.contains("결제하기"))
+        assertFalse(c.text.contains("Payment하기"))
     }
 
     @Test fun centerIsClippedToDisplay() {
@@ -110,7 +110,7 @@ class TreeCompressorTest {
     @Test fun aListThatGoesOnSaysSoInItsLineAndTheHeader() {
         val list = UiNode(
             windowId = 1, path = emptyList(), className = "androidx.recyclerview.widget.RecyclerView", text = null,
-            contentDescription = "결과", hint = null, viewId = null, bounds = Bounds(0, 200, 1080, 2400),
+            contentDescription = "Result", hint = null, viewId = null, bounds = Bounds(0, 200, 1080, 2400),
             scrollable = true, moreAfter = true, moreBefore = true,
         )
         val c = TreeCompressor.compress(snap(list))
@@ -121,7 +121,7 @@ class TreeCompressorTest {
 
     @Test fun aCarouselOrAFinishedListDoesNotSayTheListGoesOn() {
         fun list(more: Boolean, horizontal: Boolean) = UiNode(
-            windowId = 1, path = emptyList(), className = "View", text = "목록", contentDescription = null,
+            windowId = 1, path = emptyList(), className = "View", text = "Thu록", contentDescription = null,
             hint = null, viewId = null, bounds = Bounds(0, 200, 1080, 600), scrollable = true,
             moreAfter = more, horizontal = horizontal,
         )

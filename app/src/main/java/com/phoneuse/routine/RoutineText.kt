@@ -1,6 +1,5 @@
 package com.phoneuse.routine
 
-import com.phoneuse.i18n.tr
 import java.time.DayOfWeek
 
 /** The routine screen's and preview card's wording, kept pure so it is testable. */
@@ -20,7 +19,7 @@ object RoutineText {
         DayOfWeek.FRIDAY to "Friday", DayOfWeek.SATURDAY to "Saturday", DayOfWeek.SUNDAY to "Sunday",
     )
 
-    fun dayLabel(d: DayOfWeek): String = tr(SHORT_EN.getValue(d), SHORT.getValue(d))
+    fun dayLabel(d: DayOfWeek): String = SHORT_EN.getValue(d)
 
     /** "매일", "평일", "주말", "월요일", "월·수·금". */
     fun days(days: Set<DayOfWeek>): String = when {

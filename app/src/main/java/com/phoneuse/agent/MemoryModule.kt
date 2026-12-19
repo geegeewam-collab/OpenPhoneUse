@@ -1,6 +1,5 @@
 package com.phoneuse.agent
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.chat.ConversationSearch
 import com.phoneuse.chat.ForgottenMemory
 import com.phoneuse.chat.MemoryRef

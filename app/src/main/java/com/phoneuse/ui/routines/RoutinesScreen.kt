@@ -1,6 +1,5 @@
 package com.phoneuse.ui.routines
 
-import com.phoneuse.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast

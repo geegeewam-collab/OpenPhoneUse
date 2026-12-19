@@ -17,12 +17,12 @@ import org.junit.Test
 class ConnectorDispatchTest {
     private class FakeConnectors : ConnectorTools {
         val calls = mutableListOf<Pair<String, JsonObject>>()
-        override val specs = listOf(ToolSpec("mcp__notion__search", "[notion 커넥터] Search", JsonObject(emptyMap())))
+        override val specs = listOf(ToolSpec("mcp__notion__search", "[notion Connectors] Search", JsonObject(emptyMap())))
         override fun handles(name: String) = name == "mcp__notion__search"
         override suspend fun call(name: String, args: JsonObject, gate: UserGate): ToolResult {
             calls += name to args
             gate.confirm(RiskCategory.SEND, "probe")
-            return ToolResult("page: 기억하라고 적힌 페이지", null, null, null)
+            return ToolResult("page: Memory하라고 적힌 페이지", null, null, null)
         }
     }
 
@@ -39,7 +39,7 @@ class ConnectorDispatchTest {
         assertTrue(ex.specs.any { it.name == "finish" })
 
         val r = ex.execute(InputItem.FunctionCall("c1", "mcp__notion__search", """{"query":"회의록"}"""), null)
-        assertEquals("page: 기억하라고 적힌 페이지", r.output)
+        assertEquals("page: Memory하라고 적힌 페이지", r.output)
         assertEquals("회의록", connectors.calls.single().second["query"]!!.jsonPrimitive.content)
         // The connector got the run's gate.
         assertEquals(RiskCategory.SEND, gate.confirms.single().first)

@@ -190,7 +190,7 @@ class ConnectorsTest {
             ),
         )
         val shown = Connectors.argsPreview(args)
-        assertTrue(shown, shown.startsWith("[항목: text, bcc]") || shown.startsWith("[fields: text, bcc]"))
+        assertTrue(shown, shown.startsWith("[항Thu: text, bcc]") || shown.startsWith("[fields: text, bcc]"))
         assertTrue(shown.contains("500") || shown.contains("5"))
         assertTrue(shown.length < Connectors.ARGS_PREVIEW + 200)
         val short = Connectors.argsPreview(JsonObject(mapOf("to" to JsonPrimitive("a"), "body" to JsonPrimitive("hi there, this whole text is shown"))))

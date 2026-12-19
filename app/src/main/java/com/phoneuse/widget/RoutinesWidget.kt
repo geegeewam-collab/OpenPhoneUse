@@ -31,7 +31,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
-import com.phoneuse.i18n.tr
 import com.phoneuse.routine.RoutineSystem
 import java.time.ZonedDateTime
 

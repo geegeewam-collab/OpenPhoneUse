@@ -1,6 +1,5 @@
 package com.phoneuse.app
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.agent.AgentEvent
 import com.phoneuse.model.WebSearchCall
 import com.phoneuse.overlay.AgentPhase

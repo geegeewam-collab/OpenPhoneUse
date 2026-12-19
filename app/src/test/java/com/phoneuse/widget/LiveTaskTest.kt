@@ -8,31 +8,31 @@ class LiveTaskTest {
     @Test
     fun aRunningTaskShowsTitleNewestStepAndProgress() {
         val view = LiveTask.map(
-            running = true, task = "쿠팡에서 이어폰 찾아서 장바구니에 담아줘\n둘째 줄", steps = listOf("쿠팡 열기", "검색: 이어폰"),
+            running = true, task = "쿠팡에서 Headphones 찾아서 바구니에 담아줘\n둘째 줄", steps = listOf("쿠팡 Open", "Search: Headphones"),
             streaming = "", awaitingConfirm = false, lastReply = null, lastConversation = 3,
         ) as LiveView.Running
-        assertEquals("쿠팡에서 이어폰 찾아서 장바구니에 담아줘", view.title)
-        assertEquals("검색: 이어폰", view.step)
+        assertEquals("쿠팡에서 Headphones 찾아서 바구니에 담아줘", view.title)
+        assertEquals("Search: Headphones", view.step)
         assertEquals(2, view.steps)
         assertTrue(view.progress > 0f && view.progress < 1f)
     }
 
     @Test
     fun withoutStepsTheStreamingReplyIsTheStep() {
-        val view = LiveTask.map(true, "날씨", emptyList(), "**맑음**, 18도", false, null, null) as LiveView.Running
+        val view = LiveTask.map(true, "Weather", emptyList(), "**맑음**, 18도", false, null, null) as LiveView.Running
         assertEquals("맑음, 18도", view.step)
     }
 
     @Test
     fun aConfirmCardMeansItNeedsTheUser() {
-        val view = LiveTask.map(true, "문자 보내줘", listOf("메시지 작성"), "", true, null, null) as LiveView.Running
+        val view = LiveTask.map(true, "SMS 보내줘", listOf("메시지 작성"), "", true, null, null) as LiveView.Running
         assertTrue(view.needsYou)
     }
 
     @Test
     fun idleShowsTheLastReplysFirstRealLine() {
-        val view = LiveTask.map(false, "날씨 알려줘", emptyList(), "", false, "## 오늘 날씨\n- 맑음", 7)
-        assertEquals(LiveView.Idle("날씨 알려줘", "오늘 날씨", 7), view)
+        val view = LiveTask.map(false, "Weather 알려줘", emptyList(), "", false, "## Weather\n- 맑음", 7)
+        assertEquals(LiveView.Idle("Weather 알려줘", "Weather", 7), view)
     }
 
     @Test
@@ -56,7 +56,7 @@ class LiveTaskTest {
     @Test
     fun firstLineDropsMarkdown() {
         assertEquals("가격 비교", LiveTask.firstLine("\n> **가격 비교**\n| a | b |"))
-        assertEquals("첫 항목", LiveTask.firstLine("1. 첫 항목\n2. 둘"))
+        assertEquals("첫 항Thu", LiveTask.firstLine("1. 첫 항Thu\n2. 둘"))
         assertEquals("", LiveTask.firstLine("---\n|---|"))
     }
 

@@ -2,7 +2,6 @@ package com.phoneuse.ui.chat
 
 import com.phoneuse.jarvis.ChatJarvis
 
-import com.phoneuse.i18n.tr
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn

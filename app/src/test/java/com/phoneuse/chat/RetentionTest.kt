@@ -13,15 +13,15 @@ class RetentionTest {
     @Test fun prunesOlderConversations() = runTest {
         var clock = now - 100 * day
         val repo = InMemoryChatRepository { clock }
-        val old = repo.createConversation("오래된 대화")
+        val old = repo.createConversation("오래된 Chat")
         repo.addMessage(old, MessageRole.USER, "안녕")
         clock = now - 91 * day
-        val stale = repo.createConversation("91일 전")
+        val stale = repo.createConversation("91Sun 전")
         clock = now - 89 * day
-        val recent = repo.createConversation("89일 전")
+        val recent = repo.createConversation("89Sun 전")
         // A reply today keeps an old conversation: age counts from its last message.
         clock = now - 120 * day
-        val revived = repo.createConversation("다시 이어간 대화")
+        val revived = repo.createConversation("다시 이어간 Chat")
         clock = now - day
         repo.addMessage(revived, MessageRole.USER, "이어서")
 
@@ -34,15 +34,15 @@ class RetentionTest {
 
     @Test fun foreverKeepsEverything() = runTest {
         val repo = InMemoryChatRepository { 0L }
-        repo.createConversation("아주 오래된 대화")
+        repo.createConversation("아주 오래된 Chat")
         assertTrue(Retention.prune(repo, days = 0, now = now).isEmpty())
         assertEquals(1, repo.conversations().first().size)
     }
 
     @Test fun keepsTheConversationInUse() = runTest {
         val repo = InMemoryChatRepository { 0L }
-        val running = repo.createConversation("실행 중")
-        val idle = repo.createConversation("그냥 오래된 대화")
+        val running = repo.createConversation("Run 중")
+        val idle = repo.createConversation("그냥 오래된 Chat")
         assertEquals(listOf(idle), Retention.prune(repo, days = 30, now = now, keep = setOf(running)))
     }
 

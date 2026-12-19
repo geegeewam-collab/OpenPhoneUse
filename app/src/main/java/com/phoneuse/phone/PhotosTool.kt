@@ -1,7 +1,6 @@
 package com.phoneuse.phone
 
 import com.phoneuse.i18n.Lang
-import com.phoneuse.i18n.tr
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.cards.LatLng
 import com.phoneuse.cards.PhotosCard
@@ -268,16 +267,12 @@ class PhotosTool(
         val shown = priorCards().filterIsInstance<PhotosCard>().flatMapTo(HashSet()) { it.uris }
         if (!confirmed) {
             return PhoneReply.Ok(
-                tr(
-                    "An album preview card is showing. The album is not made yet. When the user taps [Make album] on the card, call photos_album(confirmed=true) with the same name.",
-                    "앨범 미리보기 카드를 띄웠어요. 아직 만들지 않았어요. 사용자가 카드에서 [앨범 만들기]를 누르면 " +
-                        "같은 이름으로 photos_album(confirmed=true)를 부르세요.",
-                ),
+                "An album preview card is showing. The album is not made yet. When the user taps [Make album] on the card, call photos_album(confirmed=true) with the same name.",
                 PhotosCard(clean, wanted),
             )
         }
         if (!shown.containsAll(wanted)) {
-            return PhoneReply.Failed("사용자가 카드에서 본 사진이 아니에요. confirmed 없이 불러 카드를 먼저 보여주세요.")
+            return PhoneReply.Failed("These are not the photos the user saw on the card. Call without confirmed to show the card first.")
         }
         val copied = try {
             source.copyToAlbum(clean, wanted)
@@ -285,19 +280,19 @@ class PhotosTool(
             return readPermission()
         }
         val outcome = PhoneOutcome.photosCopied(copied, wanted.size)
-        if (copied == 0) return PhoneReply.Failed("사진을 복사하지 못했어요", outcome)
-        val missed = if (copied < wanted.size) " (${wanted.size - copied}장은 읽지 못했어요)" else ""
-        return PhoneReply.Ok("OK: 앨범 '$clean'에 ${copied}장을 복사했어요 (Pictures/$clean, 원본은 그대로)$missed.", outcome = outcome)
+        if (copied == 0) return PhoneReply.Failed("Could not copy photos", outcome)
+        val missed = if (copied < wanted.size) " (${wanted.size - copied} could not be read)" else ""
+        return PhoneReply.Ok("OK: copied $copied photo(s) to album '$clean' (Pictures/$clean, originals unchanged)$missed.", outcome = outcome)
     }
 
     suspend fun wallpaper(uri: String, confirm: suspend (String) -> Boolean): PhoneReply {
-        if (!isPhotoUri(uri)) return PhoneReply.Failed("사진 보관함(content://media/…) 주소가 아니에요: $uri")
+        if (!isPhotoUri(uri)) return PhoneReply.Failed("Not a photo library URI (content://media/...): $uri")
         if (!source.canRead()) return readPermission()
         // Name the photo as the user sees it: its number on the latest photo card that has it.
         val card = priorCards().filterIsInstance<PhotosCard>().lastOrNull { uri in it.uris }
-        val which = card?.let { tr("photo ${it.uris.indexOf(uri) + 1} on the '${albumLabel(it.title) ?: "Photos"}' card", "photo ${it.uris.indexOf(uri) + 1} on the '${albumLabel(it.title) ?: "Photos"}' card") } ?: "a photo not on a card"
+        val which = card?.let { "photo ${it.uris.indexOf(uri) + 1} on the '${albumLabel(it.title) ?: "Photos"}' card" } ?: "a photo not on a card"
         if (!confirm("Change home screen wallpaper: $which")) return PhoneReply.Cancelled
-        return if (source.setWallpaper(uri)) PhoneReply.Ok("OK: 홈 화면 배경화면을 바꿨어요.") else PhoneReply.Failed("배경화면을 바꾸지 못했어요")
+        return if (source.setWallpaper(uri)) PhoneReply.Ok("OK: changed the home screen wallpaper.") else PhoneReply.Failed("Could not change the wallpaper")
     }
 
     private fun readPermission() = PhoneReply.PermissionNeeded(LABEL, source.readPermissions)

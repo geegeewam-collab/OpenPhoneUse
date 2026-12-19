@@ -1,6 +1,5 @@
 package com.phoneuse.connectors
 
-import com.phoneuse.i18n.tr
 import com.phoneuse.agent.ToolResult
 import com.phoneuse.agent.UserGate
 import com.phoneuse.cards.DraftCard

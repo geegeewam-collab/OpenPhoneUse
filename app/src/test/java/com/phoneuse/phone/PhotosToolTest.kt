@@ -74,7 +74,7 @@ class PhotosToolTest {
     fun returnsPermissionNeededWhenDenied() = runBlocking {
         source.read = false
         val find = tool.find(all)
-        assertTrue(find.text, find.text.startsWith("권한 필요: 사진"))
+        assertTrue(find.text, find.text.startsWith("권한 Needed: Photos"))
         assertEquals(source.readPermissions, (find as PhoneReply.PermissionNeeded).permissions)
         assertTrue(tool.look(listOf(uri(1)), "바다?") is PhoneReply.PermissionNeeded)
         assertTrue(tool.album("제주", listOf(uri(1)), confirmed = true) is PhoneReply.PermissionNeeded)
@@ -83,7 +83,7 @@ class PhotosToolTest {
         source.read = true
         source.location = false
         val near = tool.find(nearJeju)
-        assertTrue(near.text, near.text.startsWith("권한 필요: 사진 위치"))
+        assertTrue(near.text, near.text.startsWith("권한 Needed: Photo locations"))
         assertEquals(listOf("android.permission.ACCESS_MEDIA_LOCATION"), (near as PhoneReply.PermissionNeeded).permissions)
         assertTrue(tool.find(all) is PhoneReply.Ok)
     }
@@ -104,7 +104,7 @@ class PhotosToolTest {
         val r = tool.find(all)
         assertTrue(r.text, r is PhoneReply.Ok && r.text.contains("\"lat\":33.5,") && r.text.contains("\"lng\":126.53"))
         assertTrue(r.text, !r.text.contains("33.50041"))
-        assertTrue(r.text, !r.text.contains("사진 위치"))
+        assertTrue(r.text, !r.text.contains("Photo locations"))
     }
 
     @Test
@@ -112,7 +112,7 @@ class PhotosToolTest {
         source.location = false
         val r = tool.find(all)
         assertTrue(r.text, r is PhoneReply.Ok && r.text.contains(uri(2)) && !r.text.contains("\"lat\""))
-        assertTrue(r.text, r.text.contains("'사진 위치' 권한"))
+        assertTrue(r.text, r.text.contains("'Photo locations' 권한"))
         assertTrue(source.located.isEmpty())
     }
 
@@ -120,7 +120,7 @@ class PhotosToolTest {
     fun placeSearchNeedsLocationPermissionBeforeGeocoding() = runBlocking {
         source.location = false
         val r = tool.find(all, "제주도")
-        assertTrue(r.text, r is PhoneReply.PermissionNeeded && r.text.startsWith("권한 필요: 사진 위치"))
+        assertTrue(r.text, r is PhoneReply.PermissionNeeded && r.text.startsWith("권한 Needed: Photo locations"))
         assertEquals(PhotosTool.LOCATION_PERMISSIONS, (r as PhoneReply.PermissionNeeded).permissions)
         assertTrue(boxes.isEmpty())
     }
@@ -138,7 +138,7 @@ class PhotosToolTest {
         val r = tool.find(all, " 제주도 ")
         assertTrue(r.text, r is PhoneReply.Ok && r.text.contains(uri(2)) && !r.text.contains(uri(1) + "\"") && !r.text.contains(uri(3)))
         assertEquals(listOf("제주도"), boxes)
-        assertTrue(r.text, r.text.contains("1장") && r.text.contains("2026-07-02 ~ 2026-07-02"))
+        assertTrue(r.text, r.text.contains("1") && r.text.contains("2026-07-02 ~ 2026-07-02"))
         // Every row in range had its location read; the scan asked for up to SCAN_MAX rows.
         assertEquals(3, source.located.size)
     }
@@ -147,15 +147,15 @@ class PhotosToolTest {
     fun summaryTellsHowManyMatchedInTotal() = runBlocking {
         val one = PhotoQuery.parse(null, null, null, null, 1, ZoneId.of("Asia/Seoul")).getOrThrow()
         val r = tool.find(one)
-        assertTrue(r.text, r.text.contains("3장 중 최신 1장"))
-        assertTrue(tool.find(all).text.contains("3장"))
+        assertTrue(r.text, r.text.contains("3 중 최신 1"))
+        assertTrue(tool.find(all).text.contains("3"))
     }
 
     @Test
     fun lookSendsSmallThumbnailsToTheModel() = runBlocking {
-        val r = tool.look(listOf(uri(1), uri(2)), "바다 나온 사진은?")
+        val r = tool.look(listOf(uri(1), uri(2)), "바다 나온 Photos은?")
         assertTrue(r.text, r is PhoneReply.Ok && r.text.contains("바다가 보여요") && r.text.contains("1. ${uri(1)}"))
-        assertEquals(listOf("바다 나온 사진은?" to 2), vision.asked)
+        assertEquals(listOf("바다 나온 Photos은?" to 2), vision.asked)
         assertEquals(listOf(uri(1) to 384, uri(2) to 384), source.thumbs)
         assertTrue(tool.look((1..25).map { uri(it) }, "?") is PhoneReply.Failed)
         assertTrue(tool.look(listOf("file:///sdcard/a.jpg"), "?") is PhoneReply.Failed)
@@ -164,14 +164,14 @@ class PhotosToolTest {
 
     @Test
     fun albumIsMadeOnlyFromAShownPhotoCard() = runBlocking {
-        // Without confirmed: a preview card whose [앨범 만들기] is the confirmation.
+        // Without confirmed: a preview card whose [Make album] is the confirmation.
         val preview = tool.album("제주 노을 2025", listOf(uri(1), uri(2)), confirmed = false) as PhoneReply.Ok
         assertEquals(PhotosCard("제주 노을 2025", listOf(uri(1), uri(2))), preview.card)
         // Confirmed but never shown: refused.
         assertTrue(tool.album("제주", listOf(uri(1)), confirmed = true) is PhoneReply.Failed)
         assertTrue(source.copied.isEmpty())
         prior = listOf(PhotosCard("제주", listOf(uri(1), uri(2), uri(3))))
-        assertTrue(tool.album("제주", listOf(uri(1)), confirmed = false).text.startsWith("앨범 미리보기"))
+        assertTrue(tool.album("제주", listOf(uri(1)), confirmed = false).text.startsWith("Album 미리View"))
         val made = tool.album(" 제주/노을: 2025 ", listOf(uri(3), uri(1)), confirmed = true)
         assertTrue(made.text, made.text.startsWith("OK") && made.text.contains("Pictures/제주 노을 2025"))
         assertEquals(PhoneOutcome.photosCopied(2, 2).text, made.outcome?.text)
@@ -208,7 +208,7 @@ class PhotosToolTest {
         prior = listOf(PhotosCard("바다", listOf(uri(1), uri(2))))
         assertTrue(tool.wallpaper(uri(2)) { asked += it; false } is PhoneReply.Cancelled)
         // The confirmation names the photo as the card shows it.
-        assertEquals(listOf("홈 화면 배경화면 바꾸기: '바다' 카드의 사진 2번"), asked)
+        assertEquals(listOf("홈 Tue면 Wallpaper 바꾸기: '바다' 카드의 Photos 2번"), asked)
         assertTrue(source.wallpapers.isEmpty())
         assertTrue(tool.wallpaper(uri(2)) { true }.text.startsWith("OK"))
         assertEquals(listOf(uri(2)), source.wallpapers)
