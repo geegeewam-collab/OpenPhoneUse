@@ -35,6 +35,9 @@ jobs:
         env:
           JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+      - name: Say why tests failed
+        if: failure()
+        run: grep -hoE 'message="[^"]{0,400}' app/build/test-results/testDebugUnitTest/*.xml | head -40 || true
       - name: Print the robot preview
         if: always()
         run: |
