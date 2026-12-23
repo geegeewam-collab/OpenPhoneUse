@@ -18,7 +18,12 @@ android {
         versionCode = 11
         versionName = "0.1.0"
         // Phones only: the voice engine's libraries for emulators would double the download.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        // The test job adds the emulator's own with -PemulatorAbi=x86_64.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            providers.gradleProperty("emulatorAbi").orNull?.let { abiFilters += it }
+        }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // The release key stays outside the repository: in ~/.openphoneuse/keystore.properties on the maintainer's
@@ -117,6 +122,9 @@ dependencies {
     // unpacks the voice file.
     implementation(files("libs/sherpa-onnx-1.13.8.aar"))
     implementation(libs.commons.compress)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
