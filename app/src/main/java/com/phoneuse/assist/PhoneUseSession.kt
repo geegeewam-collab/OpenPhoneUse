@@ -1,5 +1,6 @@
 package com.phoneuse.assist
 
+import com.phoneuse.i18n.tr
 import android.Manifest
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -195,7 +196,7 @@ class PhoneUseSession(context: Context) : VoiceInteractionSession(context) {
                 // The theme read at process start (AppGraph), so the sheet never flashes the other theme first.
                 val mode by AppGraph.themeMode.collectAsState()
                 val fontSize by AppGraph.fontSize.collectAsState()
-                PhoneUseTheme(isDark(mode ?: ThemeMode.SYSTEM), (fontSize ?: FontSize.DEFAULT).scale) {
+                PhoneUseTheme(isDark(mode ?: ThemeMode.DARK), (fontSize ?: FontSize.DEFAULT).scale) {
                     AssistSheet(
                         lifecycle = owner.lifecycle,
                         canListenOnOpen = ::canListenOnOpen,
@@ -283,7 +284,7 @@ class PhoneUseSession(context: Context) : VoiceInteractionSession(context) {
         try {
             startAssistantActivity(intent)
         } catch (e: RuntimeException) {
-            Toast.makeText(context, "Can't open the screen", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("Can't open the screen", "화면을 열 수 없어요"), Toast.LENGTH_SHORT).show()
         }
         hide()
     }
@@ -413,10 +414,10 @@ private fun AssistSheet(
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val title = suggestions?.title.orEmpty()
                 val head = when {
-                    loadingIdeas -> "Looking at the screen…"
-                    plain -> "What do you need?"
-                    title.isEmpty() -> "On this screen"
-                    else -> "On this screen · $title"
+                    loadingIdeas -> tr("Looking at the screen…", "화면을 살펴보는 중…")
+                    plain -> tr("What do you need?", "무엇을 도와드릴까요?")
+                    title.isEmpty() -> tr("On this screen", "이 화면에서")
+                    else -> tr("On this screen", "이 화면에서") + " · " + title
                 }
                 if (showVoice) {
                     VoiceCaption(voiceState, idleTitle = "", idleHint = "", modifier = Modifier.weight(1f))
@@ -462,7 +463,7 @@ private fun AssistSheet(
                     .padding(InputRowPadding),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                val placeholder = if (chipSelected) "Keep talking" else "Say it or type it"
+                val placeholder = if (chipSelected) tr("Keep talking", "이어서 말해 주세요") else tr("Say it or type it", "직접 말하거나 입력하세요")
                 BasicTextField(
                     value = text,
                     onValueChange = {
@@ -695,7 +696,7 @@ private fun ContinueToggle(recent: Conversation, selected: Boolean, onToggle: ()
             .widthIn(max = 220.dp)
             .clip(RoundedCornerShape(20.dp))
             .clickable(role = Role.Checkbox, onClick = onToggle)
-            .semantics { contentDescription = "Continue: " + recent.title }
+            .semantics { contentDescription = tr("Continue: ", "이어서: ") + recent.title }
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -710,10 +711,10 @@ private fun ContinueToggle(recent: Conversation, selected: Boolean, onToggle: ()
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Text("continued", fontSize = 13.sp, color = c.text, maxLines = 1)
+            Text(tr("continued", "에 이어서"), fontSize = 13.sp, color = c.text, maxLines = 1)
             Icon(PuIcons.Close, null, tint = c.textSub, modifier = Modifier.size(14.dp))
         } else {
-            Text("Continue", fontSize = 13.sp, color = c.textSub, maxLines = 1)
+            Text(tr("Continue", "이어서 하기"), fontSize = 13.sp, color = c.textSub, maxLines = 1)
         }
     }
 }
@@ -728,7 +729,7 @@ private fun MicOrSend(send: Boolean, onSend: () -> Unit, onVoice: () -> Unit) {
             .clip(CircleShape)
             .background(c.primary)
             .clickable(role = Role.Button, onClick = if (send) onSend else onVoice)
-            .semantics { contentDescription = if (send) "Send" else "Voice input" },
+            .semantics { contentDescription = if (send) tr("Send", "보내기") else tr("Voice input", "음성 입력") },
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(send, animationSpec = tween(160), label = "micOrSend") { isSend ->
@@ -750,14 +751,14 @@ private fun ServiceBanner(onOpen: () -> Unit) {
             .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Please turn on the accessibility service", fontSize = 14.sp, color = c.danger, modifier = Modifier.weight(1f))
+        Text(tr("Please turn on the accessibility service", "접근성 서비스를 켜주세요"), fontSize = 14.sp, color = c.danger, modifier = Modifier.weight(1f))
         Box(
             Modifier
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(role = Role.Button, onClick = onOpen)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
-            Text("Open settings", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
+            Text(tr("Open settings", "설정 열기"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
         }
     }
 }

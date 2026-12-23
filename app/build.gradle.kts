@@ -63,10 +63,10 @@ android {
     }
 
     testOptions {
-        // User-facing text follows the device language (i18n/Lang); tests pin it to English.
+        // User-facing text follows the device language (i18n/Lang); tests pin it to Korean.
         unitTests.all {
-            it.systemProperty("user.language", "en")
-            it.systemProperty("user.country", "US")
+            it.systemProperty("user.language", "ko")
+            it.systemProperty("user.country", "KR")
         }
     }
     // Compressed dex keeps the download small enough to attach to an email (about 75MB uncompressed).

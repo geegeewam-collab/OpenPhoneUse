@@ -1,5 +1,6 @@
 package com.phoneuse.ui.fold
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.cards.CardAction
 import com.phoneuse.cards.CardActions
 import com.phoneuse.cards.CardSpec
@@ -135,38 +136,38 @@ object FoldLayoutPolicy {
     fun flexButtons(card: CardSpec): List<FlexButton> = when (card) {
         is RouteCard -> listOf(
             FlexButton(
-                "Remind at ${CardActions.prepareAt(card.departAt)}",
+                tr("Remind at ${CardActions.prepareAt(card.departAt)}", "${CardActions.prepareAt(card.departAt)}에 알림"),
                 CardActions.routeReminder(card),
                 primary = true,
-                replaces = "Remind me to get ready at ${CardActions.prepareAt(card.departAt)}",
+                replaces = tr("Remind me to get ready at ${CardActions.prepareAt(card.departAt)}", "${CardActions.prepareAt(card.departAt)}에 나갈 준비 알림"),
             ),
-            FlexButton("Open in maps app", CardActions.openRoute(card)),
-            FlexButton("Share arrival time", CardActions.shareArrival(card)),
+            FlexButton(tr("Open in maps app", "지도 앱에서 열기"), CardActions.openRoute(card)),
+            FlexButton(tr("Share arrival time", "도착 시간 보내기"), CardActions.shareArrival(card)),
         )
         is EventCard -> buildList {
-            add(FlexButton("Edit", CardActions.editEvent()))
-            add(FlexButton("Save as is", CardActions.saveEvent(), primary = true))
+            add(FlexButton(tr("Edit", "고치기"), CardActions.editEvent()))
+            add(FlexButton(tr("Save as is", "그대로 저장"), CardActions.saveEvent(), primary = true))
             // One per conflict (the card itself offers only the first); the first stands in for the card's button.
             card.conflicts.forEachIndexed { i, _ ->
-                val label = if (card.conflicts.size == 1) "Decline" else "Decline event ${i + 1}"
-                add(FlexButton(label, CardActions.notifyConflict(i), replaces = if (i == 0) "Decline" else null))
+                val label = if (card.conflicts.size == 1) tr("Decline", "불참 알리기") else tr("Decline event ${i + 1}", "${i + 1}번 일정 불참 알리기")
+                add(FlexButton(label, CardActions.notifyConflict(i), replaces = if (i == 0) tr("Decline", "불참 알리기") else null))
             }
-            if (card.conflicts.isNotEmpty()) add(FlexButton("Find free time", CardActions.findFreeTime()))
+            if (card.conflicts.isNotEmpty()) add(FlexButton(tr("Find free time", "비는 시간 찾기"), CardActions.findFreeTime()))
         }
         is DraftCard -> listOf(
-            FlexButton("Copy", CardAction.CopyText(card.body)),
-            FlexButton("Edit", CardActions.editDraft()),
+            FlexButton(tr("Copy", "복사"), CardAction.CopyText(card.body)),
+            FlexButton(tr("Edit", "고치기"), CardActions.editDraft()),
             FlexButton(
                 when (card.channel) {
-                    "email" -> "Send as email"
-                    "note" -> "Save as note"
-                    else -> "Send as text"
+                    "email" -> tr("Send as email", "메일로 보내기")
+                    "note" -> tr("Save as note", "메모로 저장")
+                    else -> tr("Send as text", "문자로 보내기")
                 },
                 CardActions.sendDraft(card),
                 primary = true,
             ),
         )
-        is PermissionCard -> listOf(FlexButton("Allow permission", CardActions.requestPermission(card), primary = true))
+        is PermissionCard -> listOf(FlexButton(tr("Allow permission", "권한 허용"), CardActions.requestPermission(card), primary = true))
         else -> emptyList()
     }
 }

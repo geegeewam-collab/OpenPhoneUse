@@ -1,61 +1,72 @@
 package com.phoneuse.phone
 
 import com.phoneuse.cards.CardSpec
+import com.phoneuse.i18n.tr
 
 /** A phone tool's user-facing fact. Only these templates, counts and levels may reach the chat. */
 class PhoneOutcome private constructor(val text: String, val unverified: Boolean = false) {
     companion object {
-        val alarmRequested get() = PhoneOutcome("Jarvis asked the clock app to set the alarm.", true)
-        val alarmVerified get() = PhoneOutcome("The phone showed an alarm at the requested time.")
-        val timerRequested get() = PhoneOutcome("Jarvis asked the clock app to start the timer.", true)
-        val callRequested get() = PhoneOutcome("Jarvis asked the phone to place the call.", true)
-        val callStarted get() = PhoneOutcome("The phone reported that a call had started.")
+        val alarmRequested get() = PhoneOutcome(tr("Jarvis asked the clock app to set the alarm.", "시계 앱에 알람 설정을 요청했어요."), true)
+        val alarmVerified get() = PhoneOutcome(tr("The phone showed an alarm at the requested time.", "요청한 시각에 울릴 알람을 확인했어요."))
+        val timerRequested get() = PhoneOutcome(tr("Jarvis asked the clock app to start the timer.", "시계 앱에 타이머 시작을 요청했어요."), true)
+        val callRequested get() = PhoneOutcome(tr("Jarvis asked the phone to place the call.", "휴대폰에 통화 시작을 요청했어요."), true)
+        val callStarted get() = PhoneOutcome(tr("The phone reported that a call had started.", "휴대폰에서 통화가 시작된 것을 확인했어요."))
 
         fun flashlightRequested(on: Boolean) = PhoneOutcome(
-            if (on) "The phone accepted the request to turn on the flashlight."
-            else "The phone accepted the request to turn off the flashlight.",
+            if (on) tr("The phone accepted the request to turn on the flashlight.", "휴대폰이 손전등 켜기 요청을 받았어요.")
+            else tr("The phone accepted the request to turn off the flashlight.", "휴대폰이 손전등 끄기 요청을 받았어요."),
             unverified = true,
         )
 
         fun mediaReadback(playing: Boolean?): PhoneOutcome {
-            val sent = "Jarvis sent the media button press."
+            val sent = tr("Jarvis sent the media button press.", "Jarvis가 미디어 버튼 입력을 보냈어요.")
             val state = when (playing) {
-                true -> "The phone reported active playback afterward."
-                false -> "The phone reported no active playback afterward."
+                true -> tr("The phone reported active playback afterward.", "이후 휴대폰에서 미디어가 재생 중인 것을 확인했어요.")
+                false -> tr("The phone reported no active playback afterward.", "이후 휴대폰에서 재생 중인 미디어가 없었어요.")
                 null -> null
             }
             return PhoneOutcome(listOfNotNull(sent, state).joinToString(" "), unverified = true)
         }
 
         fun photosCopied(copied: Int, total: Int) = PhoneOutcome(
-            "Jarvis copied $copied of $total photos to the album.",
+            tr("Jarvis copied $copied of $total photos to the album.", "앨범에 사진 ${total}장 중 ${copied}장을 복사했어요."),
         )
 
         fun volumeReadback(
             level: Int?, requestedLevel: Int?, requestedRinger: RingerMode?, reportedRinger: RingerMode?,
         ): PhoneOutcome {
             val volume = when {
-                level == null && requestedLevel != null -> "Jarvis requested $requestedLevel% volume."
+                level == null && requestedLevel != null -> tr("Jarvis requested $requestedLevel% volume.", "음량을 ${requestedLevel}%로 설정해 달라고 요청했어요.")
                 level == null -> null
-                requestedLevel == null || level == requestedLevel -> "The phone reported $level% volume."
-                else -> "Jarvis requested $requestedLevel% volume. The phone reported $level% afterward."
+                requestedLevel == null || level == requestedLevel -> tr("The phone reported $level% volume.", "휴대폰 음량이 ${level}%인 것을 확인했어요.")
+                else -> tr(
+                    "Jarvis requested $requestedLevel% volume. The phone reported $level% afterward.",
+                    "요청한 음량은 ${requestedLevel}%였고 조절 후 확인한 음량은 ${level}%였어요.",
+                )
             }
             val ringer = when {
                 requestedRinger == null -> null
-                reportedRinger == null -> "Jarvis requested ${requestedRinger.id} mode."
-                requestedRinger == reportedRinger -> "The phone reported ${reportedRinger.id} mode."
-                else -> "Jarvis requested ${requestedRinger.id} mode. The phone reported ${reportedRinger.id} mode afterward."
+                reportedRinger == null -> tr(
+                    "Jarvis requested ${requestedRinger.id} mode.",
+                    "${requestedRinger.label} 모드를 요청했어요.",
+                )
+                requestedRinger == reportedRinger -> tr("The phone reported ${reportedRinger.id} mode.", "휴대폰이 ${reportedRinger.label} 모드인 것을 확인했어요.")
+                else -> tr(
+                    "Jarvis requested ${requestedRinger.id} mode. The phone reported ${reportedRinger.id} mode afterward.",
+                    "${requestedRinger.label} 모드를 요청했지만 조절 후 확인한 벨 모드는 ${reportedRinger.label}였어요.",
+                )
             }
             val unverified = (requestedLevel != null && level == null) || (requestedRinger != null && reportedRinger == null)
             return PhoneOutcome(listOfNotNull(volume, ringer).joinToString(" "), unverified)
         }
 
-        fun ringerBeforeVolumeFailure(mode: RingerMode, verified: Boolean) = if (verified) PhoneOutcome(
+        fun ringerBeforeVolumeFailure(mode: RingerMode, verified: Boolean) = if (verified) PhoneOutcome(tr(
             "The phone reported ${mode.id} mode. Jarvis couldn't finish setting the volume.",
-        ) else PhoneOutcome(
+            "${mode.label} 모드인 것을 확인했지만 음량 설정을 완료하지 못했어요.",
+        )) else PhoneOutcome(tr(
             "Jarvis requested ${mode.id} mode and couldn't finish setting the volume.",
-            true,
-        )
+            "${mode.label} 모드를 요청했지만 음량 설정을 완료하지 못했어요.",
+        ), true)
     }
 }
 
@@ -67,7 +78,7 @@ sealed interface PhoneReply {
     /** [card] is shown under the reply (an event preview, a photo grid). */
     data class Ok(override val text: String, val card: CardSpec? = null, override val outcome: PhoneOutcome? = null) : PhoneReply
 
-    /** The app lacks a runtime permission; the chat shows a [Grant permission] card for [permissions]. */
+    /** The app lacks a runtime permission; the chat shows a [권한 허용] card for [permissions]. */
     data class PermissionNeeded(val label: String, val permissions: List<String>) : PhoneReply {
         override val text get() = "권한 필요: $label"
     }

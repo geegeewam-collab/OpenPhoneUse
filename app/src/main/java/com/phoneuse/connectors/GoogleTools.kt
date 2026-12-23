@@ -1,5 +1,6 @@
 package com.phoneuse.connectors
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.agent.ActionFact
 import com.phoneuse.agent.ToolResult
 import com.phoneuse.agent.UserGate
@@ -127,9 +128,9 @@ class GoogleTools(private val api: GoogleApi) {
         val preview = if (flat.length <= BODY_PREVIEW_CHARS) {
             flat
         } else {
-            flat.take(BODY_PREVIEW_CHARS) + "… (${flat.length - BODY_PREVIEW_CHARS} more characters)"
+            flat.take(BODY_PREVIEW_CHARS) + tr("… (${flat.length - BODY_PREVIEW_CHARS} more characters)", "… (${flat.length - BODY_PREVIEW_CHARS}자 더 있음)")
         }
-        if (!gate.confirm(RiskCategory.SEND, "Send mail: $to · \"${subject.take(PREVIEW_CHARS)}\" — \"$preview\"")) {
+        if (!gate.confirm(RiskCategory.SEND, tr("Send mail: $to · \"${subject.take(PREVIEW_CHARS)}\" — \"$preview\"", "메일 보내기: $to · \"${subject.take(PREVIEW_CHARS)}\" — \"$preview\""))) {
             return ToolResult("CANCELLED by user", null, null, null, fact = ActionFact.Declined)
         }
         val key = Triple(to, subject, body)

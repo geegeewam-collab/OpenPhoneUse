@@ -9,6 +9,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import com.phoneuse.app.AppGraph
+import com.phoneuse.i18n.tr
 import com.phoneuse.routine.RoutineSystem
 import com.phoneuse.ui.LaunchToken
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +69,7 @@ object WidgetActions {
             if (!verified(context, parameters, "routine:$id")) return
             RoutineSystem.get(context).runNow(id)
             withContext(Dispatchers.Main) {
-                Toast.makeText(context.applicationContext, "Routine started", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context.applicationContext, tr("Routine started", "루틴을 실행했어요"), Toast.LENGTH_SHORT).show()
             }
         }
     }

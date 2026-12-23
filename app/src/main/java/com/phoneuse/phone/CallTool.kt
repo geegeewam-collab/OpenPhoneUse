@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -72,14 +73,14 @@ class CallTool(
     }
 
     companion object {
-        val LABEL get() = "Phone calls"
+        val LABEL get() = tr("Phone calls", "전화 걸기")
         val PERMISSIONS = listOf("android.permission.CALL_PHONE")
         private val NEEDED get() = PhoneReply.PermissionNeeded(LABEL, PERMISSIONS)
         private const val VERIFY_TRIES = 8
         private const val VERIFY_INTERVAL_MS = 500L
 
         /** Starts the card summary of a call (see confirmCopy): the number, then the contact's name on its own line. */
-        val CONFIRM_PREFIX get() = "" + "Call → "
+        val CONFIRM_PREFIX get() = "" + tr("Call → ", "전화 걸기 → ")
 
         fun confirmSummary(who: Recipient.Found) = "$CONFIRM_PREFIX${who.number}\n${who.name.orEmpty()}"
     }

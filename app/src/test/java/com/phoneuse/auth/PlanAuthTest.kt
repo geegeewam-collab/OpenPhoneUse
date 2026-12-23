@@ -316,7 +316,7 @@ class PlanAuthTest {
             fail("expected AuthException")
         } catch (e: AuthException) {
             assertNull(e.status)
-            assertTrue(e.message, e.message!!.startsWith("Network error로 로그인 서버에 Connections할 Wed 없어요 ("))
+            assertTrue(e.message, e.message!!.startsWith("네트워크 오류로 로그인 서버에 연결할 수 없어요 ("))
             assertTrue(e.message, e.message!!.endsWith("Exception)"))
         }
     }

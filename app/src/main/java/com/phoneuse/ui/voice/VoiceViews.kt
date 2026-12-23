@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phoneuse.i18n.tr
 import com.phoneuse.ui.theme.IconBtn
 import com.phoneuse.ui.theme.PuIcons
 import com.phoneuse.ui.theme.pu
@@ -99,7 +100,7 @@ fun VoiceBar(state: VoiceState, onCancel: () -> Unit, onDone: () -> Unit, onRetr
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        IconBtn(PuIcons.Close, "Cancel voice input", onCancel, tint = c.textSub, iconSize = 20.dp)
+        IconBtn(PuIcons.Close, tr("Cancel voice input", "음성 입력 취소"), onCancel, tint = c.textSub, iconSize = 20.dp)
         Column(
             Modifier
                 .weight(1f)
@@ -144,7 +145,7 @@ private fun VoiceDoneButton(state: VoiceState, onDone: () -> Unit, onRetry: () -
             .clip(CircleShape)
             .background(c.primary)
             .clickable(enabled = !processing, role = Role.Button, onClick = if (error) onRetry else onDone)
-            .semantics { contentDescription = if (error) "Try again" else "Done" },
+            .semantics { contentDescription = if (error) tr("Try again", "다시 말하기") else tr("Done", "완료") },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
@@ -195,7 +196,7 @@ fun VoiceOrb(state: VoiceState, onClick: () -> Unit, modifier: Modifier = Modifi
                 .clip(CircleShape)
                 .background(c.primary)
                 .clickable(enabled = state.phase != VoicePhase.PROCESSING, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = if (state.listening) "Stop listening" else "Speak by voice" },
+                .semantics { contentDescription = if (state.listening) tr("Stop listening", "듣기 끝내기") else tr("Speak by voice", "음성으로 말하기") },
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -237,8 +238,8 @@ fun VoiceCaption(state: VoiceState, idleTitle: String, idleHint: String, modifie
             else -> {
                 Text(
                     state.partial.ifEmpty {
-                        if (state.phase == VoicePhase.STARTING) "Opening microphone…"
-                        else "Listening…"
+                        if (state.phase == VoicePhase.STARTING) tr("Opening microphone…", "마이크를 켜는 중…")
+                        else tr("Listening…", "듣고 있어요…")
                     },
                     Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                     fontSize = 15.sp,
@@ -250,7 +251,7 @@ fun VoiceCaption(state: VoiceState, idleTitle: String, idleHint: String, modifie
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (state.phase == VoicePhase.PROCESSING) "Finishing…" else "Tap the mic again when you're done",
+                    if (state.phase == VoicePhase.PROCESSING) tr("Finishing…", "마무리하는 중…") else tr("Tap the mic again when you're done", "다 말했으면 마이크를 다시 누르세요"),
                     Modifier.fillMaxWidth(),
                     fontSize = 13.5.sp,
                     color = c.textSub,

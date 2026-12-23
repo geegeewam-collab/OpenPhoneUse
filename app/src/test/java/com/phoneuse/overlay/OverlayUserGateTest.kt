@@ -36,16 +36,16 @@ class OverlayUserGateTest {
     fun confirmOnlyAcceptsTheCurrentCardId() = runTest {
         val sink = FakeSink()
         val gate = OverlayUserGate(sink)
-        val result = async { gate.confirm(RiskCategory.MONEY, "Payment") }
+        val result = async { gate.confirm(RiskCategory.MONEY, "결제") }
         advanceUntilIdle()
         val card = sink.state.value.card as DockCard.Confirm
         assertEquals(AgentPhase.WAITING_USER, sink.state.value.phase)
 
-        sink.onCardResult(card.id + 1, "Run") // stale tap
+        sink.onCardResult(card.id + 1, "실행") // stale tap
         advanceUntilIdle()
         assertTrue(result.isActive)
 
-        sink.onCardResult(card.id, "Cancel")
+        sink.onCardResult(card.id, "취소")
         assertFalse(result.await())
         assertNull(sink.state.value.card)
         assertEquals(AgentPhase.THINKING, sink.state.value.phase)
@@ -89,7 +89,7 @@ class OverlayUserGateTest {
         val sink = FakeSink()
         val gate = OverlayUserGate(sink)
         sink.close()
-        val r = runCatching { gate.confirm(RiskCategory.MONEY, "Payment") }
+        val r = runCatching { gate.confirm(RiskCategory.MONEY, "결제") }
         assertTrue(r.exceptionOrNull() is ServiceUnavailableException)
         assertNull(sink.state.value.card)
     }
@@ -101,7 +101,7 @@ class OverlayUserGateTest {
         val job = async { gate.handToUser("로그인") }
         advanceUntilIdle()
         assertEquals(listOf(false), sink.blocking)
-        sink.onCardResult(sink.state.value.card!!.id, "Done")
+        sink.onCardResult(sink.state.value.card!!.id, "완료")
         job.await()
         assertEquals(listOf(false, true), sink.blocking)
     }

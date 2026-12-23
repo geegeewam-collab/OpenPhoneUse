@@ -7,7 +7,7 @@ import org.junit.Test
 class StepsCodecTest {
     @Test
     fun roundTrips() {
-        val steps = listOf(StepLog("Search", "탭했어요.", "Search Result가 나타났어요."), StepLog("탭: Settings", "Result를 Confirm할 Wed 없었어요."), StepLog("say \"hi\", ok"))
+        val steps = listOf(StepLog("검색", "탭했어요.", "검색 결과가 나타났어요."), StepLog("탭: 설정", "결과를 확인할 수 없었어요."), StepLog("say \"hi\", ok"))
         assertEquals(steps, StepsCodec.decode(StepsCodec.encode(steps)))
         assertEquals("[]", StepsCodec.encode(emptyList()))
     }
@@ -27,7 +27,7 @@ class StepsCodecTest {
     }
 
     @Test fun savedRowsKeepRepeatedPlanUpdatesInOrder() {
-        val plan = StepLog("Plan ,  Adjust volume", "Done ,  Find speaker\nIn progress ,  Adjust volume")
+        val plan = StepLog("Plan · Adjust volume", "Done · Find speaker\nIn progress · Adjust volume")
         val steps = listOf(StepLog("Wait for speaker"), plan, StepLog("Set media volume", "The phone reported 53%."), plan)
         assertEquals(steps, StepsCodec.decode(StepsCodec.encode(steps)))
     }

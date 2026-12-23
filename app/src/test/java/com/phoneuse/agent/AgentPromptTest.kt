@@ -11,12 +11,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentPromptTest {
-    private val mom = Memory(4, "엄마가 10Mon부터 등산을 다니심", MemoryKind.PERSON, Confidence.SURE, createdAt = 1, updatedAt = 1)
-    private val budget = Memory(9, "선물 예산은 Normal 10만 원 안쪽", MemoryKind.HABIT, Confidence.SURE, createdAt = 2, updatedAt = 2)
+    private val mom = Memory(4, "엄마가 10월부터 등산을 다니심", MemoryKind.PERSON, Confidence.SURE, createdAt = 1, updatedAt = 1)
+    private val budget = Memory(9, "선물 예산은 보통 10만 원 안쪽", MemoryKind.HABIT, Confidence.SURE, createdAt = 2, updatedAt = 2)
     private val guess = Memory(5, "엄마 선물은 꽃이 좋다고 함", MemoryKind.PERSON, Confidence.GUESS, createdAt = 3, updatedAt = 3)
 
     @Test fun includesPersonalizationAndMemoryBlock() {
-        val p = Personalization(callName = "지민님", polite = false, length = AnswerLength.SHORT, about = "발자, 판교 근무, 등산 좋아함")
+        val p = Personalization(callName = "지민님", polite = false, length = AnswerLength.SHORT, about = "개발자, 판교 근무, 등산 좋아함")
         val memories = MemoryRanker.top("엄마 선물", listOf(mom, budget, guess))
         val prompt = AgentPrompt.build(p, memoryOn = true, autoRemember = true)
         val note = AgentPrompt.memoryNote(memories, memoryOn = true)!!
@@ -24,7 +24,7 @@ class AgentPromptTest {
         // Personalization comes first, before the rules.
         val rules = prompt.indexOf("You are Jarvis")
         assertTrue(rules > 0)
-        for (s in listOf("지민님", "Casual", "Answer length: short", "발자, 판교 근무, 등산 좋아함")) {
+        for (s in listOf("지민님", "반말", "Answer length: short", "개발자, 판교 근무, 등산 좋아함")) {
             val at = prompt.indexOf(s)
             assertTrue(s, at in 0 until rules)
         }
@@ -65,7 +65,7 @@ class AgentPromptTest {
 
         // Defaults: polite, normal length, no name or about line.
         val plain = AgentPrompt.build(Personalization(), memoryOn = true, autoRemember = true)
-        assertTrue("Formal" in plain)
+        assertTrue("존댓말" in plain)
         assertTrue("detailed enough, key point first" in plain)
         assertTrue("App language: Korean" in plain)
         assertTrue(plain.contains(AgentPrompt.INSTRUCTIONS))
@@ -108,7 +108,7 @@ class AgentPromptTest {
         for (rule in listOf(
             "Never type passwords", "user_authorized=true only", "Never guess who receives", "stay_in_app=true only",
             "Call ask_user only when truly blocked", "Risky actions (sending, paying, deleting, security changes) are confirmed by the app automatically",
-            "Never ask to confirm something the user already asked for", "Messages that start with \"Enabled자 Add 지시\"",
+            "Never ask to confirm something the user already asked for", "Messages that start with \"사용자 추가 지시\"",
             "Never for a task you carried out inside an app",
         )) {
             assertTrue(rule, rule in i)

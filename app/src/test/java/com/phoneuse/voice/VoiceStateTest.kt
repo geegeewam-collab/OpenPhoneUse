@@ -58,17 +58,17 @@ class VoiceStateTest {
     }
 
     @Test fun partialResultsShowLiveAndFinalEndsTheSession() {
-        val listening = run(VoiceEvent.Start, VoiceEvent.Ready, VoiceEvent.Partial("tomorrow Weather"), VoiceEvent.Partial("tomorrow Weather 알려줘 "))
+        val listening = run(VoiceEvent.Start, VoiceEvent.Ready, VoiceEvent.Partial("내일 날씨"), VoiceEvent.Partial("내일 날씨 알려줘 "))
         assertEquals(VoicePhase.LISTENING, listening.phase)
-        assertEquals("tomorrow Weather 알려줘", listening.partial)
+        assertEquals("내일 날씨 알려줘", listening.partial)
 
         val ending = listening.reduce(VoiceEvent.EndOfSpeech)
         assertEquals(VoicePhase.PROCESSING, ending.phase)
         assertEquals(0f, ending.level)
         // A late partial while finishing still updates the words.
-        assertEquals("tomorrow Weather 알려줘요", ending.reduce(VoiceEvent.Partial("tomorrow Weather 알려줘요")).partial)
+        assertEquals("내일 날씨 알려줘요", ending.reduce(VoiceEvent.Partial("내일 날씨 알려줘요")).partial)
 
-        assertEquals(VoiceState(), ending.reduce(VoiceEvent.Final(listOf("tomorrow Weather 알려줘"))))
+        assertEquals(VoiceState(), ending.reduce(VoiceEvent.Final(listOf("내일 날씨 알려줘"))))
     }
 
     @Test fun anEmptyPartialKeepsTheWordsAlreadyShown() {
@@ -148,7 +148,7 @@ class VoiceStateTest {
         for (e in VoiceError.values()) {
             assertTrue(e.name, e.message.isNotBlank() && e.message.length < 40)
         }
-        assertEquals("Didn't catch that. Try again", VoiceError.NO_MATCH.message)
+        assertEquals("잘 못 들었어요. 다시 말해 주세요", VoiceError.NO_MATCH.message)
     }
 
     @Test fun languageFollowsTheVoiceSettingThenTheDevice() {

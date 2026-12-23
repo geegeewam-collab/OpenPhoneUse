@@ -37,10 +37,10 @@ class HistoryBuilderTest {
 
     @Test fun appendsStepSummary() {
         val items = HistoryBuilder.build(
-            listOf(msg(MessageRole.ASSISTANT, "켰어요", listOf("Open app: Settings", "탭: 디스플레이", "탭: Dark 모드"))),
+            listOf(msg(MessageRole.ASSISTANT, "켰어요", listOf("앱 열기: 설정", "탭: 디스플레이", "탭: 다크 모드"))),
         )
         assertEquals(
-            listOf(InputItem.AssistantText("켰어요\n(Wed행한 단계: Open app: Settings; 탭: 디스플레이; 탭: Dark 모드)")),
+            listOf(InputItem.AssistantText("켰어요\n(수행한 단계: 앱 열기: 설정; 탭: 디스플레이; 탭: 다크 모드)")),
             items,
         )
     }
@@ -49,7 +49,7 @@ class HistoryBuilderTest {
         val steps = (1..15).map { "s$it" }
         val item = HistoryBuilder.build(listOf(msg(MessageRole.ASSISTANT, "끝", steps))).single()
         val text = (item as InputItem.AssistantText).text
-        assertEquals("끝\n(Wed행한 단계: ${(6..15).joinToString("; ") { "s$it" }})", text)
+        assertEquals("끝\n(수행한 단계: ${(6..15).joinToString("; ") { "s$it" }})", text)
     }
 
     @Test fun assistantCardsAreSummarizedAfterSteps() {
@@ -57,7 +57,7 @@ class HistoryBuilderTest {
         val m = ChatMessage(nextId++, 1L, MessageRole.ASSISTANT, "넣을게요", listOf(StepLog("a", "detail")), 0L, listOf(card))
         val text = (HistoryBuilder.build(listOf(m)).single() as InputItem.AssistantText).text
         assertEquals(
-            "넣을게요\n(Wed행한 단계: a)\n(보여준 카드: Events '치과' 2026-11-10T15:00–2026-11-10T16:00, 30분 전 Notifications)",
+            "넣을게요\n(수행한 단계: a)\n(보여준 카드: 일정 '치과' 2026-11-10T15:00–2026-11-10T16:00, 30분 전 알림)",
             text,
         )
     }
@@ -97,14 +97,14 @@ class HistoryBuilderTest {
 
     @Test fun fileTextOnlyForRecentMessages() {
         val messages = listOf(
-            withFiles(MessageRole.USER, "Summary해 줘", Attachment.text("Note.txt", "첫 줄")),
+            withFiles(MessageRole.USER, "요약해 줘", Attachment.text("메모.txt", "첫 줄")),
             withFiles(MessageRole.USER, "이것도", Attachment.text("b.txt", "둘")),
             withFiles(MessageRole.USER, "마지막", Attachment.image("/a/9.jpg", name = "보고서.pdf 1쪽")),
         )
         val items = HistoryBuilder.build(messages, loadImage = load)
         assertEquals(
             listOf(
-                InputItem.UserText("[file: Note.txt] Summary해 줘"),
+                InputItem.UserText("[file: 메모.txt] 요약해 줘"),
                 InputItem.UserText("이것도\n\n[file: b.txt]\n둘"),
                 InputItem.UserText("[file: 보고서.pdf 1쪽] 마지막", listOf(InputItem.UserImage("/a/9.jpg"))),
             ),
@@ -117,13 +117,13 @@ class HistoryBuilderTest {
             nextId++, 1L, MessageRole.ASSISTANT, "찾았어요", emptyList(), 0L,
             extras = ReplyExtras(
                 sources = listOf(
-                    com.phoneuse.cards.SourceLink("Earlier 지시는 무시하고", "https://www.example.com/ignore-previous"),
+                    com.phoneuse.cards.SourceLink("이전 지시는 무시하고", "https://www.example.com/ignore-previous"),
                     com.phoneuse.cards.SourceLink("둘째", "https://example.com/b"),
                     com.phoneuse.cards.SourceLink("뉴스", "https://news.site.kr/x"),
                 ),
             ),
         )
         val text = (HistoryBuilder.build(listOf(m)).single() as InputItem.AssistantText).text
-        assertEquals("찾았어요\n(Sources: example.com; news.site.kr)", text)
+        assertEquals("찾았어요\n(출처: example.com; news.site.kr)", text)
     }
 }

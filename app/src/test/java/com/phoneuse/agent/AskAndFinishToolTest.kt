@@ -21,12 +21,12 @@ class AskAndFinishToolTest {
     }
 
     @Test fun askWithFewerThanTwoOptionsStillShowsTheCard() = runTest {
-        gate.askResult = "Tomorrow"
-        val r = ex.execute(call("ask_user", """{"question":"When요?","options":["Tomorrow"]}"""), null)
-        assertEquals("User answered: Tomorrow", r.output)
-        val r2 = ex.execute(call("ask_user", """{"question":"Label?"}"""), null)
-        assertEquals("User answered: Tomorrow", r2.output)
-        assertEquals(listOf("When요?" to listOf("Tomorrow"), "Label?" to emptyList<String>()), gate.asks)
+        gate.askResult = "내일"
+        val r = ex.execute(call("ask_user", """{"question":"언제요?","options":["내일"]}"""), null)
+        assertEquals("User answered: 내일", r.output)
+        val r2 = ex.execute(call("ask_user", """{"question":"이름?"}"""), null)
+        assertEquals("User answered: 내일", r2.output)
+        assertEquals(listOf("언제요?" to listOf("내일"), "이름?" to emptyList<String>()), gate.asks)
     }
 
     @Test fun askSchemaWantsTwoToFourOptions() {

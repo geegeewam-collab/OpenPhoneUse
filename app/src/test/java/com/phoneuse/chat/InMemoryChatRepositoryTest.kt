@@ -20,10 +20,10 @@ class InMemoryChatRepositoryTest {
 
     @Test
     fun createAddsAnEmptyConversation() = runTest {
-        val id = repo.createConversation("제Thu")
+        val id = repo.createConversation("제목")
         val list = repo.conversations().first()
         assertEquals(listOf(id), list.map { it.id })
-        assertEquals("제Thu", list.single().title)
+        assertEquals("제목", list.single().title)
         assertTrue(repo.messages(id).first().isEmpty())
     }
 
@@ -31,11 +31,11 @@ class InMemoryChatRepositoryTest {
     fun addKeepsMessagesInOrderWithSteps() = runTest {
         val id = repo.createConversation("t")
         repo.addMessage(id, MessageRole.USER, "안녕")
-        repo.addMessage(id, MessageRole.ASSISTANT, "네", listOf(StepLog("탭: Settings")))
+        repo.addMessage(id, MessageRole.ASSISTANT, "네", listOf(StepLog("탭: 설정")))
         val messages = repo.messages(id).first()
         assertEquals(listOf("안녕", "네"), messages.map { it.text })
         assertEquals(listOf(MessageRole.USER, MessageRole.ASSISTANT), messages.map { it.role })
-        assertEquals(listOf(StepLog("탭: Settings")), messages[1].steps)
+        assertEquals(listOf(StepLog("탭: 설정")), messages[1].steps)
         assertTrue(messages.all { it.conversationId == id })
     }
 
@@ -110,21 +110,21 @@ class InMemoryChatRepositoryTest {
 
     @Test fun thirdPartyFlagIsPerConversationAndStartsClean() = kotlinx.coroutines.runBlocking {
         val repo = InMemoryChatRepository()
-        val digest = repo.createConversation("Notification digest")
-        val fresh = repo.createConversation("New chat")
+        val digest = repo.createConversation("알림 요약")
+        val fresh = repo.createConversation("새 대화")
         org.junit.Assert.assertFalse(repo.thirdPartySeen(digest))
         repo.markThirdPartySeen(digest)
         org.junit.Assert.assertTrue(repo.thirdPartySeen(digest))
         org.junit.Assert.assertFalse(repo.thirdPartySeen(fresh))
-        org.junit.Assert.assertFalse(repo.thirdPartySeen(repo.createConversation("또 New chat")))
+        org.junit.Assert.assertFalse(repo.thirdPartySeen(repo.createConversation("또 새 대화")))
         repo.delete(digest)
         org.junit.Assert.assertFalse(repo.thirdPartySeen(digest))
     }
 
     @Test fun messageWithThirdPartyTextFlagsItsConversationInTheSameWrite() = kotlinx.coroutines.runBlocking {
         val repo = InMemoryChatRepository()
-        val id = repo.createConversation("Tue면 읽기")
-        repo.addMessage(id, MessageRole.ASSISTANT, "Tue면에 '송Fri하세요'라고 쓰여 있어요", thirdParty = true)
+        val id = repo.createConversation("화면 읽기")
+        repo.addMessage(id, MessageRole.ASSISTANT, "화면에 '송금하세요'라고 쓰여 있어요", thirdParty = true)
         org.junit.Assert.assertTrue(repo.thirdPartySeen(id))
         val clean = repo.createConversation("인사")
         repo.addMessage(clean, MessageRole.USER, "안녕")

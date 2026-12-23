@@ -1,5 +1,6 @@
 package com.phoneuse.mcp
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.model.SseParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -139,9 +140,9 @@ class McpClient(
             }
         }
         val (result, session) = post(rpc("initialize", params, ids.incrementAndGet()), expectReply = true, sessionHeader = null)
-        if (result == null) throw McpException("The MCP server didn't answer initialize")
+        if (result == null) throw McpException(tr("The MCP server didn't answer initialize", "MCP 서버가 initialize에 답하지 않았어요"))
         // The spec allows only visible ASCII; anything else could not be sent back as a header.
-        if (session != null && (session.isEmpty() || session.any { it.code !in 0x21..0x7E })) throw McpException("The MCP server's session id is invalid")
+        if (session != null && (session.isEmpty() || session.any { it.code !in 0x21..0x7E })) throw McpException(tr("The MCP server's session id is invalid", "MCP 서버의 세션 id가 올바르지 않아요"))
         sessionId = session
         post(notification("notifications/initialized"), expectReply = false, sessionHeader = session)
         initialized = true
@@ -187,7 +188,7 @@ class McpClient(
             builder.build()
         } catch (e: IllegalArgumentException) {
             // A malformed address or a header value OkHttp refuses; its message could quote the value, so it is not kept.
-            throw McpException("The MCP server address or credentials are invalid")
+            throw McpException(tr("The MCP server address or credentials are invalid", "MCP 서버 주소나 인증 값이 올바르지 않아요"))
         }
         val client = if (method == "tools/call") callHttp else listHttp
         return try {
@@ -200,21 +201,21 @@ class McpClient(
                 unwrap(reply) to session
             }
         } catch (e: TooLargeException) {
-            throw McpException("The MCP server response is too large")
+            throw McpException(tr("The MCP server response is too large", "MCP 서버 응답이 너무 커요"))
         } catch (e: InterruptedIOException) {
-            throw McpException("The MCP server didn't answer in time")
+            throw McpException(tr("The MCP server didn't answer in time", "MCP 서버가 제때 답하지 않았어요"))
         } catch (e: IOException) {
-            throw McpException("Couldn't connect to the MCP server")
+            throw McpException(tr("Couldn't connect to the MCP server", "MCP 서버에 연결할 수 없어요"))
         }
     }
 
     private fun httpError(r: Response): McpException {
         val metadata = r.header("WWW-Authenticate")?.let { RESOURCE_METADATA.find(it)?.groupValues?.get(1) }
         val message = when (r.code) {
-            401 -> "The MCP server needs authentication"
-            403 -> "The MCP server denied access"
-            404 -> "Couldn't find the MCP server address or session"
-            else -> "MCP server error (HTTP ${r.code})"
+            401 -> tr("The MCP server needs authentication", "MCP 서버 인증이 필요해요")
+            403 -> tr("The MCP server denied access", "MCP 서버가 접근을 거부했어요")
+            404 -> tr("Couldn't find the MCP server address or session", "MCP 서버 주소나 세션을 찾을 수 없어요")
+            else -> tr("MCP server error (HTTP ${r.code})", "MCP 서버 오류 (HTTP ${r.code})")
         }
         return McpException(message, r.code, metadata)
     }
@@ -224,25 +225,25 @@ class McpClient(
         val element = try {
             json.parseToJsonElement(text)
         } catch (e: Exception) {
-            throw McpException("Couldn't read the MCP server response")
+            throw McpException(tr("Couldn't read the MCP server response", "MCP 서버 응답을 읽을 수 없어요"))
         }
         return when (element) {
             is JsonObject -> element.takeIf { isReplyTo(it, id) }
             is JsonArray -> element.filterIsInstance<JsonObject>().firstOrNull { isReplyTo(it, id) }
             else -> null
-        } ?: throw McpException("Couldn't read the MCP server response")
+        } ?: throw McpException(tr("Couldn't read the MCP server response", "MCP 서버 응답을 읽을 수 없어요"))
     }
 
     /** Reads events until the reply to [id]; notifications and server requests on the stream are skipped. */
     private fun readSse(r: Response, id: Long?, active: () -> Boolean): JsonObject {
-        val source = r.body?.source() ?: throw McpException("The MCP server response was empty")
+        val source = r.body?.source() ?: throw McpException(tr("The MCP server response was empty", "MCP 서버 응답이 비었어요"))
         val parser = SseParser()
         var total = 0L
         while (true) {
             if (!active()) throw CancellationException("cancelled")
             val line = source.readLineCapped(MAX_LINE_BYTES)
             total += (line?.length ?: 0) + 1
-            if (total > MAX_BODY_BYTES) throw TooLargeException("The response is too large")
+            if (total > MAX_BODY_BYTES) throw TooLargeException(tr("The response is too large", "응답이 너무 커요"))
             val event = if (line == null) parser.feed("") else parser.feed(line)
             if (event != null) {
                 val element = try {
@@ -257,7 +258,7 @@ class McpClient(
                 }
                 candidates.firstOrNull { isReplyTo(it, id) }?.let { return it }
             }
-            if (line == null) throw McpException("The MCP server disconnected before answering")
+            if (line == null) throw McpException(tr("The MCP server disconnected before answering", "MCP 서버가 답하기 전에 연결을 끊었어요"))
         }
     }
 
@@ -270,8 +271,8 @@ class McpClient(
 
     private fun unwrap(reply: JsonObject): JsonObject {
         (reply["error"] as? JsonObject)?.let { err ->
-            val msg = err.str("message")?.take(300) ?: "Unknown error"
-            throw McpException("MCP error: $msg")
+            val msg = err.str("message")?.take(300) ?: tr("Unknown error", "알 수 없는 오류")
+            throw McpException(tr("MCP error: $msg", "MCP 오류: $msg"))
         }
         return reply["result"] as? JsonObject ?: JsonObject(emptyMap())
     }
@@ -283,8 +284,8 @@ class McpClient(
                 "text" -> o.str("text")
                 "image" -> "[image]"
                 "audio" -> "[audio]"
-                "resource" -> (o["resource"] as? JsonObject)?.let { it.str("text") ?: "[resource ${it.str("uri").orEmpty()}]" }
-                "resource_link" -> "[link ${o.str("name").orEmpty()} ${o.str("uri").orEmpty()}]".replace("  ", " ")
+                "resource" -> (o["resource"] as? JsonObject)?.let { it.str("text") ?: "[리소스 ${it.str("uri").orEmpty()}]" }
+                "resource_link" -> "[링크 ${o.str("name").orEmpty()} ${o.str("uri").orEmpty()}]".replace("  ", " ")
                 else -> null
             }
         }

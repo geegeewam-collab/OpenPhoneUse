@@ -2,6 +2,7 @@ package com.phoneuse.ui.chat
 
 import com.phoneuse.jarvis.ChatJarvis
 
+import com.phoneuse.i18n.tr
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -179,9 +180,9 @@ fun ChatScreen(
                 attachOpen = false
             }
             pending.isNotEmpty() && (running || card != null) ->
-                Toast.makeText(context, "You can send photos and files when the current task finishes", Toast.LENGTH_SHORT).show()
-            runningHere -> Toast.makeText(context, "Your instruction is still here. Try Send again when the task finishes.", Toast.LENGTH_SHORT).show()
-            running -> Toast.makeText(context, "You can send when the task in the other chat finishes", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("You can send photos and files when the current task finishes", "사진과 파일은 지금 작업이 끝나면 보낼 수 있어요"), Toast.LENGTH_SHORT).show()
+            runningHere -> Toast.makeText(context, tr("Your instruction is still here. Try Send again when the task finishes.", "지시가 입력창에 남아 있어요. 작업이 끝나면 다시 보내 주세요."), Toast.LENGTH_SHORT).show()
+            running -> Toast.makeText(context, tr("You can send when the task in the other chat finishes", "다른 대화의 작업이 끝나면 보낼 수 있어요"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -236,8 +237,8 @@ fun ChatScreen(
                             onDigest = onOpenDigest,
                             // The event by its time only (its title may come from someone else's invitation).
                             onEvent = { item ->
-                                if (!vm.startCardPrompt("Show my ${item.time} event today as a card")) {
-                                    Toast.makeText(context, "You can do that when the current task finishes", Toast.LENGTH_SHORT).show()
+                                if (!vm.startCardPrompt(tr("Show my ${item.time} event today as a card", "오늘 ${item.time} 일정 카드로 보여줘"))) {
+                                    Toast.makeText(context, tr("You can do that when the current task finishes", "지금 작업이 끝나면 할 수 있어요"), Toast.LENGTH_SHORT).show()
                                 }
                             },
                         ),
@@ -259,7 +260,7 @@ fun ChatScreen(
                     paneCardKey = if (layout == ChatPaneLayout.BESIDE_RESULT) FoldLayoutPolicy.resultCard(messages)?.key else null,
                     // A card button that needs the agent sends its text as the next message here.
                     onCardPrompt = { text ->
-                        if (!vm.sendCardPrompt(text)) Toast.makeText(context, "You can do that when the current task finishes", Toast.LENGTH_SHORT).show()
+                        if (!vm.sendCardPrompt(text)) Toast.makeText(context, tr("You can do that when the current task finishes", "지금 작업이 끝나면 할 수 있어요"), Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -320,13 +321,13 @@ fun ChatScreen(
                 onValueChange = onInput,
                 onAppendSpeech = onAppendSpeech,
                 placeholder = when {
-                    card is ChatCard.Confirm -> "Say here if you want it different"
-                    card is ChatCard.Ask -> "You can type another answer"
-                    progress && runningHere -> "Instruct differently"
-                    runningHere -> "You can instruct while I work"
-                    attachOpen || pending.isNotEmpty() -> "Ask with the photo"
-                    home -> "Ask me anything"
-                    else -> "Message or task"
+                    card is ChatCard.Confirm -> tr("Say here if you want it different", "다르게 하려면 여기에 말해요")
+                    card is ChatCard.Ask -> tr("You can type another answer", "다른 답을 써도 돼요")
+                    progress && runningHere -> tr("Instruct differently", "다르게 지시")
+                    runningHere -> tr("You can instruct while I work", "작업 중에도 지시할 수 있어요")
+                    attachOpen || pending.isNotEmpty() -> tr("Ask with the photo", "사진과 함께 물어보기")
+                    home -> tr("Ask me anything", "무엇이든 말해 주세요")
+                    else -> tr("Message or task", "메시지 또는 할 일")
                 },
                 // Stop and steering belong to the run shown here; another conversation's run has the banner.
                 running = runningHere,
@@ -356,14 +357,14 @@ private fun TopBar(
         Modifier.fillMaxWidth().height(56.dp).padding(start = 6.dp, end = 6.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showMenuButton) IconBtn(PuIcons.Menu, "Conversations", onMenu) else Spacer(Modifier.width(44.dp))
+        if (showMenuButton) IconBtn(PuIcons.Menu, tr("Conversations", "대화 목록"), onMenu) else Spacer(Modifier.width(44.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Row(
                 Modifier
                     .height(34.dp)
                     .clip(RoundedCornerShape(17.dp))
                     .clickable(role = Role.Button, onClick = onModelChip)
-                    .semantics { contentDescription = "Model: ${modelDisplayName(model)}${if (fast) ", fast mode" else ""}. Change" }
+                    .semantics { contentDescription = tr("Model: ${modelDisplayName(model)}${if (fast) ", fast mode" else ""}. Change", "모델: ${modelDisplayName(model)}${if (fast) ", 빠른 모드" else ""}. 바꾸기") }
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -381,7 +382,7 @@ private fun TopBar(
                 Icon(PuIcons.ChevronDown, null, tint = c.textSub, modifier = Modifier.size(14.dp))
             }
         }
-        IconBtn(PuIcons.Plus, "New chat", onNewChat)
+        IconBtn(PuIcons.Plus, tr("New chat", "새 대화"), onNewChat)
     }
 }
 
@@ -395,19 +396,19 @@ private fun ProgressHeader(onStop: () -> Unit) {
     ) {
         AgentDot()
         Spacer(Modifier.width(10.dp))
-        Text("Operating another app", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1)
+        Text(tr("Operating another app", "다른 앱 조작 중"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1)
         Row(
             Modifier
                 .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(c.dangerSoft)
-                .clickable(role = Role.Button, onClickLabel = "Stop task", onClick = onStop)
+                .clickable(role = Role.Button, onClickLabel = tr("Stop task", "작업 중단"), onClick = onStop)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(c.danger))
-            Text("Stop", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.danger)
+            Text(tr("Stop", "중단"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.danger)
         }
     }
 }
@@ -429,12 +430,12 @@ private fun OtherRunBanner(asking: Boolean, onShow: () -> Unit) {
         AgentDot()
         Spacer(Modifier.width(10.dp))
         Text(
-            if (asking) "A question is waiting in another chat" else "Working in another chat",
+            if (asking) tr("A question is waiting in another chat", "다른 대화에서 답을 기다리고 있어요") else tr("Working in another chat", "다른 대화에서 작업 중이에요"),
             Modifier.weight(1f),
             fontSize = 13.5.sp,
             color = c.liveText,
         )
-        Text("View", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.liveText)
+        Text(tr("View", "보기"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.liveText)
     }
 }
 

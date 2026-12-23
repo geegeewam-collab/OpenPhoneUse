@@ -14,7 +14,7 @@ import java.io.File
 
 class AttachmentsColumnTest {
     @Test fun roundTripsIncludingIds() {
-        val list = listOf(Attachment.image("a.jpg"), Attachment.text("Note.txt", "내용"))
+        val list = listOf(Attachment.image("a.jpg"), Attachment.text("메모.txt", "내용"))
         assertEquals(list, AttachmentsColumn.decode(AttachmentsColumn.encode(list)))
     }
 
@@ -41,9 +41,9 @@ class AttachmentsColumnTest {
 
     @Test fun titleOfAMessageWithoutText() {
         assertEquals("잎 질문", Attachment.title("잎 질문", listOf(Attachment.image("a.jpg"))))
-        assertEquals("Photos", Attachment.title(" ", listOf(Attachment.image("a.jpg"), Attachment.image("b.jpg"))))
+        assertEquals("사진", Attachment.title(" ", listOf(Attachment.image("a.jpg"), Attachment.image("b.jpg"))))
         assertEquals("보고서.pdf 1쪽", Attachment.title("", listOf(Attachment.image("a.jpg", "보고서.pdf 1쪽"))))
-        assertEquals("Note.txt", Attachment.title("", listOf(Attachment.text("Note.txt", "x"))))
+        assertEquals("메모.txt", Attachment.title("", listOf(Attachment.text("메모.txt", "x"))))
     }
 
     @Test fun cardMessagesNeverCarryAttachments() {

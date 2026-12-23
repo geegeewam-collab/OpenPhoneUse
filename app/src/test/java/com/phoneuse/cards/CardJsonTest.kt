@@ -36,27 +36,27 @@ class CardJsonTest {
     private val places = """
         {"kind":"places","title":"문 연 약국","center":{"lat":37.5,"lng":127.0},
          "items":[{"name":"사거리 약국","lat":37.501,"lng":127.002,"distance_m":280,"walk_min":4,
-                   "status_text":"open ~23:00","phone":"02-123-4567","address":"서울"},
+                   "status_text":"영업 중 ~23:00","phone":"02-123-4567","address":"서울"},
                   {"name":"역 앞 24시 약국","lat":37.505,"lng":127.004}]}
     """
 
     private val every = listOf(
         places,
-        """{"kind":"route","depart_at":"18:12","arrive_at":"18:52","summary":"여유 8분 ,  40분",
-            "legs":[{"at":"18:12","kind":"walk","label":"집에서 출발","detail":"정류까지 5분"},
-                    {"at":"18:18","kind":"bus","label":"472번 버스","detail":"6정거"},
-                    {"at":"18:31","kind":"subway","label":"2호선 강남 방면","detail":"5정거"}],
+        """{"kind":"route","depart_at":"18:12","arrive_at":"18:52","summary":"여유 8분 · 40분",
+            "legs":[{"at":"18:12","kind":"walk","label":"집에서 출발","detail":"정류장까지 5분"},
+                    {"at":"18:18","kind":"bus","label":"472번 버스","detail":"6정거장"},
+                    {"at":"18:31","kind":"subway","label":"2호선 강남 방면","detail":"5정거장"}],
             "dest":{"name":"강남역 11번 출구","lat":37.498,"lng":127.027}}""",
         """{"kind":"event","title":"치과","start":"2026-11-10T15:00","end":"2026-11-10T16:00","location":"바른 치과",
             "reminder_min":30,"conflicts":[{"title":"팀 주간 회의","start":"2026-11-10T14:30","end":"2026-11-10T15:30"}]}""",
         """{"kind":"photos","title":"제주 바다","uris":["content://media/external/images/media/1","content://media/external/images/media/2"],
             "filters":[{"label":"협재","uris":["content://media/external/images/media/1"]}]}""",
-        """{"kind":"results","title":"Weekends 전시","items":[{"title":"오래된 동네 Photos전","subtitle":"시립 미술관","meta":"22분","url":"https://example.org/a"}],
+        """{"kind":"results","title":"주말 전시","items":[{"title":"오래된 동네 사진전","subtitle":"시립 미술관","meta":"22분","url":"https://example.org/a"}],
             "sources":[{"title":"시립 미술관","url":"https://example.org"}]}""",
         """{"kind":"draft","channel":"sms","to":"집주인","body":"안녕하세요, 302호입니다."}""",
-        """{"kind":"digest","groups":[{"label":"Needs a reply","tone":"urgent","items":[{"who":"엄마","text":"Evening 먹고 오니?","at":"19:12","action":"Write reply"}]},
-            {"label":"Everything else","tone":"muted","items":[{"text":"광고 4 ,  App 업데이트 2"}]}]}""",
-        """{"kind":"stat","label":"11Mon 배달 App","value":"₩186,400","delta":"+₩32,100","bars":[{"label":"1주","value":42000},{"label":"2주","value":61000}]}""",
+        """{"kind":"digest","groups":[{"label":"답장 필요","tone":"urgent","items":[{"who":"엄마","text":"저녁 먹고 오니?","at":"19:12","action":"답장 쓰기"}]},
+            {"label":"나머지","tone":"muted","items":[{"text":"광고 4 · 앱 업데이트 2"}]}]}""",
+        """{"kind":"stat","label":"11월 배달 앱","value":"₩186,400","delta":"+₩32,100","bars":[{"label":"1주","value":42000},{"label":"2주","value":61000}]}""",
     )
 
     @Test fun parsesEveryKind() {
@@ -115,7 +115,7 @@ class CardJsonTest {
             val script = ArrayDeque(
                 listOf(
                     ModelTurn(null, listOf(InputItem.FunctionCall("c1", "show_card", bad)), null),
-                    ModelTurn("사거리 약국이 가 가까워요", emptyList(), null),
+                    ModelTurn("사거리 약국이 가장 가까워요", emptyList(), null),
                 ),
             )
 
@@ -131,9 +131,9 @@ class CardJsonTest {
         }
         val events = AgentLoop(model, executor, SteeringQueue()).run(emptyList(), "약국", observeFirst = false).toList()
         assertTrue(events.none { it is AgentEvent.Card })
-        assertEquals(AgentEvent.Finished("사거리 약국이 가 가까워요"), events.last())
+        assertEquals(AgentEvent.Finished("사거리 약국이 가장 가까워요"), events.last())
         val output = model.inputs[1].filterIsInstance<InputItem.FunctionOutput>().single().output
-        assertTrue(output, output.startsWith("카드 Error: "))
+        assertTrue(output, output.startsWith("카드 오류: "))
     }
 
     @Test fun validCardIsEmittedAsCardEvent() = runTest {
@@ -224,7 +224,7 @@ class CardJsonTest {
 
     @Test fun otherKindsValidateTheirFields() {
         assertTrue(error("""{"kind":"route","depart_at":"25:00","arrive_at":"18:52","summary":"s","legs":[],"dest":{"name":"d"}}""").contains("depart_at"))
-        assertTrue(error("""{"kind":"event","title":"t","start":"Tomorrow","end":"2026-11-10T16:00"}""").contains("start"))
+        assertTrue(error("""{"kind":"event","title":"t","start":"내일","end":"2026-11-10T16:00"}""").contains("start"))
         assertTrue(error("""{"kind":"event","title":"t","start":"2026-11-10T16:00","end":"2026-11-10T15:00"}""").contains("end"))
         assertTrue(error("""{"kind":"draft","channel":"fax","body":"b"}""").contains("channel"))
         assertTrue(error("""{"kind":"draft","channel":"sms","body":" "}""").contains("body"))

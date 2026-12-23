@@ -9,6 +9,7 @@ import android.widget.Toast
 import com.phoneuse.app.AppGraph
 import com.phoneuse.app.Source
 import com.phoneuse.chat.MessageRole
+import com.phoneuse.i18n.tr
 import com.phoneuse.ui.LaunchToken
 import com.phoneuse.ui.chat.copyToClipboard
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +43,7 @@ class NotifyActionReceiver : BroadcastReceiver() {
                 // Answered through the chat card's own path; a card that is gone or changed is left alone.
                 if (!AppGraph.runner.answerFromNotification(key, button)) {
                     Notifier.cancelNeedsOk(context)
-                    toast(context, "That request is no longer waiting")
+                    toast(context, tr("That request is no longer waiting", "이미 끝난 요청이에요"))
                 }
             }
             ACTION_FOLLOW_UP -> followUp(context, intent, ::signed)
@@ -82,7 +83,7 @@ class NotifyActionReceiver : BroadcastReceiver() {
         if (AppGraph.runner.send(id, text, Source.APP)) {
             // The new run brings its own result.
             Notifier.cancelResult(context, tag, notificationId)
-            toast(context, "Sent. You'll get the answer here")
+            toast(context, tr("Sent. You'll get the answer here", "보냈어요. 답이 오면 알려 드릴게요"))
             return
         }
         // Another task is running: keep the result and the typed text, and send it as soon as the runner is free.
@@ -96,7 +97,7 @@ class NotifyActionReceiver : BroadcastReceiver() {
             if (sent) {
                 Notifier.cancelResult(app, tag, notificationId)
             } else {
-                toast(app, "Couldn't send your reply (busy). Reply from the app")
+                toast(app, tr("Couldn't send your reply (busy). Reply from the app", "답장을 보내지 못했어요. 앱에서 보내 주세요"))
             }
         }
     }

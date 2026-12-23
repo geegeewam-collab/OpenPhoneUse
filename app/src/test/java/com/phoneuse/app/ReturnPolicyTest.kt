@@ -69,10 +69,10 @@ class ReturnPolicyTest {
     }
 
     @Test fun fallbackTextUsesTheFirstLineShortened() {
-        assertEquals("작업 끝 ,  민Wed에게 보냈어요", ReturnPolicy.fallbackText("\n  민Wed에게 보냈어요\n자세한 내용"))
-        assertEquals("작업 끝 ,  Done", ReturnPolicy.fallbackText(null))
-        assertEquals("작업 끝 ,  Done", ReturnPolicy.fallbackText("  \n "))
+        assertEquals("작업 끝 · 민수에게 보냈어요", ReturnPolicy.fallbackText("\n  민수에게 보냈어요\n자세한 내용"))
+        assertEquals("작업 끝 · 완료", ReturnPolicy.fallbackText(null))
+        assertEquals("작업 끝 · 완료", ReturnPolicy.fallbackText("  \n "))
         val long = ReturnPolicy.fallbackText("가".repeat(200))
-        assertEquals("작업 끝 ,  " + "가".repeat(79) + "…", long)
+        assertEquals("작업 끝 · " + "가".repeat(79) + "…", long)
     }
 }

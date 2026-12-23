@@ -17,6 +17,7 @@ import com.phoneuse.app.AppGraph
 import com.phoneuse.app.QuietHours
 import com.phoneuse.app.Source
 import com.phoneuse.cards.PermissionCard
+import com.phoneuse.i18n.tr
 import com.phoneuse.notify.AppScreen
 import com.phoneuse.notify.Notifier
 import com.phoneuse.notify.NotifyText
@@ -99,7 +100,10 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
     }
 
     /** What the user is told when routines.json could not be read. */
-    fun brokenText(aside: File): String = "Couldn't read the routines file, so I started with an empty list. The old file was kept as ${aside.name}."
+    fun brokenText(aside: File): String = tr(
+        "Couldn't read the routines file, so I started with an empty list. The old file was kept as ${aside.name}.",
+        "루틴 파일을 읽지 못해 빈 목록으로 시작했어요. 예전 파일은 ${aside.name}로 남겨 뒀어요.",
+    )
 
     // ---- scheduling ----------------------------------------------------------------------------
 
@@ -332,7 +336,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
     /** Queues a run for when the runner is free; a run the builder is only trying out is not queued. */
     private fun defer(r: Routine, event: RoutineEvent) {
         if (r.id == 0L) {
-            post(r, "Busy with another task. Try again once it's done")
+            post(r, tr("Busy with another task. Try again once it's done", "다른 작업 중이에요. 끝난 뒤에 다시 해 보세요"))
             return
         }
         store.editDeferred { q -> RoutinePlan.enqueue(q, DeferredRun(r.id, event, System.currentTimeMillis())) to Unit }
@@ -351,7 +355,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
                 val d = RoutinePlan.drainStep(q, now) { id -> store.get(id)?.enabled }
                 d.rest to d
             }
-            step.expired.forEach { d -> store.get(d.routineId)?.let { post(it, "Another task ran long, so this routine didn't run this time") } }
+            step.expired.forEach { d -> store.get(d.routineId)?.let { post(it, tr("Another task ran long, so this routine didn't run this time", "다른 작업이 길어져서 이번에는 실행하지 못했어요")) } }
             val next = step.next ?: return@withLock
             eventLock.withLock {
                 val r = store.get(next.routineId)?.takeIf { it.enabled } ?: return@withLock
@@ -388,7 +392,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
                     false
                 }
                 val label = a.label ?: a.packageName
-                val result = if (opened) "Opened $label" else "Couldn't open $label"
+                val result = if (opened) tr("Opened $label", "$label 열었어요") else tr("Couldn't open $label", "$label 앱을 열지 못했어요")
                 if (!opened) post(r, result)
                 record(r, result)
             }
@@ -399,9 +403,9 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
     private suspend fun ask(r: Routine, a: RoutineAction.Ask, event: RoutineEvent) {
         val chats = AppGraph.chats
         val existing = r.conversationId?.takeIf { id -> chats.conversations().first().any { it.id == id } }
-        val conversation = existing ?: chats.createConversation("Routine · ${r.title}".take(TITLE_CHARS))
+        val conversation = existing ?: chats.createConversation(tr("Routine · ${r.title}", "루틴 · ${r.title}").take(TITLE_CHARS))
         if (r.id != 0L && existing == null) store.update(r.id) { it.copy(conversationId = conversation) }
-        val run = RoutineRun.of(r, event) { reply -> record(r, reply ?: "No result") }
+        val run = RoutineRun.of(r, event) { reply -> record(r, reply ?: tr("No result", "결과 없음")) }
         val text = RoutinePrompt.build(r, a.prompt, event, fixedSend = run.fixedSend)
         // Lost a race with a run the user just started: wait for it like any busy runner.
         if (!AppGraph.runner.send(conversation, text, Source.ROUTINE, routine = run)) defer(r, event)
@@ -409,7 +413,10 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
 
     /** Skipped while the plan is paused after a usage limit. Told once: a routine that keeps firing doesn't keep notifying. */
     private fun skipPaused(r: Routine) {
-        val text = "Didn't run: paused after reaching the usage limit for your ChatGPT plan or this app"
+        val text = tr(
+            "Didn't run: paused after reaching the usage limit for your ChatGPT plan or this app",
+            "실행하지 않았어요: ChatGPT 요금제 또는 이 앱의 사용량 한도에 도달해서 잠시 멈췄어요",
+        )
         if (r.lastResult == text) return
         post(r, text, manageUsage = true)
         record(r, text)
@@ -432,7 +439,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
         if (!canPost()) return
         val plain = NotifyText.plain(text).ifBlank { text }
         val n = Notifier.builder(app, Notifier.Channel.ROUTINES, quietNow())
-            .setContentTitle(NotifyText.title(r.title, "Routine"))
+            .setContentTitle(NotifyText.title(r.title, tr("Routine", "루틴")))
             .setContentText(NotifyText.firstLine(plain))
             .setStyle(Notification.BigTextStyle().bigText(NotifyText.clip(plain, NotifyText.BIG_CHARS)))
             .setCategory(Notification.CATEGORY_REMINDER)
@@ -447,7 +454,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
     private fun postBroken(text: String) {
         if (!canPost()) return
         val n = Notifier.builder(app, Notifier.Channel.ROUTINES, quietNow())
-            .setContentTitle("Routine")
+            .setContentTitle(tr("Routine", "루틴"))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setCategory(Notification.CATEGORY_ERROR)
@@ -465,12 +472,12 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = Notifier.builder(app, Notifier.Channel.ROUTINES, quietNow())
-            .setContentTitle("Runs after unlock · ${r.title}")
+            .setContentTitle(tr("Runs after unlock · ${r.title}", "잠금 해제 후 실행 · ${r.title}"))
             .setOnlyAlertOnce(true)
-            .setContentText("This routine operates the phone, so it will run once you unlock. Tap to run")
+            .setContentText(tr("This routine operates the phone, so it will run once you unlock. Tap to run", "폰을 조작하는 루틴이라 잠금을 풀면 실행할게요. 눌러서 실행"))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(run)
-            .addAction(Notification.Action.Builder(null as Icon?, "Run", run).build())
+            .addAction(Notification.Action.Builder(null as Icon?, tr("Run", "실행"), run).build())
             .setAutoCancel(true)
             .build()
         Notifier.post(app, TAG_ROUTINE, r.id.toInt(), n)
@@ -517,7 +524,7 @@ class RoutineSystem private constructor(private val app: Context) : RoutineHost 
             if (!AlarmReminderScheduler.notificationsOn(context)) return false
             val notification = Notifier.builder(context, Notifier.Channel.REMINDERS)
                 .setSmallIcon(R.drawable.ic_stat_reminder)
-                .setContentTitle("Reminder")
+                .setContentTitle(tr("Reminder", "알림"))
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setCategory(Notification.CATEGORY_REMINDER)

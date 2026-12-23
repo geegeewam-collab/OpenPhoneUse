@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.phoneuse.i18n.Lang
+import com.phoneuse.i18n.tr
 import com.phoneuse.today.TodayCorner
 import com.phoneuse.today.TodayKind
 import com.phoneuse.today.TodayLayout
@@ -359,15 +360,16 @@ private fun WidgetSurface(
     onSelect: () -> Unit, onEdit: () -> Unit, onPlace: (TodayLayout, TodayLayout) -> Unit,
 ) {
     val name = slot.kind.displayName()
-    val noData = "No data today"
-    val describe = "$name, row ${slot.row + 1}, column ${slot.col + 1}, ${face.width} × ${face.height}"
+    val noData = tr("No data today", "오늘 표시할 정보 없음")
+    val describe = tr("$name, row ${slot.row + 1}, column ${slot.col + 1}, ${face.width} × ${face.height}",
+        "$name, ${slot.row + 1}행 ${slot.col + 1}열, ${face.width} × ${face.height}")
     val shape = RoundedCornerShape(18.dp)
     val colors = pu
     val selection = todaySelectionColor
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val commit by rememberUpdatedState(onPlace)
     val accessible = if (!editing) Modifier.semantics(mergeDescendants = tile == null) {
-        onLongClick("Edit widget") { onEdit(); true }
+        onLongClick(tr("Edit widget", "위젯 편집")) { onEdit(); true }
     } else {
         val moves = remember(layout, slot, direction) {
             mapOf(
@@ -388,14 +390,14 @@ private fun WidgetSurface(
                     }
                     action(label, after)
                 }
-                action("Move up", moves[Key.DirectionUp])
-                action("Move down", moves[Key.DirectionDown])
-                action("Move left", moves[Key.DirectionLeft])
-                action("Move right", moves[Key.DirectionRight])
-                resize("Wider", slot.resized(TodayCorner.BOTTOM_RIGHT, 1, 0), slot.resized(TodayCorner.BOTTOM_LEFT, -1, 0))
-                resize("Narrower", slot.resized(TodayCorner.BOTTOM_RIGHT, -1, 0))
-                resize("Taller", slot.resized(TodayCorner.BOTTOM_RIGHT, 0, 1), slot.resized(TodayCorner.TOP_RIGHT, 0, -1))
-                resize("Shorter", slot.resized(TodayCorner.BOTTOM_RIGHT, 0, -1))
+                action(tr("Move up", "위로 이동"), moves[Key.DirectionUp])
+                action(tr("Move down", "아래로 이동"), moves[Key.DirectionDown])
+                action(tr("Move left", "왼쪽으로 이동"), moves[Key.DirectionLeft])
+                action(tr("Move right", "오른쪽으로 이동"), moves[Key.DirectionRight])
+                resize(tr("Wider", "너비 늘리기"), slot.resized(TodayCorner.BOTTOM_RIGHT, 1, 0), slot.resized(TodayCorner.BOTTOM_LEFT, -1, 0))
+                resize(tr("Narrower", "너비 줄이기"), slot.resized(TodayCorner.BOTTOM_RIGHT, -1, 0))
+                resize(tr("Taller", "높이 늘리기"), slot.resized(TodayCorner.BOTTOM_RIGHT, 0, 1), slot.resized(TodayCorner.TOP_RIGHT, 0, -1))
+                resize(tr("Shorter", "높이 줄이기"), slot.resized(TodayCorner.BOTTOM_RIGHT, 0, -1))
             }
         }
         Modifier.onPreviewKeyEvent {
@@ -403,7 +405,7 @@ private fun WidgetSurface(
             val after = moves[it.key] ?: return@onPreviewKeyEvent false
             commit(layout, after)
             true
-        }.clickable(role = Role.Button, onClickLabel = "Select widget", onClick = onSelect)
+        }.clickable(role = Role.Button, onClickLabel = tr("Select widget", "위젯 선택"), onClick = onSelect)
             .semantics {
                 contentDescription = if (tile == null) "$describe, $noData" else describe
                 selected = isSelected

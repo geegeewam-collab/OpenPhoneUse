@@ -16,8 +16,8 @@ class PermissionNoteTest {
 
     @Test fun koreanNamesTheKoreanButton() {
         Lang.korean = true
-        val t = PermissionNote.text("권한 Needed: Location")
-        assertTrue(t, t.contains("[Grant permission]"))
+        val t = PermissionNote.text("권한 필요: 위치")
+        assertTrue(t, t.contains("[권한 허용]"))
         assertFalse(t, t.contains("—"))
     }
 

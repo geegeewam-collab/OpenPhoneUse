@@ -28,7 +28,7 @@ class MapsIntentsTest {
         assertEquals("https://www.google.com/maps/dir/?api=1&destination=37.5,127.0&travelmode=transit", google.uri)
         // Naver still wins over Google.
         assertEquals(MapsIntents.NAVER, MapsIntents.routeTarget(37.5, 127.0, "x") { it != MapsIntents.KAKAO }.packageName)
-        assertEquals("Naver Map", MapsIntents.appName(MapsIntents.NAVER))
+        assertEquals("네이버 지도", MapsIntents.appName(MapsIntents.NAVER))
     }
 
     @Test

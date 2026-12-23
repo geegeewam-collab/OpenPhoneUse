@@ -52,10 +52,10 @@ class RunMemoryPolicyTest {
         val user = Source.entries.first { it != Source.CARD }
         val on = RunMemoryPolicy.of(memoryOn = true, autoRemember = true, source = user)
         assertTrue(on.remember && on.forget && on.searchConversations && on.appTips && on.inject)
-        val a = on.access(store, search, 7, "제Thu")
+        val a = on.access(store, search, 7, "제목")
         assertNotNull(a.search)
         assertEquals(7L, a.conversationId)
-        assertEquals("제Thu", a.origin)
+        assertEquals("제목", a.origin)
         val noAuto = RunMemoryPolicy.of(memoryOn = true, autoRemember = false, source = user)
         assertFalse(noAuto.remember)
         assertTrue(noAuto.forget)

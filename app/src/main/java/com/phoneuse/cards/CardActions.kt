@@ -1,5 +1,6 @@
 package com.phoneuse.cards
 
+import com.phoneuse.i18n.tr
 
 /**
  * What a card button does. The app runs [Dial], [Navigate], [OpenUrl], [CopyText] and [RequestPermission] itself; anything that
@@ -54,31 +55,32 @@ object CardActions {
         return "%02d:%02d".format(total / 60, total % 60)
     }
 
-    fun routeReminder(card: RouteCard) = CardAction.Prompt("Remind me to get ready to leave at ${prepareAt(card.departAt)}")
+    fun routeReminder(card: RouteCard) = CardAction.Prompt(tr("Remind me to get ready to leave at ${prepareAt(card.departAt)}", "${prepareAt(card.departAt)}에 나갈 준비 알림 맞춰줘"))
 
     fun shareArrival(card: RouteCard): CardAction.Prompt {
         val at = card.arriveAt.takeIf { isClock(it) }?.let { "($it)" }.orEmpty()
-        return CardAction.Prompt("Write a text telling them my arrival time for this route$at")
+        return CardAction.Prompt(tr("Write a text telling them my arrival time for this route$at", "이 경로의 도착 시간${at}을 알릴 문자 써줘"))
     }
 
-    fun saveEvent() = CardAction.Prompt(SAVE_EVENT_EN)
+    fun saveEvent() = CardAction.Prompt(tr(SAVE_EVENT_EN, SAVE_EVENT_KO))
 
-    /** The save button's prompt text, for the confirm gate. */
-    val saveEventTexts: Set<String> get() = setOf(SAVE_EVENT_EN)
+    /** The save button's prompt in either language, for the confirm gate. */
+    val saveEventTexts: Set<String> get() = setOf(SAVE_EVENT_EN, SAVE_EVENT_KO)
 
     private const val SAVE_EVENT_EN = "Save this event as is"
+    private const val SAVE_EVENT_KO = "이 일정 그대로 저장해줘"
 
-    fun editEvent() = CardAction.Prompt("I want to change this event")
+    fun editEvent() = CardAction.Prompt(tr("I want to change this event", "이 일정 고칠래"))
 
-    fun findFreeTime() = CardAction.Prompt("Find a free time that does not overlap this event")
+    fun findFreeTime() = CardAction.Prompt(tr("Find a free time that does not overlap this event", "이 일정과 겹치지 않는 비는 시간 찾아줘"))
 
-    fun notifyConflict(index: Int) = CardAction.Prompt("Write a message saying I can't attend conflicting event ${index + 1}")
+    fun notifyConflict(index: Int) = CardAction.Prompt(tr("Write a message saying I can't attend conflicting event ${index + 1}", "겹치는 일정 ${index + 1}번에 불참한다고 알릴 메시지 써줘"))
 
     /** Photos are named by their 1-based number in the card (the history lists them the same way). */
     fun makeAlbum(card: PhotosCard, selected: Set<String>): CardAction.Prompt {
         val n = numbers(card, selected)
         return CardAction.Prompt(
-            if (n == null) ALBUM_ALL_EN else "Make an album from photos $n",
+            if (n == null) tr(ALBUM_ALL_EN, ALBUM_ALL_KO) else tr("Make an album from photos $n", "사진 ${n}번으로 앨범 만들어줘"),
         )
     }
 
@@ -94,37 +96,40 @@ object CardActions {
         return if (numbers.isEmpty() || numbers.size == card.uris.size) null else numbers.joinToString(", ")
     }
 
-    fun draftTone(tone: String) = CardAction.Prompt("Rewrite the draft: $tone")
+    fun draftTone(tone: String) = CardAction.Prompt(tr("Rewrite the draft: $tone", "초안을 $tone 고쳐줘"))
 
-    fun editDraft() = CardAction.Prompt("I want to edit the draft")
+    fun editDraft() = CardAction.Prompt(tr("I want to edit the draft", "초안 고칠래"))
 
     fun sendDraft(card: DraftCard) = CardAction.Prompt(
         when (card.channel) {
-            "email" -> "Send this draft as an email"
-            "note" -> "Save this draft as a note"
-            else -> "Send this draft as a text"
+            "email" -> tr("Send this draft as an email", "이 초안 메일로 보내줘")
+            "note" -> tr("Save this draft as a note", "이 초안 메모로 저장해줘")
+            else -> tr("Send this draft as a text", "이 초안 문자로 보내줘")
         },
     )
 
     /** "요약 '답장 필요' 1번 항목: 답장 쓰기" — the item by position; group label and action are cut short. */
     fun digestItem(group: DigestGroup, index: Int, item: DigestItem): CardAction.Prompt {
-        val action = item.action?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_LABEL) ?: "Handle it"
+        val action = item.action?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_LABEL) ?: tr("Handle it", "처리해줘")
         return CardAction.Prompt(
-            "Summary '${group.label.trim().take(MAX_LABEL)}' item ${index + 1}: $action",
+            tr(
+                "Summary '${group.label.trim().take(MAX_LABEL)}' item ${index + 1}: $action",
+                "요약 '${group.label.trim().take(MAX_LABEL)}' ${index + 1}번 항목: $action",
+            ),
         )
     }
 
     fun requestPermission(card: PermissionCard) = CardAction.RequestPermission(card.permissions, card.label, card.settings)
 
-    fun parcelLeaveAtDoor() = CardAction.Prompt("Ask them to leave this parcel at the door")
+    fun parcelLeaveAtDoor() = CardAction.Prompt(tr("Ask them to leave this parcel at the door", "이 택배 문 앞에 두라고 요청해줘"))
 
-    fun parcelNotifyArrival() = CardAction.Prompt("Tell me when this parcel arrives")
+    fun parcelNotifyArrival() = CardAction.Prompt(tr("Tell me when this parcel arrives", "이 택배 도착하면 알려줘"))
 
     /** Sent after the user allowed a permission, so the task that needed it carries on. */
-    fun permissionGranted(label: String) = CardAction.Prompt("I allowed the $label permission. Please continue what you were doing")
+    fun permissionGranted(label: String) = CardAction.Prompt(tr("I allowed the $label permission. Please continue what you were doing", "$label 권한을 허용했어요. 아까 하던 것 이어서 해줘"))
 
     fun openResult(index: Int, item: ResultItem): CardAction =
-        item.url?.let { CardAction.OpenUrl(it) } ?: CardAction.Prompt("Tell me more about search result ${index + 1}")
+        item.url?.let { CardAction.OpenUrl(it) } ?: CardAction.Prompt(tr("Tell me more about search result ${index + 1}", "검색 결과 ${index + 1}번 더 알려줘"))
 
     private const val MAX_LABEL = 20
     const val ALBUM_ALL_EN = "Make an album from all these photos"

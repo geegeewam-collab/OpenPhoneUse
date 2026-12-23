@@ -30,10 +30,10 @@ class VoiceBridgeTest {
         val got = ArrayList<String?>()
         val id = VoiceBridge.request { got += it }
         assertEquals(id, VoiceBridge.activeSession.value)
-        VoiceBridge.update(id, "민Wed")
-        VoiceBridge.deliver(id, "민Wed에게")
+        VoiceBridge.update(id, "민수")
+        VoiceBridge.deliver(id, "민수에게")
         VoiceBridge.deliver(id, "again")
-        assertEquals(listOf<String?>("민Wed에게"), got)
+        assertEquals(listOf<String?>("민수에게"), got)
         assertEquals(null, VoiceBridge.activeSession.value)
     }
 

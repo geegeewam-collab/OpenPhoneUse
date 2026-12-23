@@ -18,6 +18,7 @@ import com.anthropic.models.messages.ThinkingConfigAdaptive
 import com.anthropic.models.messages.Tool
 import com.anthropic.models.messages.WebSearchTool20260209
 import com.anthropic.models.models.ModelListParams
+import com.phoneuse.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await
@@ -413,7 +414,7 @@ class ClaudeClient(
         }
         // A refused turn may stop mid-call: none of its calls run.
         if (stop == "refusal") {
-            val reply = if (hasText) text.toString() else "Claude declined this request."
+            val reply = if (hasText) text.toString() else tr("Claude declined this request.", "Claude가 이 요청을 거절했어요.")
             return ModelTurn(reply, emptyList(), usage) to stop
         }
         return ModelTurn(if (hasText) text.toString() else null, calls, usage, cited.withUniqueUrls()) to stop
@@ -458,7 +459,7 @@ class ClaudeClient(
         private const val MAX_CONTINUATIONS = 3
         private const val ERROR_BODY_LIMIT = 500
 
-        private val UNAUTHORIZED get() = "Check your Claude API key"
+        private val UNAUTHORIZED get() = tr("Check your Claude API key", "Claude API 키를 확인해 주세요")
 
         /** Models that rejected output_config.effort / adaptive thinking; not sent to them again this session. */
         private val noEffort: MutableSet<String> = ConcurrentHashMap.newKeySet()

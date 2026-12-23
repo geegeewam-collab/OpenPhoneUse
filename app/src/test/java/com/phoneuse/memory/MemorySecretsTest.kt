@@ -12,7 +12,7 @@ class MemorySecretsTest {
     @Test fun refusesSecrets() {
         for (text in listOf(
             "내 은행 비번 4821",
-            "Enabled자의 카드 비밀번호는 1234",
+            "사용자의 카드 비밀번호는 1234",
             "PIN: 0000",
             "wifi password is hunter22",
             "Netflix password: s3cretpass",
@@ -29,11 +29,11 @@ class MemorySecretsTest {
 
     @Test fun keepsOrdinaryFacts() {
         for (text in listOf(
-            "Enabled자는 비밀번호 Manage자를 쓴다",
-            "엄마 전Tue번호 010-1234-5678",
+            "사용자는 비밀번호 관리자를 쓴다",
+            "엄마 전화번호 010-1234-5678",
             "집 주소는 서울시 강남구 테헤란로 123",
-            "생Sun은 11Mon 20Sun",
-            "Work 사번 20231234",
+            "생일은 11월 20일",
+            "회사 사번 20231234",
             "좋아하는 숫자는 7",
             "Pin the weather widget",
         )) {

@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.AlarmManager
@@ -87,7 +88,7 @@ class AndroidCalendarSource(private val context: Context, private val zone: () -
                 // All-day times are UTC midnights.
                 val tz = if (allDay) ZoneOffset.UTC else z
                 fun at(ms: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), tz)
-                out += CalendarEvent(c.getLong(0), c.getString(1).orEmpty().ifBlank { "(no title)" }, at(c.getLong(2)), at(c.getLong(3)), c.getString(4), allDay)
+                out += CalendarEvent(c.getLong(0), c.getString(1).orEmpty().ifBlank { tr("(no title)", tr("(no title)", "(제목 없음)")) }, at(c.getLong(2)), at(c.getLong(3)), c.getString(4), allDay)
             }
         }
         // Instances are queried in device time; all-day ones near the edges may fall outside the range.

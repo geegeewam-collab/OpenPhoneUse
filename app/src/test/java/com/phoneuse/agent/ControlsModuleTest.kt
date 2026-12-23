@@ -41,8 +41,8 @@ class ControlsModuleTest {
         assertEquals("Set ring volume", label("""{"stream":"ring","percent":0}"""))
         assertEquals("Set ringer to vibrate", label("""{"stream":"media","ringer":" Vibrate "}"""))
         assertEquals("Set alarm volume and ringer mode", label("""{"stream":"alarm","percent":10,"ringer":"sound"}"""))
-        assertEquals("Alarm 음량 Settings", label("""{"stream":"alarm","percent":50}""", korean = true))
-        assertEquals("Silent 모드 Settings", label("""{"ringer":"silent"}""", korean = true))
+        assertEquals("알람 음량 설정", label("""{"stream":"alarm","percent":50}""", korean = true))
+        assertEquals("무음 모드 설정", label("""{"ringer":"silent"}""", korean = true))
         assertEquals("Set volume", label("""{"stream":"unrecognized","percent":5}"""))
         assertEquals("Set volume", label("""{"percent":{}}"""))
     }
@@ -87,8 +87,8 @@ class ControlsModuleTest {
 
         assertEquals("OK: 미디어 음량 47% (7/15)", run("set_volume", """{"percent":47}""").output)
         // A whole number written as 3.0 counts, and JSON null reads as not given.
-        assertEquals("OK: Alarm 음량 100% (7/7)", run("set_volume", """{"stream":"alarm","percent":100.0,"ringer":null}""").output)
-        assertEquals("OK: 벨 모드 Vibrate", run("set_volume", """{"ringer":"vibrate"}""").output)
+        assertEquals("OK: 알람 음량 100% (7/7)", run("set_volume", """{"stream":"alarm","percent":100.0,"ringer":null}""").output)
+        assertEquals("OK: 벨 모드 진동", run("set_volume", """{"ringer":"vibrate"}""").output)
         assertEquals(RingerMode.VIBRATE, source.ringerMode)
         assertEquals(7, source.levels[VolumeStream.MEDIA])
 
@@ -125,7 +125,7 @@ class ControlsModuleTest {
     @Test
     fun aRefusedChangeIsToolOutput() {
         val silent = run("set_volume", """{"ringer":"silent"}""")
-        assertTrue(silent.output, silent.output.startsWith("ERROR: ") && "빠른 Settings" in silent.output)
+        assertTrue(silent.output, silent.output.startsWith("ERROR: ") && "빠른 설정" in silent.output)
     }
 
     @Test

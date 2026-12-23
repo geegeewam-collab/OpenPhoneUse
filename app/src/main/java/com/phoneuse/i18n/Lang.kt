@@ -1,10 +1,10 @@
 package com.phoneuse.i18n
 
-import android.os.LocaleList
 import java.util.Locale
 
 /**
- * The app's language: English by default, Korean when the device language is Korean, Arabic when it is Arabic.
+ * The app's language. Jarvis always shows English (see [useEnglish]); the other texts stay in the code, unshown, so
+ * updates from OpenPhoneUse still merge cleanly and its tests keep checking the original wording.
  *
  * User-facing text is written in place as [tr]("English", "한국어"), so both languages stay next to each other
  * and plain JVM code (routines, nudges, cards) can be localized without a Context. Arabic is looked up by the
@@ -18,11 +18,10 @@ object Lang {
     @Volatile
     var arabic: Boolean = isArabic(Locale.getDefault())
 
-    /** Follows [locales]' first language; called at startup and when the configuration changes. */
-    fun update(locales: LocaleList) {
-        val locale = locales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
-        korean = isKorean(locale)
-        arabic = isArabic(locale)
+    /** Jarvis is English only: called at startup and when the configuration changes. */
+    fun useEnglish() {
+        korean = false
+        arabic = false
     }
 
     fun isKorean(locale: Locale): Boolean = locale.language == "ko"

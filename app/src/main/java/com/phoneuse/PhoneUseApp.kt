@@ -9,7 +9,7 @@ import java.io.File
 class PhoneUseApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        updateLanguage(resources.configuration)
+        updateLanguage()
         // OSM tile policy: identify the app; keep tiles in the cache dir (no storage permission needed).
         Configuration.getInstance().apply {
             userAgentValue = "PhoneUse/${BuildConfig.VERSION_NAME}"
@@ -22,17 +22,12 @@ class PhoneUseApp : Application() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        updateLanguage(newConfig)
+        updateLanguage()
     }
 
-    /** A per-app language (Android 13+) wins: a configuration change can carry the system's languages instead. */
-    private fun updateLanguage(config: android.content.res.Configuration) {
-        val perApp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            getSystemService(android.app.LocaleManager::class.java).applicationLocales
-        } else {
-            android.os.LocaleList.getEmptyLocaleList()
-        }
-        Lang.update(if (perApp.isEmpty) config.locales else perApp)
+    /** Jarvis speaks English whatever the phone's language is; only the region follows the phone. */
+    private fun updateLanguage() {
+        Lang.useEnglish()
         com.phoneuse.i18n.Region.update(android.content.res.Resources.getSystem().configuration.locales)
     }
 }

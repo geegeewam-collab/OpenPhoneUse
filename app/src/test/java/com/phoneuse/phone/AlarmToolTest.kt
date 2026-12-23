@@ -41,11 +41,11 @@ class AlarmToolTest {
 
     @Test
     fun nextAlarmIsHourMinute() {
-        assertTrue(tool.next().text.startsWith("예약된 Alarm 없음"))
+        assertTrue(tool.next().text.startsWith("예약된 알람 없음"))
         source.next = ZonedDateTime.of(2026, 11, 3, 7, 5, 0, 0, seoul)
-        assertEquals("07:05 (tomorrow 11/3 Tue)", tool.next().text)
+        assertEquals("07:05 (내일 11/3 화)", tool.next().text)
         source.next = ZonedDateTime.of(2026, 11, 2, 23, 0, 0, 0, seoul)
-        assertEquals("23:00 (Today 11/2 Mon)", tool.next().text)
+        assertEquals("23:00 (오늘 11/2 월)", tool.next().text)
     }
 
     @Test
@@ -68,7 +68,7 @@ class AlarmToolTest {
         // A blocked background launch does not throw: the next alarm simply never shows 06:15.
         source.registers = false
         val r = tool.set(6, 15, "기상") { true }
-        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("Confirm 못 함") && r.text.contains("다시 맞추지 말고"))
+        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("확인 못 함") && r.text.contains("다시 맞추지 말고"))
         assertEquals(PhoneOutcome.alarmRequested.text, r.outcome?.text)
         assertEquals(true, r.outcome?.unverified)
         assertTrue(waits > 1)
@@ -89,7 +89,7 @@ class AlarmToolTest {
         val r = tool.set(7, 0, "기상", listOf(DayOfWeek.FRIDAY, DayOfWeek.MONDAY, DayOfWeek.MONDAY)) { asked += it; true }
         assertEquals(listOf(listOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)), source.days)
         assertEquals(listOf(AlarmTool.alarmSummary("07:00", listOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), "기상")), asked)
-        assertEquals("OK: 07:00 Alarm을 맞췄어요 (매주 Mon, Fri, 기상)", r.text)
+        assertEquals("OK: 07:00 알람을 맞췄어요 (매주 월, 금, 기상)", r.text)
     }
 
     @Test
@@ -117,7 +117,7 @@ class AlarmToolTest {
         source.registers = false
         source.next = now.plusDays(1).withHour(7).withMinute(0)
         val r = tool.set(7, 0, "", listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) { true }
-        assertTrue(r.text, r.text.startsWith("요청함") && "Weekends" in r.text)
+        assertTrue(r.text, r.text.startsWith("요청함") && "주말" in r.text)
     }
 
     @Test
@@ -126,7 +126,7 @@ class AlarmToolTest {
         val r = tool.timer(180, "  라면 ") { asked += it; true }
         assertEquals(listOf(AlarmTool.timerSummary(180, "라면")), asked)
         assertEquals(listOf(180 to "라면"), source.timers)
-        assertEquals("OK: 3분 타이머를 Start했어요 (라면)", r.text)
+        assertEquals("OK: 3분 타이머를 시작했어요 (라면)", r.text)
         assertEquals(true, r.outcome?.unverified)
 
         assertEquals(PhoneReply.Cancelled, tool.timer(60, "") { false })
@@ -138,7 +138,7 @@ class AlarmToolTest {
         // A timer cannot be read back, and Android may drop a request sent while the app is off screen.
         source.front = false
         val r = tool.timer(60, "") { true }
-        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("요청함: 시계 App에 1분 타이머를") && "다시 Start하지 말고" in r.text)
+        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("요청함: 시계 앱에 1분 타이머를") && "다시 시작하지 말고" in r.text)
         assertEquals(PhoneOutcome.timerRequested.text, r.outcome?.text)
         assertEquals(listOf(60 to ""), source.timers)
     }
@@ -156,10 +156,10 @@ class AlarmToolTest {
     @Test
     fun daysAndDurationsReadNaturally() {
         val week = DayOfWeek.values().toList()
-        assertEquals("Every day", AlarmTool.daysText(week, korean = true))
-        assertEquals("Weekdays", AlarmTool.daysText(week.take(5), korean = true))
-        assertEquals("Weekends", AlarmTool.daysText(week.drop(5), korean = true))
-        assertEquals("매주 Mon, Wed", AlarmTool.daysText(listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), korean = true))
+        assertEquals("매일", AlarmTool.daysText(week, korean = true))
+        assertEquals("평일", AlarmTool.daysText(week.take(5), korean = true))
+        assertEquals("주말", AlarmTool.daysText(week.drop(5), korean = true))
+        assertEquals("매주 월, 수", AlarmTool.daysText(listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), korean = true))
         assertEquals("Every Mon, Wed", AlarmTool.daysText(listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), korean = false))
         assertEquals("1시간 5분 30초", AlarmTool.duration(3930, korean = true))
         assertEquals("3분", AlarmTool.duration(180, korean = true))

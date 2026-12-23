@@ -91,20 +91,20 @@ class ChatViewModelTest {
         val (_, runner, vm) = setup()
         assertNull(vm.current.value)
 
-        vm.send("  Dark 모드 켜줘 ")
+        vm.send("  다크 모드 켜줘 ")
         advanceUntilIdle()
 
-        assertEquals(listOf<Pair<Long?, String>>(null to "Dark 모드 켜줘"), runner.sent)
+        assertEquals(listOf<Pair<Long?, String>>(null to "다크 모드 켜줘"), runner.sent)
         val id = vm.current.value
         assertEquals(runner.activeConversation.value, id)
-        assertEquals(listOf("Dark 모드 켜줘"), vm.messages.value.map { it.text })
+        assertEquals(listOf("다크 모드 켜줘"), vm.messages.value.map { it.text })
         assertEquals(listOf(id), vm.conversations.value.map { it.id })
         assertTrue(vm.live.value)
 
         runner.finish("켰어요")
         advanceUntilIdle()
         assertEquals(id, vm.current.value)
-        assertEquals(listOf("Dark 모드 켜줘", "켰어요"), vm.messages.value.map { it.text })
+        assertEquals(listOf("다크 모드 켜줘", "켰어요"), vm.messages.value.map { it.text })
         assertFalse(vm.live.value)
     }
 
@@ -117,8 +117,8 @@ class ChatViewModelTest {
         vm.select(old)
         val photo = Attachment.image("a.jpg")
         vm.attach(listOf(photo))
-        assertTrue(vm.startTyped("Routines 만들어줘: Every day 8시에 Weather"))
-        assertEquals(listOf<Pair<Long?, String>>(null to "Routines 만들어줘: Every day 8시에 Weather"), runner.sent)
+        assertTrue(vm.startTyped("루틴 만들어줘: 매일 8시에 날씨"))
+        assertEquals(listOf<Pair<Long?, String>>(null to "루틴 만들어줘: 매일 8시에 날씨"), runner.sent)
         assertEquals(listOf(false), runner.fromCard)
         assertEquals(listOf(emptyList<Attachment>()), runner.attached)
         assertTrue(vm.pending.value.isEmpty())
@@ -140,8 +140,8 @@ class ChatViewModelTest {
         val (repo, runner, vm) = setup()
         val id = repo.createConversation("t")
         vm.select(id)
-        assertTrue(vm.sendCardPrompt("이 Events Save as is해줘"))
-        assertEquals(listOf<Pair<Long?, String>>(id to "이 Events Save as is해줘"), runner.sent)
+        assertTrue(vm.sendCardPrompt("이 일정 그대로 저장해줘"))
+        assertEquals(listOf<Pair<Long?, String>>(id to "이 일정 그대로 저장해줘"), runner.sent)
         assertEquals(listOf(true), runner.fromCard)
         // While a run is going, a card prompt is refused instead of becoming a steering instruction.
         assertFalse(vm.sendCardPrompt("또"))
@@ -158,7 +158,7 @@ class ChatViewModelTest {
         val (repo, runner, vm) = setup()
         val old = repo.createConversation("t")
         vm.select(old)
-        assertTrue(vm.startCardPrompt("Notification digest의 'Needs a reply' 1번 Notifications에 보낼 답 초안 써줘"))
+        assertTrue(vm.startCardPrompt("알림 요약의 '답장 필요' 1번 알림에 보낼 답장 초안 써줘"))
         advanceUntilIdle()
         assertEquals(null, runner.sent.single().first)
         assertEquals(listOf(true), runner.fromCard)
@@ -339,7 +339,7 @@ class ChatViewModelTest {
     @Test
     fun sendWhileRunningSteers() = runTest(UnconfinedTestDispatcher()) {
         val (_, runner, vm) = setup()
-        vm.send("Photos 정리해줘")
+        vm.send("사진 정리해줘")
         advanceUntilIdle()
 
         vm.send("  날짜별로 ")
@@ -352,12 +352,12 @@ class ChatViewModelTest {
     @Test
     fun typedTextAnswersOpenAskCard() = runTest(UnconfinedTestDispatcher()) {
         val (_, runner, vm) = setup()
-        vm.send("Photos 옮겨줘")
-        runner.card.value = ChatCard.Ask("어느 Album?", listOf("Camera"), id = 7)
+        vm.send("사진 옮겨줘")
+        runner.card.value = ChatCard.Ask("어느 앨범?", listOf("카메라"), id = 7)
 
-        vm.send("새 Album")
+        vm.send("새 앨범")
 
-        assertEquals(listOf(7L to "새 Album"), runner.answers)
+        assertEquals(listOf(7L to "새 앨범"), runner.answers)
         assertTrue(runner.steered.isEmpty())
     }
 
@@ -446,7 +446,7 @@ class ChatViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.runningHere.value)
         // Typing on home must not silently steer the other conversation's run.
-        assertFalse(vm.send("새 Sun"))
+        assertFalse(vm.send("새 일"))
         assertTrue(runner.steered.isEmpty())
     }
 
@@ -501,10 +501,10 @@ class ChatViewModelTest {
         val asks = mutableListOf<Pair<String, Long>>()
         val vm = ChatViewModel(repo, runner, backgroundScope, onTypedAsk = { text, id -> asks += text to id })
 
-        vm.send("  Weather 알려줘 ")
+        vm.send("  오늘 날씨 알려줘 ")
         advanceUntilIdle()
         val first = runner.activeConversation.value!!
-        assertEquals(listOf("Weather 알려줘" to first), asks)
+        assertEquals(listOf("오늘 날씨 알려줘" to first), asks)
 
         // A follow-up in the same conversation is not a new ask.
         runner.finish("맑아요")
@@ -516,7 +516,7 @@ class ChatViewModelTest {
 
         // A card or nudge prompt starting a conversation never counts.
         vm.newChat()
-        assertTrue(vm.startCardPrompt("Routines 만들어줘: Every day 9시에 뭔가"))
+        assertTrue(vm.startCardPrompt("루틴 만들어줘: 매일 9시에 뭔가"))
         advanceUntilIdle()
         runner.finish("네")
         advanceUntilIdle()
@@ -531,8 +531,8 @@ class ChatViewModelTest {
         val a = repo.createConversation("a")
         val b = repo.createConversation("b")
         vm.select(a)
-        assertTrue(vm.send("Photos 옮겨줘"))
-        runner.card.value = ChatCard.Ask("어느 Album?", listOf("Camera"), id = 3, conversationId = a)
+        assertTrue(vm.send("사진 옮겨줘"))
+        runner.card.value = ChatCard.Ask("어느 앨범?", listOf("카메라"), id = 3, conversationId = a)
         vm.select(b)
         assertNull(vm.cardHere.value)
         assertFalse("kept in the composer", vm.send("새 작업"))
@@ -544,8 +544,8 @@ class ChatViewModelTest {
 
         vm.select(a)
         assertEquals(3L, vm.cardHere.value?.id)
-        assertTrue(vm.send("새 Album"))
-        assertEquals(listOf(3L to "새 Album"), runner.answers)
+        assertTrue(vm.send("새 앨범"))
+        assertEquals(listOf(3L to "새 앨범"), runner.answers)
     }
 
     @Test

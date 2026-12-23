@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.phoneuse.R
+import com.phoneuse.i18n.tr
 import com.phoneuse.today.TodayKind
 import com.phoneuse.today.TodayLayout
 import com.phoneuse.today.TodayTile
@@ -56,11 +57,11 @@ import com.phoneuse.ui.theme.pu
 import com.phoneuse.understand.ParcelStage
 
 internal fun TodayKind.displayName(): String = when (this) {
-    TodayKind.EVENTS -> "Events"
-    TodayKind.ALARM -> "Alarm"
-    TodayKind.PARCELS -> "Parcels"
-    TodayKind.NOTIFICATIONS -> "Notifications"
-    TodayKind.SPENDING -> "Spending this month"
+    TodayKind.EVENTS -> tr("Events", "일정")
+    TodayKind.ALARM -> tr("Alarm", "알람")
+    TodayKind.PARCELS -> tr("Parcels", "택배")
+    TodayKind.NOTIFICATIONS -> tr("Notifications", "알림")
+    TodayKind.SPENDING -> tr("Spending this month", "이번 달 지출")
 }
 
 private val pickerKinds = listOf(TodayKind.EVENTS, TodayKind.ALARM, TodayKind.NOTIFICATIONS, TodayKind.PARCELS, TodayKind.SPENDING)
@@ -72,11 +73,11 @@ internal fun TodayWidgetPicker(layout: TodayLayout, onDismiss: () -> Unit, onPic
     var expanded by rememberSaveable { mutableStateOf<TodayKind?>(TodayKind.EVENTS) }
     val matches = pickerKinds.filter { kind ->
         val aliases = when (kind) {
-            TodayKind.EVENTS -> "calendar agenda schedule"
-            TodayKind.ALARM -> "clock wake"
-            TodayKind.NOTIFICATIONS -> "alerts unread replies"
-            TodayKind.PARCELS -> "delivery packages tracking"
-            TodayKind.SPENDING -> "money budget expenses"
+            TodayKind.EVENTS -> tr("calendar agenda schedule", "달력 캘린더 약속")
+            TodayKind.ALARM -> tr("clock wake", "시계 기상")
+            TodayKind.NOTIFICATIONS -> tr("alerts unread replies", "읽지 않음 답장")
+            TodayKind.PARCELS -> tr("delivery packages tracking", "배송 운송장")
+            TodayKind.SPENDING -> tr("money budget expenses", "결제 소비 예산")
         }
         (kind.displayName() + " " + aliases).contains(query.trim(), ignoreCase = true)
     }
@@ -94,21 +95,21 @@ internal fun TodayWidgetPicker(layout: TodayLayout, onDismiss: () -> Unit, onPic
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Widgets", Modifier.weight(1f).semantics { heading() },
+                    tr("Widgets", "위젯"), Modifier.weight(1f).semantics { heading() },
                     fontSize = 24.sp, fontWeight = FontWeight.Bold, color = pu.text,
                 )
-                IconBtn(PuIcons.Close, "Close widget picker", onDismiss)
+                IconBtn(PuIcons.Close, tr("Close widget picker", "위젯 선택 닫기"), onDismiss)
             }
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Search widgets") },
+                label = { Text(tr("Search widgets", "위젯 검색")) },
                 leadingIcon = { Icon(PuIcons.Search, null, Modifier.size(20.dp)) },
                 singleLine = true, shape = RoundedCornerShape(24.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             )
             if (matches.isEmpty()) {
-                Text("No matching widgets.", color = pu.textSub)
+                Text(tr("No matching widgets.", "일치하는 위젯이 없어요."), color = pu.textSub)
             } else {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(pu.surface)) {
                     for ((index, kind) in matches.withIndex()) {
@@ -143,7 +144,7 @@ private fun KindRow(kind: TodayKind, open: Boolean, onClick: () -> Unit) {
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
+            .semantics { stateDescription = if (open) tr("Expanded", "펼쳐짐") else tr("Collapsed", "접힘") }
             .padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -167,16 +168,16 @@ private fun WidgetPreview(kind: TodayKind, layout: TodayLayout, onPick: (Int) ->
     }
     val width = availableWidth ?: preferred
     val label = when {
-        placed != null -> "View on Today"
-        availableWidth == null -> "No space"
-        else -> "Add to Today"
+        placed != null -> tr("View on Today", "오늘에서 보기")
+        availableWidth == null -> tr("No space", "공간 없음")
+        else -> tr("Add to Today", "오늘에 추가")
     }
     Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(
             Modifier.fillMaxWidth().background(pu.sunken, RoundedCornerShape(14.dp)).padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Sample · $width × 1", fontSize = 12.sp, color = pu.textSub)
+            Text(tr("Sample · $width × 1", "예시 · $width × 1"), fontSize = 12.sp, color = pu.textSub)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 TodayTileFace(
                     sampleTile(kind), actions = null, width = width, height = 1,
@@ -190,13 +191,13 @@ private fun WidgetPreview(kind: TodayKind, layout: TodayLayout, onPick: (Int) ->
 
 /** Static examples keep the picker useful before a widget has data, including when permission is missing. */
 private fun sampleTile(kind: TodayKind): TodayTile = when (kind) {
-    TodayKind.ALARM -> TodayTile.Alarm("Tomorrow morning", "07:00")
-    TodayKind.PARCELS -> TodayTile.Parcels(1, "UPS · Out for delivery", ParcelStage.OUT_FOR_DELIVERY)
+    TodayKind.ALARM -> TodayTile.Alarm(tr("Tomorrow morning", "내일 아침"), "07:00")
+    TodayKind.PARCELS -> TodayTile.Parcels(1, tr("UPS · Out for delivery", "CJ대한통운 · 배송 출발"), ParcelStage.OUT_FOR_DELIVERY)
     TodayKind.NOTIFICATIONS -> TodayTile.Notifications(unread = 6, reply = 1)
     TodayKind.EVENTS -> TodayTile.Events(
         listOf(
-            TodayTile.Events.Item("14:30", "Design review", 0L),
-            TodayTile.Events.Item("17:00", "Pick up groceries", 0L),
+            TodayTile.Events.Item("14:30", tr("Design review", "디자인 검토"), 0L),
+            TodayTile.Events.Item("17:00", tr("Pick up groceries", "장보기"), 0L),
         ),
     )
     TodayKind.SPENDING -> TodayTile.Spending(kind.displayName(), total = 28450L, currency = "USD", diff = -1820L)

@@ -9,7 +9,7 @@ import org.junit.Test
 class PermissionFlowTest {
     private val fine = "android.permission.ACCESS_FINE_LOCATION"
     private val coarse = "android.permission.ACCESS_COARSE_LOCATION"
-    private val location = CardAction.RequestPermission(listOf(fine, coarse), "Location")
+    private val location = CardAction.RequestPermission(listOf(fine, coarse), "위치")
 
     @Test
     fun anyGrantIsEnough() {
@@ -31,10 +31,10 @@ class PermissionFlowTest {
 
     @Test
     fun notificationsGoToTheirSettingsPage() {
-        val below13 = CardActions.requestPermission(PermissionCard("Notifications", emptyList(), PermissionCard.SETTINGS_NOTIFICATIONS))
+        val below13 = CardActions.requestPermission(PermissionCard("알림", emptyList(), PermissionCard.SETTINGS_NOTIFICATIONS))
         assertTrue(PermissionFlow.settingsOnly(below13))
         assertEquals(PermissionFlow.SettingsPage.NOTIFICATIONS, PermissionFlow.settingsPage(below13))
-        val from13 = CardAction.RequestPermission(listOf("android.permission.POST_NOTIFICATIONS"), "Notifications")
+        val from13 = CardAction.RequestPermission(listOf("android.permission.POST_NOTIFICATIONS"), "알림")
         assertFalse(PermissionFlow.settingsOnly(from13))
         assertEquals(PermissionFlow.SettingsPage.NOTIFICATIONS, PermissionFlow.settingsPage(from13))
         // A card with nothing to ask and nowhere to go is invalid.
@@ -44,7 +44,7 @@ class PermissionFlowTest {
     @Test
     fun requestSurvivesSaveAndRestore() {
         assertEquals(location, PermissionFlow.restore(PermissionFlow.save(location)))
-        val withSettings = CardAction.RequestPermission(emptyList(), "Notifications", PermissionCard.SETTINGS_NOTIFICATIONS)
+        val withSettings = CardAction.RequestPermission(emptyList(), "알림", PermissionCard.SETTINGS_NOTIFICATIONS)
         assertEquals(withSettings, PermissionFlow.restore(PermissionFlow.save(withSettings)))
         assertNull(PermissionFlow.restore(null))
         assertNull(PermissionFlow.restore(listOf("x")))

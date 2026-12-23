@@ -10,7 +10,7 @@ class ContactsToolTest {
         override fun hasPermission() = permitted
         override fun search(name: String, limit: Int): List<Contact> {
             asked += name
-            return if (name == "민Wed") listOf(Contact("김민Wed", listOf("010-1234-5678"), listOf("minsu@example.com"))) else emptyList()
+            return if (name == "민수") listOf(Contact("김민수", listOf("010-1234-5678"), listOf("minsu@example.com"))) else emptyList()
         }
     }
 
@@ -19,18 +19,18 @@ class ContactsToolTest {
 
     @Test
     fun findsContactsAsJson() {
-        val r = tool.find(" 민Wed ")
-        assertTrue(r.text, r is PhoneReply.Ok && r.text.contains("\"name\":\"김민Wed\"") && r.text.contains("\"phones\":[\"010-1234-5678\"]"))
-        assertEquals(listOf("민Wed"), source.asked)
-        assertTrue(tool.find("없는사람").text.startsWith("No result"))
+        val r = tool.find(" 민수 ")
+        assertTrue(r.text, r is PhoneReply.Ok && r.text.contains("\"name\":\"김민수\"") && r.text.contains("\"phones\":[\"010-1234-5678\"]"))
+        assertEquals(listOf("민수"), source.asked)
+        assertTrue(tool.find("없는사람").text.startsWith("결과 없음"))
         assertTrue(tool.find(" ") is PhoneReply.Failed)
     }
 
     @Test
     fun returnsPermissionNeededWhenDenied() {
         source.permitted = false
-        val r = tool.find("민Wed")
-        assertTrue(r.text, r.text.startsWith("권한 Needed: Contacts"))
+        val r = tool.find("민수")
+        assertTrue(r.text, r.text.startsWith("권한 필요: 연락처"))
         assertEquals(listOf("android.permission.READ_CONTACTS"), (r as PhoneReply.PermissionNeeded).permissions)
         assertTrue(source.asked.isEmpty())
     }

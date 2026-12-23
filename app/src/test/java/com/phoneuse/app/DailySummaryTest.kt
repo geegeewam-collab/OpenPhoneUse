@@ -22,7 +22,7 @@ class DailySummaryTest {
 
     @Test fun textCountsGroupsInBoardOrder() {
         val text = DailySummary.text(mapOf(DigestBucket.OTHER to listOf(1, 2, 3), DigestBucket.REPLY to listOf(1)))
-        assertEquals("Needs a reply 1 ,  Everything else 3", text)
+        assertEquals("답장 필요 1 · 나머지 3", text)
         assertNull(DailySummary.text(emptyMap()))
     }
 

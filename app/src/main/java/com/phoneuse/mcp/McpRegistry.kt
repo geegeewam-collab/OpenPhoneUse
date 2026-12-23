@@ -1,5 +1,6 @@
 package com.phoneuse.mcp
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.model.ToolSpec
 import com.phoneuse.risk.RiskCategory
 import kotlinx.coroutines.CancellationException
@@ -51,7 +52,7 @@ class McpRegistry(
                 async {
                     try {
                         withTimeoutOrNull(timeoutMs) { toolsOf(server) } ?: run {
-                            onError(server, McpException("Timed out"))
+                            onError(server, McpException(tr("Timed out", "시간 초과")))
                             emptyList()
                         }
                     } catch (e: CancellationException) {

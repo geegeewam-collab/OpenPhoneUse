@@ -1,6 +1,7 @@
 package com.phoneuse.proactive
 
 import com.phoneuse.cards.CardAction
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.Serializable
 import java.time.LocalTime
 
@@ -23,8 +24,8 @@ enum class NudgeKind(private val labelEn: String, private val labelKo: String, p
     TODO("To-do deadline", "할 일 기한", "Things you said, like \"I have to do ~ by tomorrow\"", "“내일까지 ~해야 해”라고 말한 것"),
     ROUTINE("Repeated request → routine suggestion", "반복하는 부탁 → 루틴 제안", "When you make the same request more than 3 times a week", "같은 부탁을 일주일에 3번 넘게 하면");
 
-    val label: String get() = labelEn
-    val sub: String get() = subEn
+    val label: String get() = tr(labelEn, labelKo)
+    val sub: String get() = tr(subEn, subKo)
 }
 
 /**
@@ -50,7 +51,7 @@ data class NudgeAction(
     companion object {
         fun prompt(label: String, text: String) = NudgeAction(label, prompt = text)
 
-        fun later() = NudgeAction("Later")
+        fun later() = NudgeAction(tr("Later", "나중에"))
     }
 }
 

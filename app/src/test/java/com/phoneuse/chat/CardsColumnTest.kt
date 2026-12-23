@@ -11,7 +11,7 @@ import org.junit.Test
 
 class CardsColumnTest {
     private val card = ResultsCard("전시", listOf(ResultItem("시립 미술관")))
-    private val extras = ReplyExtras(3, listOf(SourceLink("A", "https://a.example")), "Fast mode를 껐어요")
+    private val extras = ReplyExtras(3, listOf(SourceLink("A", "https://a.example")), "빠른 모드를 껐어요")
 
     @Test fun roundTripsCardsAndExtras() {
         val raw = CardsColumn.encode(listOf(card), extras)!!
@@ -57,7 +57,7 @@ class CardsColumnTest {
 
     @Test fun roundTripsUsedAndRememberedMemories() {
         val withMemory = ReplyExtras(
-            usedMemories = listOf(MemoryRef(4, "엄마 ,  요즘 등산 Start"), MemoryRef(9, "선물 예산 10만 원 안쪽")),
+            usedMemories = listOf(MemoryRef(4, "엄마 · 요즘 등산 시작"), MemoryRef(9, "선물 예산 10만 원 안쪽")),
             remembered = listOf(MemoryRef(12, "엄마 생신 11.20")),
         )
         assertTrue(!withMemory.isEmpty)
@@ -76,7 +76,7 @@ class CardsColumnTest {
     }
 
     @Test fun roundTripsForgottenMemories() {
-        val f = ForgottenMemory(12, "엄마 생신 11.20", kind = "PERSON", confidence = "SURE", date = "11Mon 20Sun", conversationId = 3, origin = "선물")
+        val f = ForgottenMemory(12, "엄마 생신 11.20", kind = "PERSON", confidence = "SURE", date = "11월 20일", conversationId = 3, origin = "선물")
         val withForgot = ReplyExtras(forgotten = listOf(f))
         assertTrue(!withForgot.isEmpty)
         assertEquals(emptyList<Any>() to withForgot, CardsColumn.decode(CardsColumn.encode(emptyList(), withForgot)!!))

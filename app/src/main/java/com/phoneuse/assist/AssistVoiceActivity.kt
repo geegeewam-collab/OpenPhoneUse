@@ -50,7 +50,7 @@ class AssistVoiceActivity : ComponentActivity() {
         setContent {
             val mode by AppGraph.themeMode.collectAsState()
             val fontSize by AppGraph.fontSize.collectAsState()
-            PhoneUseTheme(isDark(mode ?: ThemeMode.SYSTEM), (fontSize ?: FontSize.DEFAULT).scale) {
+            PhoneUseTheme(isDark(mode ?: ThemeMode.DARK), (fontSize ?: FontSize.DEFAULT).scale) {
                 val voice = rememberVoiceInput(
                     onText = ::onText,
                     onEnd = { interrupt(); finish() },

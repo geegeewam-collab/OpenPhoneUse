@@ -66,7 +66,7 @@ class GoogleAuthTest {
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"invalid_grant"}"""))
         val e = runCatching { auth().accessToken() }.exceptionOrNull()
         assertTrue(e is AuthException)
-        assertTrue(e!!.message!!.contains("Reconnect"))
+        assertTrue(e!!.message!!.contains("다시 연결"))
         assertFalse(store.google.value!!.connected)
         assertEquals("cid.apps.googleusercontent.com", store.google.value!!.clientId)
         assertEquals(1, server.requestCount)

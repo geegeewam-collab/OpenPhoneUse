@@ -1,5 +1,6 @@
 package com.phoneuse.memory
 
+import com.phoneuse.i18n.tr
 
 /** A memory refused because it holds a secret; the message says why (the model relays it to the user). */
 class SecretInMemoryException(message: String) : IllegalArgumentException(message)
@@ -26,11 +27,20 @@ object MemorySecrets {
     /** Why [text] may not be remembered, or null when it may. */
     fun refusal(text: String): String? = when {
         rrn.findAll(text).any { m -> plausibleBirth(m.groupValues[2], m.groupValues[3]) } ->
-            "Not remembered: it contains a resident registration number. Memories are plain text sent to the model, so ID numbers are never kept"
+            tr(
+                "Not remembered: it contains a resident registration number. Memories are plain text sent to the model, so ID numbers are never kept",
+                "기억하지 않았어요: 주민등록번호가 들어 있어요. 기억은 암호화되지 않고 모델에게 보내지므로 주민등록번호는 저장하지 않아요",
+            )
         cardLike.findAll(text).any { luhn(it.value.filter(Char::isDigit)) } ->
-            "Not remembered: it contains a card number. Memories are plain text sent to the model, so card numbers are never kept"
+            tr(
+                "Not remembered: it contains a card number. Memories are plain text sent to the model, so card numbers are never kept",
+                "기억하지 않았어요: 카드 번호가 들어 있어요. 기억은 암호화되지 않고 모델에게 보내지므로 카드 번호는 저장하지 않아요",
+            )
         secretWord.containsMatchIn(text) && secretValue.containsMatchIn(text) ->
-            "Not remembered: it looks like a password, PIN or verification code. Memories are plain text sent to the model, and the app never types passwords, so secrets are never kept"
+            tr(
+                "Not remembered: it looks like a password, PIN or verification code. Memories are plain text sent to the model, and the app never types passwords, so secrets are never kept",
+                "기억하지 않았어요: 비밀번호·PIN·인증번호로 보여요. 기억은 암호화되지 않고 모델에게 보내지며, 앱은 비밀번호를 직접 입력하지 않으므로 비밀 정보는 저장하지 않아요",
+            )
         else -> null
     }
 

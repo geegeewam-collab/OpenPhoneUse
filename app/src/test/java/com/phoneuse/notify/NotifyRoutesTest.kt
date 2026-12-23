@@ -33,7 +33,7 @@ class NotifyRoutesTest {
 
     @Test
     fun buttonsAnswerTheirCardThroughTheChatAnswers() {
-        val send = ChatCard.Confirm(RiskCategory.SEND, "엄마에게 Send texts", 4)
+        val send = ChatCard.Confirm(RiskCategory.SEND, "엄마에게 문자 보내기", 4)
         val key = NeedsOk.key(send)
         assertEquals(ChatUserGate.CONFIRM_YES, NeedsOk.answer(send, key, NeedsOk.Button.Approve))
         assertEquals(ChatUserGate.CONFIRM_NO, NeedsOk.answer(send, key, NeedsOk.Button.Deny))
@@ -43,7 +43,7 @@ class NotifyRoutesTest {
     @Test
     fun paymentsAreNeverApprovedFromANotification() {
         for (category in listOf(RiskCategory.MONEY, RiskCategory.SECURITY, RiskCategory.DELETE)) {
-            val card = ChatCard.Confirm(category, "Payment 29,900원", 9)
+            val card = ChatCard.Confirm(category, "결제 29,900원", 9)
             assertNull(NeedsOk.answer(card, NeedsOk.key(card), NeedsOk.Button.Approve))
             // Refusing is always allowed.
             assertEquals(ChatUserGate.CONFIRM_NO, NeedsOk.answer(card, NeedsOk.key(card), NeedsOk.Button.Deny))
@@ -52,13 +52,13 @@ class NotifyRoutesTest {
 
     @Test
     fun aStaleNotificationNeverAnswersAnotherCard() {
-        val old = ChatCard.Confirm(RiskCategory.SEND, "Send texts", 1)
+        val old = ChatCard.Confirm(RiskCategory.SEND, "문자 보내기", 1)
         val key = NeedsOk.key(old)
         // Same id after a restart, different request.
-        val newer = ChatCard.Confirm(RiskCategory.SEND, "다른 사람에게 Send", 1)
+        val newer = ChatCard.Confirm(RiskCategory.SEND, "다른 사람에게 보내기", 1)
         assertNotEquals(key, NeedsOk.key(newer))
         assertNull(NeedsOk.answer(newer, key, NeedsOk.Button.Approve))
-        assertNull(NeedsOk.answer(ChatCard.Confirm(RiskCategory.SEND, "Send texts", 2), key, NeedsOk.Button.Approve))
+        assertNull(NeedsOk.answer(ChatCard.Confirm(RiskCategory.SEND, "문자 보내기", 2), key, NeedsOk.Button.Approve))
         assertNull(NeedsOk.answer(null, key, NeedsOk.Button.Deny))
     }
 
@@ -69,7 +69,7 @@ class NotifyRoutesTest {
         assertEquals("B", NeedsOk.answer(ask, NeedsOk.key(ask), NeedsOk.Button.Option(1)))
         assertNull(NeedsOk.answer(ask, NeedsOk.key(ask), NeedsOk.Button.Option(5)))
         assertNull(NeedsOk.answer(ask, NeedsOk.key(ask), NeedsOk.Button.Approve))
-        val many = ChatCard.Ask("Choose", listOf("1", "2", "3", "4"), 3)
+        val many = ChatCard.Ask("골라 주세요", listOf("1", "2", "3", "4"), 3)
         assertTrue(NeedsOk.options(many).isEmpty())
         assertNull(NeedsOk.answer(many, NeedsOk.key(many), NeedsOk.Button.Option(0)))
         val handOff = ChatCard.HandOff("로그인해 주세요", 6)

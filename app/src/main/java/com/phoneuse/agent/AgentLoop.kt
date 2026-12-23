@@ -2,6 +2,7 @@ package com.phoneuse.agent
 
 import com.phoneuse.BuildConfig
 import com.phoneuse.chat.HistoryBuilder
+import com.phoneuse.i18n.tr
 import com.phoneuse.i18n.Lang
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.chat.ForgottenMemory
@@ -200,11 +201,11 @@ class AgentLoop(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ServiceUnavailableException) {
-            AgentEvent.Failed("Accessibility service was turned off")
+            AgentEvent.Failed(tr("Accessibility service was turned off", "접근성 서비스가 꺼졌어요"))
         } catch (e: Fail) {
             AgentEvent.Failed(e.message, e.code)
         } catch (e: Exception) {
-            AgentEvent.Failed("Error: ${e.message}")
+            AgentEvent.Failed(tr("Error: ${e.message}", "오류: ${e.message}"))
         } finally {
             steering.close()
         }
@@ -265,7 +266,7 @@ class AgentLoop(
             emit(AgentEvent.DeviceUse)
             deviceUsed = true
             val observed = executor.observe()
-            current = observed.screen ?: throw Fail("Error: couldn't read the screen")
+            current = observed.screen ?: throw Fail(tr("Error: couldn't read the screen", "오류: 화면을 읽지 못했어요"))
             journal.revisit(0, "start", observed.screen)
             addOutput(InputItem.UserText(observed.output), observed.screen)
             observed.screenshot?.let { addImage(input, it) }
@@ -329,7 +330,7 @@ class AgentLoop(
         var overflowRetried = false
         while (true) {
             addSteering(input)
-            if (step >= maxSteps) throw Fail("Step limit exceeded")
+            if (step >= maxSteps) throw Fail(tr("Step limit exceeded", "단계 한도 초과"))
             step++
             emit(AgentEvent.Thinking)
             trimToBudget()
@@ -398,7 +399,7 @@ class AgentLoop(
             if (turn.calls.isEmpty()) {
                 reportTimings()
                 // An empty reply is a fault (a response we failed to read), never a silent success.
-                val text = turn.text ?: throw Fail("Error: the model's reply was empty. Please try again")
+                val text = turn.text ?: throw Fail(tr("Error: the model's reply was empty. Please try again", "오류: 모델 답이 비어 있어요. 다시 시도해 주세요"))
                 // The user wrote while this answer was being written: it goes on with the new instruction.
                 if (!steering.closeIfEmpty()) {
                     input += turn.reasoning
@@ -555,7 +556,7 @@ class AgentLoop(
         val doneWhen = (args["done_when"] as? JsonPrimitive)?.content
         val steps = ((args["max_steps"] as? JsonPrimitive)?.content?.toIntOrNull() ?: Helper.DEFAULT_STEPS)
             .coerceIn(1, Helper.MAX_STEPS)
-        val parent = progress.start("Quick helper: ${task.take(60)}")
+        val parent = progress.start(tr("Quick helper: ${task.take(60)}", "빠른 도우미: ${task.take(60)}"))
         // The helper is asked nothing, so its requests carry no extra text. Its last action can still be described,
         // by the main model, when the helper stopped right after it (the hand-over below).
         val helperObservations = StepObservations(describePreviousStep, fromHelper = true)
@@ -568,8 +569,8 @@ class AgentLoop(
             random = random,
         )
         val handedOff = helperObservations.transferTo(observations, result.screen)
-        emit(AgentEvent.StepDetail(parent, if (result.ok) "The helper handed the task back to the main assistant."
-            else "The helper stopped before finishing its part."))
+        emit(AgentEvent.StepDetail(parent, if (result.ok) tr("The helper handed the task back to the main assistant.", "도우미가 메인 AI에 작업을 다시 넘겼어요.")
+            else tr("The helper stopped before finishing its part.", "도우미가 맡은 작업을 마치기 전에 멈췄어요.")))
         val label = if (handedOff) observations.targetLabel else null
         return if (label == null) result else result.copy(report = result.report + "\nLast helper control label: " + JsonPrimitive(label))
     }
@@ -703,7 +704,7 @@ class AgentLoop(
     } catch (e: ModelException) {
         val status = e.status
         when {
-            status == 401 || status == 403 -> throw Fail(e.message ?: "Authentication failed")
+            status == 401 || status == 403 -> throw Fail(e.message ?: tr("Authentication failed", "인증에 실패했어요"))
             ModelRetry.contextOverflow(e) -> throw Overflow(e)
             else -> throw Fail(ModelRetry.message(e), e.code)
         }

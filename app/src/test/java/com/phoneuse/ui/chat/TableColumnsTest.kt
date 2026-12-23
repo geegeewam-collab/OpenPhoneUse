@@ -29,7 +29,7 @@ class TableColumnsTest {
         listOf("제품", "가격", "ml당", "평점"),
         listOf("피지오겔 DMT 200ml", "23,900원", "120원", "4.8 (1.8만)"),
         listOf("세타필 모이스춰라이징 로션 473ml", "21,500원", "45원", "4.7 (9.2천)"),
-        listOf("Sun리윤 세라마이드 아Sat 로션 528ml", "18,900원", "36원", "4.9 (3.1만)"),
+        listOf("일리윤 세라마이드 아토 로션 528ml", "18,900원", "36원", "4.9 (3.1만)"),
     )
 
     private fun assertOneLine(columns: List<List<TableCell>>, widths: List<Int>, column: Int) {

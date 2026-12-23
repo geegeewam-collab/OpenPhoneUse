@@ -17,7 +17,7 @@ class MemorySqlTest {
         DriverManager.getConnection("jdbc:sqlite::memory:").use { c ->
             c.createStatement().use { s ->
                 ChatDbSchema.create.forEach { s.execute(it) }
-                val rows = listOf("엄마 생Sun선물은 등산 스틱" to 10, "선물 예산은 10만 원" to 20, "Work는 강남역 100%" to 30)
+                val rows = listOf("엄마 생일선물은 등산 스틱" to 10, "선물 예산은 10만 원" to 20, "회사는 강남역 100%" to 30)
                 rows.forEachIndexed { i, (text, at) ->
                     s.execute(
                         "INSERT INTO memories (id, text, kind, confidence, created_at, updated_at) " +
@@ -27,7 +27,7 @@ class MemorySqlTest {
             }
             // FTS prefix terms find "선물" only at a word start.
             assertEquals(listOf(2L), c.ids(MemorySql.MATCHING, MemoryText.ftsQuery("선물")!!, MemorySql.FETCH.toString()))
-            // Substring LIKE also finds it inside "생Sun선물"; newest first.
+            // Substring LIKE also finds it inside "생일선물"; newest first.
             val terms = MemoryText.terms("선물")
             assertEquals(listOf(2L, 1L), c.ids(MemorySql.substring(terms.size), *terms.map(MemorySql::likeArg).toTypedArray(), "10"))
             // Wildcards in a term are literal.

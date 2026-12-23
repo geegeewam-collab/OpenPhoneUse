@@ -49,6 +49,6 @@ class UsageDaysTest {
         RequestKind.entries.forEach { UsageText.KIND_NAMES.getValue(it) }
         assertEquals("Notification analysis", UsageText.KIND_NAMES.getValue(RequestKind.UNDERSTAND))
         Lang.korean = true
-        assertEquals("Notification analysis", UsageText.KIND_NAMES.getValue(RequestKind.UNDERSTAND))
+        assertEquals("알림 분석", UsageText.KIND_NAMES.getValue(RequestKind.UNDERSTAND))
     }
 }

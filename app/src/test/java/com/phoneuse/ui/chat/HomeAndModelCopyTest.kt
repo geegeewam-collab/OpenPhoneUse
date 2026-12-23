@@ -29,14 +29,14 @@ class HomeAndModelCopyTest {
         Lang.korean = false
         assertEquals("Sum up alerts", QUICK_ACTIONS[3].label)
         Lang.korean = true
-        assertEquals("Notification digest", QUICK_ACTIONS[3].label)
+        assertEquals("알림 요약", QUICK_ACTIONS[3].label)
     }
 
     @Test
     fun modelSettingsUseTheREADMETerms() {
         Lang.korean = true
-        assertEquals("Fast mode", FAST_MODE_LABEL)
-        assertEquals("Reasoning effort", REASONING_EFFORT_LABEL)
+        assertEquals("빠른 모드", FAST_MODE_LABEL)
+        assertEquals("추론 강도", REASONING_EFFORT_LABEL)
         Lang.korean = false
         assertEquals("Fast mode", FAST_MODE_LABEL)
         assertEquals("Reasoning effort", REASONING_EFFORT_LABEL)

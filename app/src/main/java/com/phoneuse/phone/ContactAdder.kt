@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 
 /** Saving to the phone's contacts; Android's is [AndroidContactWriter]. */
 interface ContactWriter {
@@ -51,7 +52,7 @@ class ContactAdder(private val writer: ContactWriter, private val existing: Cont
     }
 
     companion object {
-        val LABEL get() = "Save contacts"
+        val LABEL get() = tr("Save contacts", "연락처 저장")
         val PERMISSIONS = listOf("android.permission.WRITE_CONTACTS")
         const val MAX_NAME = 60
         private const val MAX_EMAIL = 254
@@ -60,7 +61,7 @@ class ContactAdder(private val writer: ContactWriter, private val existing: Cont
          * Starts the CHANGE summary of a contact save; ConfirmCopy shows the name and the number from it. It begins
          * with a private-use marker, so a summary that merely reads "연락처 저장 → …" is not drawn as this card.
          */
-        val CONFIRM_PREFIX get() = "\uE004" + "Save contact → "
+        val CONFIRM_PREFIX get() = "\uE004" + tr("Save contact → ", "연락처 저장 → ")
 
         /** "연락처 저장 → 민수", then the number that will be saved on the next line and the email, if any, on the one after. */
         fun confirmSummary(name: String, number: String, email: String? = null) =

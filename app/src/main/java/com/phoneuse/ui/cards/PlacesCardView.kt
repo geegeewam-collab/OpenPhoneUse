@@ -1,5 +1,6 @@
 package com.phoneuse.ui.cards
 
+import com.phoneuse.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -87,8 +88,8 @@ fun PlacesCardView(card: PlacesCard, onAction: (CardAction) -> Unit, modifier: M
             Box(
                 Modifier
                     .fillMaxSize()
-                    .clickable(onClickLabel = "Enlarge map") { full = true }
-                    .semantics { contentDescription = "${card.title} map, ${card.items.size} place${if (card.items.size == 1) "" else "s"}" },
+                    .clickable(onClickLabel = tr("Enlarge map", "지도 크게 보기")) { full = true }
+                    .semantics { contentDescription = tr("${card.title} map, ${card.items.size} place${if (card.items.size == 1) "" else "s"}", "${card.title} 지도, ${card.items.size}곳") },
             )
             OsmAttribution(Modifier.align(Alignment.BottomStart))
             Box(
@@ -100,7 +101,7 @@ fun PlacesCardView(card: PlacesCard, onAction: (CardAction) -> Unit, modifier: M
                     .background(pu.surface)
                     .border(1.dp, pu.inputBorder, RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button) { full = true }
-                    .semantics { contentDescription = "Enlarge map" },
+                    .semantics { contentDescription = tr("Enlarge map", "지도 크게 보기") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(PuIcons.Expand, null, tint = pu.text, modifier = Modifier.size(18.dp))
@@ -123,7 +124,7 @@ private fun PlaceRow(index: Int, place: Place, selected: Boolean, onSelect: () -
             Modifier
                 .fillMaxWidth()
                 .background(if (selected) pu.accentSoft.copy(alpha = 0.45f).compositeOver(pu.surface) else pu.surface)
-                .clickable(onClickLabel = "Select ${place.name}", onClick = onSelect)
+                .clickable(onClickLabel = tr("Select ${place.name}", "${place.name} 선택"), onClick = onSelect)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -153,12 +154,12 @@ private fun PlaceRow(index: Int, place: Place, selected: Boolean, onSelect: () -
                                 .background(pu.surface)
                                 .border(1.dp, pu.inputBorder, RoundedCornerShape(12.dp))
                                 .clickable(role = Role.Button) { onAction(action) }
-                                .semantics { contentDescription = "Call ${place.name}" },
+                                .semantics { contentDescription = tr("Call ${place.name}", "${place.name}에 전화") },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(PuIcons.Phone, null, tint = pu.text, modifier = Modifier.size(19.dp))
                         }
-                        else -> CardButton("Directions", { onAction(action) }, primary = true)
+                        else -> CardButton(tr("Directions", "길찾기"), { onAction(action) }, primary = true)
                     }
                 }
             }
@@ -199,7 +200,7 @@ private fun PlaceMeta(place: Place, selected: Boolean) {
     )
 }
 
-private val OPEN_WORDS = listOf("open", "Open", "24 hours", "24hr")
+private val OPEN_WORDS = listOf("영업 중", "영업중", "24시간", "open", "Open")
 
 @Composable
 private fun NumberBadge(n: Int, highlighted: Boolean) {
@@ -245,7 +246,7 @@ private fun FullMap(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.clip(CircleShape).background(pu.surface)) {
-                    IconBtn(PuIcons.Close, "Close map", onDismiss)
+                    IconBtn(PuIcons.Close, tr("Close map", "지도 닫기"), onDismiss)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -312,7 +313,7 @@ fun PinMap(
                     icon = BitmapDrawable(ctx.resources, meDot(ctx, dot))
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                     setInfoWindow(null)
-                    title = "My location"
+                    title = tr("My location", "내 위치")
                     setOnMarkerClickListener { _, _ -> true }
                 }
             }

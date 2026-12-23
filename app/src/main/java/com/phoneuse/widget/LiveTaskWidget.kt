@@ -40,6 +40,7 @@ import com.phoneuse.R
 import com.phoneuse.app.AppGraph
 import com.phoneuse.assist.recentConversation
 import com.phoneuse.chat.MessageRole
+import com.phoneuse.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
@@ -99,15 +100,15 @@ private fun Live(view: LiveView) {
                 Column(GlanceModifier.defaultWeight()) {
                     Text(view.title, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = if (compact) 1 else 2)
                     VSpace(if (compact) 2.dp else 4.dp)
-                    val count = "Step ${view.steps}"
+                    val count = tr("Step ${view.steps}", "${view.steps}단계")
                     if (view.needsYou) {
                         Text(
-                            "Needs your OK" + " · " + count,
+                            tr("Needs your OK", "확인이 필요해요") + " · " + count,
                             style = TextStyle(color = GlanceTheme.colors.onPrimaryContainer, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                             maxLines = 1,
                         )
                     } else {
-                        WidgetSub(view.step.ifEmpty { "Thinking…" } + " · " + count, maxLines = if (compact) 1 else 2)
+                        WidgetSub(view.step.ifEmpty { tr("Thinking…", "생각하는 중…") } + " · " + count, maxLines = if (compact) 1 else 2)
                     }
                     VSpace(if (compact) 6.dp else 8.dp)
                     LinearProgressIndicator(
@@ -118,11 +119,11 @@ private fun Live(view: LiveView) {
                     )
                 }
                 HSpace(14.dp)
-                WidgetPill("Stop", WidgetActions.stop(context), danger = true)
+                WidgetPill(tr("Stop", "중단"), WidgetActions.stop(context), danger = true)
             }
         }
         is LiveView.Idle -> WidgetRoot(padding = if (compact) 14.dp else 16.dp) {
-            WidgetLabel("Last task")
+            WidgetLabel(tr("Last task", "마지막 작업"))
             if (view.title.isNotEmpty() && !compact) {
                 VSpace(6.dp)
                 Text(view.title, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
@@ -137,10 +138,10 @@ private fun Live(view: LiveView) {
             if (!compact) {
                 Spacer(GlanceModifier.defaultWeight())
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    WidgetPill("Open", actionStartActivity(WidgetLinks.open(context, view.conversationId)), GlanceModifier.defaultWeight(), R.drawable.ic_widget_open)
+                    WidgetPill(tr("Open", "열기"), actionStartActivity(WidgetLinks.open(context, view.conversationId)), GlanceModifier.defaultWeight(), R.drawable.ic_widget_open)
                     HSpace(8.dp)
                     WidgetPill(
-                        "Follow up",
+                        tr("Follow up", "이어서 묻기"),
                         actionStartActivity(WidgetLinks.quickAsk(context, QuickAskMode.FOLLOW_UP, view.conversationId)),
                         GlanceModifier.defaultWeight(),
                         R.drawable.ic_widget_reply,
@@ -152,12 +153,12 @@ private fun Live(view: LiveView) {
         LiveView.Empty -> WidgetRoot(padding = if (compact) 14.dp else 16.dp, onClick = actionStartActivity(WidgetLinks.quickAsk(context, QuickAskMode.ASK))) {
             WidgetLabel(WidgetText.appName)
             VSpace(if (compact) 2.dp else 6.dp)
-            Text("Nothing running", style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            Text(tr("Nothing running", "진행 중인 작업 없음"), style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
             if (!compact) {
                 VSpace(4.dp)
-                WidgetSub("Tasks you start show up here, live.", maxLines = 2)
+                WidgetSub(tr("Tasks you start show up here, live.", "시작한 작업이 여기에 실시간으로 보여요."), maxLines = 2)
                 Spacer(GlanceModifier.defaultWeight())
-                WidgetPill("Ask something", actionStartActivity(WidgetLinks.quickAsk(context, QuickAskMode.ASK)), icon = R.drawable.ic_widget_search, strong = true)
+                WidgetPill(tr("Ask something", "물어보기"), actionStartActivity(WidgetLinks.quickAsk(context, QuickAskMode.ASK)), icon = R.drawable.ic_widget_search, strong = true)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.phoneuse.app
 
+import com.phoneuse.i18n.tr
 import android.content.Context
 import android.os.Environment
 import android.os.Handler
@@ -277,7 +278,7 @@ class AgentRunner(
         quiet: Boolean = source == Source.ROUTINE,
     ): Boolean {
         if (source == Source.ASSIST && PhoneUseAccessibilityService.instance?.overlay == null) {
-            if (!quiet) toast(if (running.value) "Already running" else NO_SERVICE)
+            if (!quiet) toast(if (running.value) tr("Already running", "이미 실행 중이에요") else NO_SERVICE)
             return false
         }
         val files = source.allowed(attachments)
@@ -296,7 +297,7 @@ class AgentRunner(
                 .also { job = it }
         }
         if (launched == null) {
-            if (!quiet) toast("Already running")
+            if (!quiet) toast(tr("Already running", "이미 실행 중이에요"))
             return false
         }
         // A new run silences a reply still being read aloud (not a refused one, e.g. a routine firing while busy).
@@ -330,8 +331,8 @@ class AgentRunner(
         val queue = steering ?: return false
         if (!queue.post(text)) return false
         com.phoneuse.voice.AlarmTicket.interrupt()
-        steps?.append("Me: $text")
-        session?.addLine("Me: $text")
+        steps?.append(tr("Me: $text", "나: $text"))
+        session?.addLine(tr("Me: $text", "나: $text"))
         return true
     }
 
@@ -387,7 +388,7 @@ class AgentRunner(
         suspend fun engage(): Boolean {
             if (overlay.active) return true
             val id = st.conversation ?: return false
-            if (!overlay.engage(id, "Start: $text")) return false
+            if (!overlay.engage(id, tr("Start: $text", "시작: $text"))) return false
             // A routine never turns the screen on by itself (it may fire at 3 a.m.); it only keeps a lit one on.
             awake.hold(wakeUp = source != Source.ROUTINE)
             st.watcher = scope.launch {
@@ -889,7 +890,7 @@ class AgentRunner(
         mainHandler.post { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
     }
 
-    private fun routineTitle(routine: RoutineRun?): String? = routine?.let { "Routine · ${it.title}" }
+    private fun routineTitle(routine: RoutineRun?): String? = routine?.let { tr("Routine · ${it.title}", "루틴 · ${it.title}") }
 
     /** make_routine: place names from memories or a geocode; Play services decides whether places work at all. */
     private fun routineAccess(): RoutineAccess {
@@ -915,7 +916,7 @@ class AgentRunner(
             if (visible) {
                 null
             } else {
-                val line = steps.lastOrNull()?.text ?: if (typing) "Writing the answer…" else "Thinking…"
+                val line = steps.lastOrNull()?.text ?: if (typing) tr("Writing the answer…", "답을 쓰는 중…") else tr("Thinking…", "생각하는 중…")
                 ProgressLine(line, steps.size)
             }
         }.collectLatest { line ->
@@ -970,10 +971,10 @@ class AgentRunner(
         const val RESULT_LINGER_MS = 2000L
         const val TITLE_CHARS = 30
         const val TIPS_PER_APP = 3
-        val SERVICE_LOST: String get() = "Accessibility service was turned off"
-        val NO_SERVICE: String get() = "Please turn on the accessibility service"
-        val NOT_SIGNED_IN: String get() = "Sign in or add an API key in Settings"
-        val CANCELLED: String get() = "Stopped"
-        val ERROR: String get() = "Something went wrong"
+        val SERVICE_LOST: String get() = tr("Accessibility service was turned off", "접근성 서비스가 꺼졌어요")
+        val NO_SERVICE: String get() = tr("Please turn on the accessibility service", "접근성 서비스를 켜주세요")
+        val NOT_SIGNED_IN: String get() = tr("Sign in or add an API key in Settings", "설정에서 로그인하거나 API 키를 넣어 주세요")
+        val CANCELLED: String get() = tr("Stopped", "중단됨")
+        val ERROR: String get() = tr("Something went wrong", "오류가 발생했어요")
     }
 }

@@ -74,7 +74,7 @@ class ChatDbSchemaTest {
 
             // Memories and their index.
             c.exec(
-                "INSERT INTO memories (text, kind, confidence, created_at, updated_at) VALUES ('엄마가 10Mon부터 등산을 다니심', 'PERSON', 'SURE', 1, 1)",
+                "INSERT INTO memories (text, kind, confidence, created_at, updated_at) VALUES ('엄마가 10월부터 등산을 다니심', 'PERSON', 'SURE', 1, 1)",
             )
             assertEquals(listOf(1L), c.longs("SELECT docid FROM memories_fts WHERE memories_fts MATCH ?", MemoryText.ftsQuery("엄마가 좋아할 선물")!!))
             assertEquals(listOf(1L), c.longs(com.phoneuse.memory.MemorySql.MATCHING, MemoryText.ftsQuery("엄마 선물")!!, 10))
@@ -95,7 +95,7 @@ class ChatDbSchemaTest {
             c.exec(*v2.toTypedArray())
             c.exec(*ChatDbSchema.migrations(2, 3).toTypedArray())
             c.exec(
-                "INSERT INTO conversations (id, title, updated_at) VALUES (1, 'Tue분', 10)",
+                "INSERT INTO conversations (id, title, updated_at) VALUES (1, '화분', 10)",
                 "INSERT INTO messages (conversation_id, role, text, steps_json, created_at) VALUES (1, 'USER', '잎이 노래져', '[]', 11)",
             )
             val sql = ChatDbSchema.migrations(3, 4)
@@ -104,7 +104,7 @@ class ChatDbSchemaTest {
             assertEquals(1L, c.longs("SELECT COUNT(*) FROM messages WHERE attachments_json IS NULL").single())
             c.exec(
                 "INSERT INTO messages (conversation_id, role, text, steps_json, created_at, attachments_json) " +
-                    "VALUES (1, 'USER', '이 Photos', '[]', 12, '[]')",
+                    "VALUES (1, 'USER', '이 사진', '[]', 12, '[]')",
             )
             assertEquals(listOf(2L), c.longs("SELECT id FROM messages WHERE attachments_json IS NOT NULL"))
         }
@@ -116,8 +116,8 @@ class ChatDbSchemaTest {
             c.exec(*v2.toTypedArray())
             c.exec(*ChatDbSchema.migrations(2, 4).toTypedArray())
             c.exec(
-                "INSERT INTO conversations (id, title, updated_at) VALUES (1, 'Parcels', 10)",
-                "INSERT INTO messages (conversation_id, role, text, steps_json, created_at) VALUES (1, 'USER', 'Headphones Where is it?', '[]', 11)",
+                "INSERT INTO conversations (id, title, updated_at) VALUES (1, '택배', 10)",
+                "INSERT INTO messages (conversation_id, role, text, steps_json, created_at) VALUES (1, 'USER', '이어폰 어디쯤 왔어?', '[]', 11)",
             )
             val sql = ChatDbSchema.migrations(4, 5)
             for (s in sql) assertTrue(s, "DROP" !in s.uppercase() && "DELETE" !in s.uppercase() && "ALTER" !in s.uppercase())
@@ -125,7 +125,7 @@ class ChatDbSchemaTest {
             assertEquals(1L, c.longs("SELECT COUNT(*) FROM messages").single())
             c.exec(
                 "INSERT INTO notifications (key, package, app_label, title, text, posted_at) " +
-                    "VALUES ('0|com.kakao.talk|1|null|10', 'com.kakao.talk', '카카오톡', '엄마', 'Evening 먹고 오니?', 100)",
+                    "VALUES ('0|com.kakao.talk|1|null|10', 'com.kakao.talk', '카카오톡', '엄마', '저녁 먹고 오니?', 100)",
             )
             assertEquals(listOf(0L), c.longs("SELECT is_group FROM notifications"))
         }
@@ -137,8 +137,8 @@ class ChatDbSchemaTest {
             c.exec(*v2.toTypedArray())
             c.exec(*ChatDbSchema.migrations(2, 5).toTypedArray())
             c.exec(
-                "INSERT INTO conversations (id, title, updated_at) VALUES (1, 'Notifications', 10)",
-                "INSERT INTO notifications (key, package, app_label, title, text, posted_at) VALUES ('k', 'p', 'App', 't', 'x', 100)",
+                "INSERT INTO conversations (id, title, updated_at) VALUES (1, '알림', 10)",
+                "INSERT INTO notifications (key, package, app_label, title, text, posted_at) VALUES ('k', 'p', '앱', 't', 'x', 100)",
             )
             c.exec(*ChatDbSchema.migrations(5, 6).toTypedArray())
             // Existing conversations start clean; existing notifications are still in the shade.
@@ -155,14 +155,14 @@ class ChatDbSchemaTest {
             c.exec(*v2.toTypedArray())
             c.exec(*ChatDbSchema.migrations(2, 6).toTypedArray())
             c.exec(
-                "INSERT INTO conversations (id, title, updated_at) VALUES (1, '예전 Chat', 10)",
-                "INSERT INTO conversations (id, title, updated_at) VALUES (2, '다른 Chat', 11)",
+                "INSERT INTO conversations (id, title, updated_at) VALUES (1, '예전 대화', 10)",
+                "INSERT INTO conversations (id, title, updated_at) VALUES (2, '다른 대화', 11)",
             )
             c.exec(*ChatDbSchema.migrations(6, 7).toTypedArray())
             // Pre-v7 history may carry screen or notification text: every old conversation is tainted.
             assertEquals(listOf(1L, 1L), c.longs("SELECT third_party_seen FROM conversations ORDER BY id"))
             // A conversation made after the upgrade starts clean.
-            c.exec("INSERT INTO conversations (id, title, updated_at) VALUES (3, 'New chat', 12)")
+            c.exec("INSERT INTO conversations (id, title, updated_at) VALUES (3, '새 대화', 12)")
             assertEquals(listOf(0L), c.longs("SELECT third_party_seen FROM conversations WHERE id = 3"))
         }
     }
@@ -192,13 +192,13 @@ class ChatDbSchemaTest {
 
     @Test
     fun compactingAfterAWipeLeavesNoIndexedText() {
-        // Deleted text must not linger in FTS segments or free pages after "모든 데이터 Delete".
+        // Deleted text must not linger in FTS segments or free pages after "모든 데이터 지우기".
         db().use { c ->
             c.exec(*ChatDbSchema.create.toTypedArray())
             c.exec(
                 "INSERT INTO conversations (id, title, updated_at) VALUES (1, 't', 1)",
                 "INSERT INTO messages (conversation_id, role, text, steps_json, created_at) VALUES (1, 'USER', '비밀 계좌 1234', '[]', 1)",
-                "INSERT INTO memories (text, kind, confidence, created_at, updated_at) VALUES ('비밀 Note', 'me', 'SURE', 1, 1)",
+                "INSERT INTO memories (text, kind, confidence, created_at, updated_at) VALUES ('비밀 메모', 'me', 'SURE', 1, 1)",
             )
             c.exec("DELETE FROM messages", "DELETE FROM conversations", "DELETE FROM memories")
             // One statement at a time, as execSQL does (VACUUM needs no other statement open).

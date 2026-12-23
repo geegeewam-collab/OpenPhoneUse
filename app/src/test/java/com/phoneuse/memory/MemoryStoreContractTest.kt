@@ -19,24 +19,24 @@ abstract class MemoryStoreContractTest {
     private val tips get() = stores.second
 
     @Test fun addsGetsAndListsNewestFirst() = runTest {
-        val a = store.add(NewMemory("엄마 생신은 11Mon 20Sun", MemoryKind.PERSON, date = "11Mon 20Sun", conversationId = 7, origin = "엄마 생신 선물"))
+        val a = store.add(NewMemory("엄마 생신은 11월 20일", MemoryKind.PERSON, date = "11월 20일", conversationId = 7, origin = "엄마 생신 선물"))
         assertTrue(a.created)
         clock += 10
         val b = store.add(NewMemory("매운 음식 좋아함", MemoryKind.ME)).id
         val got = store.get(a.id)!!
-        assertEquals("엄마 생신은 11Mon 20Sun", got.text)
+        assertEquals("엄마 생신은 11월 20일", got.text)
         assertEquals(MemoryKind.PERSON, got.kind)
         assertEquals(Confidence.SURE, got.confidence)
-        assertEquals("11Mon 20Sun", got.date)
+        assertEquals("11월 20일", got.date)
         assertEquals(7L, got.conversationId)
         assertEquals("엄마 생신 선물", got.origin)
         assertEquals(listOf(b, a.id), store.observe().first().map { it.id })
     }
 
     @Test fun sameTextUpdatesInsteadOfDuplicating() = runTest {
-        val a = store.add(NewMemory("Work는 강남역 Nearby", MemoryKind.PLACE, Confidence.GUESS)).id
+        val a = store.add(NewMemory("회사는 강남역 근처", MemoryKind.PLACE, Confidence.GUESS)).id
         clock += 5
-        val again = store.add(NewMemory("  Work는   강남역 Nearby ", MemoryKind.ME, Confidence.SURE))
+        val again = store.add(NewMemory("  회사는   강남역 근처 ", MemoryKind.ME, Confidence.SURE))
         assertEquals(a, again.id)
         // Nothing new was made, so the caller must not offer to undo it.
         assertFalse(again.created)
@@ -47,7 +47,7 @@ abstract class MemoryStoreContractTest {
     }
 
     @Test fun updateConfirmAndDelete() = runTest {
-        val id = store.add(NewMemory("선물 예산은 Normal 10만 원 안쪽", MemoryKind.HABIT, Confidence.GUESS)).id
+        val id = store.add(NewMemory("선물 예산은 보통 10만 원 안쪽", MemoryKind.HABIT, Confidence.GUESS)).id
         assertTrue(store.update(id, "선물 예산은 15만 원 안쪽", MemoryKind.HABIT))
         assertEquals("선물 예산은 15만 원 안쪽", store.get(id)!!.text)
         // Editing a guess confirms it.
@@ -92,9 +92,9 @@ abstract class MemoryStoreContractTest {
     }
 
     @Test fun searchRanksMatchesAndCandidatesIncludeThem() = runTest {
-        store.add(NewMemory("Work는 강남역 Nearby", MemoryKind.PLACE))
+        store.add(NewMemory("회사는 강남역 근처", MemoryKind.PLACE))
         clock += 1
-        val mom = store.add(NewMemory("엄마가 10Mon부터 등산을 다니심", MemoryKind.PERSON)).id
+        val mom = store.add(NewMemory("엄마가 10월부터 등산을 다니심", MemoryKind.PERSON)).id
         clock += 1
         store.add(NewMemory("오이는 싫어함", MemoryKind.ME))
         assertEquals(listOf(mom), store.search("엄마 선물").map { it.id })
@@ -107,38 +107,38 @@ abstract class MemoryStoreContractTest {
 
     @Test fun deleteAllAndDeleteAllTipsAreSeparate() = runTest {
         store.add(NewMemory("a b", MemoryKind.ME))
-        tips.add("com.kakao.talk", "엄마에게 Send photos", "채팅 Open → + → Album")
+        tips.add("com.kakao.talk", "엄마에게 사진 보내기", "채팅 열기 → + → 앨범")
         store.deleteAll()
         assertTrue(store.observe().first().isEmpty())
-        assertEquals(1, tips.top("com.kakao.talk", "Photos", 3).size)
+        assertEquals(1, tips.top("com.kakao.talk", "사진", 3).size)
         tips.deleteAllTips()
-        assertTrue(tips.top("com.kakao.talk", "Photos", 3).isEmpty())
+        assertTrue(tips.top("com.kakao.talk", "사진", 3).isEmpty())
     }
 
     @Test fun appTipsTopThreeForThePackageBestMatchFirst() = runTest {
         val pkg = "com.coupang.mobile"
-        tips.add(pkg, "생Wed 주문", "Search → 생Wed → 바구니")
+        tips.add(pkg, "생수 주문", "검색 → 생수 → 장바구니")
         clock += 1
-        tips.add(pkg, "주문 See details", "마이쿠팡 → 주문Thu록")
+        tips.add(pkg, "주문 내역 보기", "마이쿠팡 → 주문목록")
         clock += 1
-        tips.add(pkg, "로켓프레시 우유 주문", "Search → 우유 → 바구니")
+        tips.add(pkg, "로켓프레시 우유 주문", "검색 → 우유 → 장바구니")
         clock += 1
         tips.add(pkg, "배송 조회", "마이쿠팡 → 배송조회")
-        tips.add("com.other", "생Wed 주문", "x")
-        val top = tips.top(pkg, "생Wed 2박스 주문해줘", 3)
+        tips.add("com.other", "생수 주문", "x")
+        val top = tips.top(pkg, "생수 2박스 주문해줘", 3)
         assertEquals(3, top.size)
         assertTrue(top.all { it.packageName == pkg })
-        assertEquals("생Wed 주문", top.first().task)
+        assertEquals("생수 주문", top.first().task)
         // Same task again replaces the old steps rather than adding a row.
-        tips.add(pkg, "생Wed 주문", "Search → 생Wed 2L → 바로구매")
-        val again = tips.top(pkg, "생Wed 주문", 10)
+        tips.add(pkg, "생수 주문", "검색 → 생수 2L → 바로구매")
+        val again = tips.top(pkg, "생수 주문", 10)
         assertEquals(4, again.size)
-        assertEquals("Search → 생Wed 2L → 바로구매", again.first().steps)
+        assertEquals("검색 → 생수 2L → 바로구매", again.first().steps)
         assertNotNull(tips.top("com.none", "x", 3))
     }
 
     @Test fun tipTaskIsAShortSummaryWithoutQuotedText() {
-        assertEquals("엄마에게 … 보냈어요.", AppTips.task("엄마에게 \"tomorrow 7시에 봬요\" 보냈어요. 답은 아직 없어요."))
+        assertEquals("엄마에게 … 보냈어요.", AppTips.task("엄마에게 \"내일 7시에 봬요\" 보냈어요. 답장은 아직 없어요."))
         assertNull(AppTips.task("  \n "))
         assertEquals(80, AppTips.task("가".repeat(200))!!.length)
     }

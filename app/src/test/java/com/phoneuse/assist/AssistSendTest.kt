@@ -35,7 +35,7 @@ class AssistSendTest {
         val events = mutableListOf<String>()
         val sender = AssistSender(scope, send = { id, text -> events += "send:$id:$text"; true })
 
-        assertEquals(SubmitResult.Sent, sender.submit("  Dark 모드 켜줘 ", 5L) { events += "hide" })
+        assertEquals(SubmitResult.Sent, sender.submit("  다크 모드 켜줘 ", 5L) { events += "hide" })
         assertEquals(listOf("hide"), events)
 
         scope.advanceTimeBy(299)
@@ -44,7 +44,7 @@ class AssistSendTest {
 
         scope.advanceTimeBy(1)
         scope.runCurrent()
-        assertEquals(listOf("hide", "send:5:Dark 모드 켜줘"), events)
+        assertEquals(listOf("hide", "send:5:다크 모드 켜줘"), events)
     }
 
     @Test
@@ -56,11 +56,11 @@ class AssistSendTest {
             send = { _, text -> events += "typed:$text"; true },
             sendSuggested = { _, text -> events += "suggested:$text"; true },
         )
-        sender.submit("리뷰 Summary해 줘", null, suggested = true) {}
+        sender.submit("리뷰 요약해 줘", null, suggested = true) {}
         sender.submit("직접 쓴 말", null) {}
         scope.advanceTimeBy(AssistSender.SETTLE_MS)
         scope.runCurrent()
-        assertEquals(listOf("suggested:리뷰 Summary해 줘", "typed:직접 쓴 말"), events)
+        assertEquals(listOf("suggested:리뷰 요약해 줘", "typed:직접 쓴 말"), events)
     }
 
     @Test
@@ -83,7 +83,7 @@ class AssistSendTest {
             send = { _, _ -> error("must not send") },
             blocker = { AssistSender.BUSY },
         )
-        assertEquals(SubmitResult.Blocked(AssistSender.BUSY), sender.submit("Dark 모드 켜줘", null) { hidden = true })
+        assertEquals(SubmitResult.Blocked(AssistSender.BUSY), sender.submit("다크 모드 켜줘", null) { hidden = true })
         scope.advanceTimeBy(1000)
         scope.runCurrent()
         assertFalse(hidden)

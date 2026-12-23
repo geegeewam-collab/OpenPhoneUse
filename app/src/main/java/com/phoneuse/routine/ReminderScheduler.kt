@@ -1,5 +1,6 @@
 package com.phoneuse.routine
 
+import com.phoneuse.i18n.tr
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -61,8 +62,11 @@ object ReminderTime {
         val day: LocalDate = local.toLocalDate()
         return when (day) {
             now.toLocalDate() -> clock
-            now.toLocalDate().plusDays(1) -> "Tomorrow $clock"
-            else -> "${day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH))} $clock"
+            now.toLocalDate().plusDays(1) -> tr("Tomorrow $clock", "내일 $clock")
+            else -> tr(
+                "${day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH))} $clock",
+                "${day.monthValue}월 ${day.dayOfMonth}일 $clock",
+            )
         }
     }
 }

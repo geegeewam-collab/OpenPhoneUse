@@ -32,15 +32,15 @@ class RunStepsTest {
         val snapshots = mutableListOf<List<StepLog>>()
         val run = RunSteps { snapshots += it }
         run.append("첫 단계", 1)
-        run.result(1, "동작을 요청했어요.", "Result를 Confirm할 Wed 없었어요.")
+        run.result(1, "동작을 요청했어요.", "결과를 확인할 수 없었어요.")
         run.append("두 번째 단계", 2)
         run.append("이어서")
-        assertEquals("Waiting for the result.", snapshots.last()[1].detail)
+        assertEquals("결과를 기다리고 있어요.", snapshots.last()[1].detail)
         val frozen = run.finish()
         assertEquals(
             listOf(
-                StepLog("첫 단계", "동작을 요청했어요. Result를 Confirm할 Wed 없었어요."),
-                StepLog("두 번째 단계", "작업이 끝나 이 단계의 Result를 Confirm할 Wed 없었어요."),
+                StepLog("첫 단계", "동작을 요청했어요. 결과를 확인할 수 없었어요."),
+                StepLog("두 번째 단계", "작업이 끝나 이 단계의 결과를 확인할 수 없었어요."),
                 StepLog("이어서"),
             ),
             frozen,

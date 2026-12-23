@@ -1,5 +1,6 @@
 package com.phoneuse.routine
 
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -56,22 +57,22 @@ object RoutineJson {
             Json.parseToJsonElement(text) as? JsonObject
         } catch (e: Exception) {
             null
-        } ?: return RoutineParse.Error("Not a JSON object")
+        } ?: return RoutineParse.Error(tr("Not a JSON object", "JSON 객체가 아니에요"))
         return parse(obj, fromModel)
     }
 
     fun parse(obj: JsonObject, fromModel: Boolean): RoutineParse = try {
         RoutineParse.Ok(read(obj, fromModel))
     } catch (e: Bad) {
-        RoutineParse.Error(e.message ?: "Invalid format")
+        RoutineParse.Error(e.message ?: tr("Invalid format", "형식이 맞지 않아요"))
     }
 
     private fun read(o: JsonObject, fromModel: Boolean): Routine {
-        val title = o.str("title")?.trim()?.takeIf { it.isNotEmpty() } ?: throw Bad("title is empty")
-        if (title.length > Routine.MAX_TITLE) throw Bad("title must be at most ${Routine.MAX_TITLE} characters")
-        val trigger = trigger(o.obj("trigger") ?: throw Bad("trigger is missing"))
+        val title = o.str("title")?.trim()?.takeIf { it.isNotEmpty() } ?: throw Bad(tr("title is empty", "title이 비었어요"))
+        if (title.length > Routine.MAX_TITLE) throw Bad(tr("title must be at most ${Routine.MAX_TITLE} characters", "title은 ${Routine.MAX_TITLE}자 이하여야 해요"))
+        val trigger = trigger(o.obj("trigger") ?: throw Bad(tr("trigger is missing", "trigger가 없어요")))
         val conditions = o.obj("conditions")?.let { conditions(it) } ?: Conditions()
-        val action = action(o.obj("action") ?: throw Bad("action is missing"))
+        val action = action(o.obj("action") ?: throw Bad(tr("action is missing", "action이 없어요")))
         val base = Routine(title = title, trigger = trigger, conditions = conditions, action = action, sentence = o.str("sentence")?.take(MAX_TEXT))
         if (fromModel) return base
         return base.copy(
@@ -93,48 +94,48 @@ object RoutineJson {
         "time" -> {
             // "at": "07:30" is accepted as well as hour/minute.
             val at = t.str("at")?.let { clock(it, "trigger.at") }
-            val hour = t.int("hour") ?: at?.hour ?: throw Bad("trigger.hour is missing")
+            val hour = t.int("hour") ?: at?.hour ?: throw Bad(tr("trigger.hour is missing", "trigger.hour가 없어요"))
             val minute = t.int("minute") ?: at?.minute ?: 0
-            if (hour !in 0..23) throw Bad("trigger.hour must be 0–23 ($hour)")
-            if (minute !in 0..59) throw Bad("trigger.minute must be 0–59 ($minute)")
+            if (hour !in 0..23) throw Bad(tr("trigger.hour must be 0–23 ($hour)", "trigger.hour는 0–23이어야 해요 ($hour)"))
+            if (minute !in 0..59) throw Bad(tr("trigger.minute must be 0–59 ($minute)", "trigger.minute는 0–59여야 해요 ($minute)"))
             Trigger.Time(hour, minute, days(t["days"], "trigger.days") ?: emptySet())
         }
         "place" -> {
-            val name = t.str("name")?.trim()?.takeIf { it.isNotEmpty() } ?: throw Bad("trigger.name is empty")
-            val lat = t.num("lat") ?: throw Bad("trigger.lat/lng is missing (the place's coordinates)")
-            val lng = t.num("lng") ?: throw Bad("trigger.lat/lng is missing (the place's coordinates)")
-            if (!(lat in -90.0..90.0) || !(lng in -180.0..180.0)) throw Bad("trigger coordinates are out of range ($lat, $lng)")
+            val name = t.str("name")?.trim()?.takeIf { it.isNotEmpty() } ?: throw Bad(tr("trigger.name is empty", "trigger.name이 비었어요"))
+            val lat = t.num("lat") ?: throw Bad(tr("trigger.lat/lng is missing (the place's coordinates)", "trigger.lat/lng가 없어요 (장소 좌표)"))
+            val lng = t.num("lng") ?: throw Bad(tr("trigger.lat/lng is missing (the place's coordinates)", "trigger.lat/lng가 없어요 (장소 좌표)"))
+            if (!(lat in -90.0..90.0) || !(lng in -180.0..180.0)) throw Bad(tr("trigger coordinates are out of range ($lat, $lng)", "trigger 좌표가 범위를 벗어났어요 ($lat, $lng)"))
             val radius = t.int("radius_m") ?: Routine.DEFAULT_RADIUS_M
-            if (radius < Routine.MIN_RADIUS_M) throw Bad("trigger.radius_m must be at least ${Routine.MIN_RADIUS_M} m ($radius)")
-            if (radius > Routine.MAX_RADIUS_M) throw Bad("trigger.radius_m must be at most ${Routine.MAX_RADIUS_M} m ($radius)")
-            val edge = t.str("on")?.let { PlaceEdge.fromWire(it) ?: throw Bad("trigger.on must be enter|exit ($it)") } ?: PlaceEdge.ENTER
+            if (radius < Routine.MIN_RADIUS_M) throw Bad(tr("trigger.radius_m must be at least ${Routine.MIN_RADIUS_M} m ($radius)", "trigger.radius_m은 ${Routine.MIN_RADIUS_M}m 이상이어야 해요 ($radius)"))
+            if (radius > Routine.MAX_RADIUS_M) throw Bad(tr("trigger.radius_m must be at most ${Routine.MAX_RADIUS_M} m ($radius)", "trigger.radius_m은 ${Routine.MAX_RADIUS_M}m 이하여야 해요 ($radius)"))
+            val edge = t.str("on")?.let { PlaceEdge.fromWire(it) ?: throw Bad(tr("trigger.on must be enter|exit ($it)", "trigger.on은 enter|exit여야 해요 ($it)")) } ?: PlaceEdge.ENTER
             Trigger.Place(name.take(MAX_TEXT), lat, lng, radius, edge)
         }
         "notification" -> {
             val pkg = t.str("package")?.trim()?.takeIf { it.isNotEmpty() }
             val keyword = t.str("keyword")?.trim()?.takeIf { it.isNotEmpty() }
-            if (pkg == null && keyword == null) throw Bad("A notification trigger needs a package or a keyword")
-            if (pkg != null && !PACKAGE.matches(pkg)) throw Bad("trigger.package is not an app package name ($pkg)")
+            if (pkg == null && keyword == null) throw Bad(tr("A notification trigger needs a package or a keyword", "알림 트리거에는 package나 keyword가 있어야 해요"))
+            if (pkg != null && !PACKAGE.matches(pkg)) throw Bad(tr("trigger.package is not an app package name ($pkg)", "trigger.package가 앱 패키지 이름이 아니에요 ($pkg)"))
             Trigger.Notification(pkg, keyword?.take(MAX_TEXT))
         }
         "device" -> {
-            val kind = DeviceKind.fromWire(t.str("kind")) ?: throw Bad("trigger.kind must be one of charger|bluetooth|headset|wifi (${t.str("kind")})")
+            val kind = DeviceKind.fromWire(t.str("kind")) ?: throw Bad(tr("trigger.kind must be one of charger|bluetooth|headset|wifi (${t.str("kind")})", "trigger.kind는 charger|bluetooth|headset|wifi 중 하나여야 해요 (${t.str("kind")})"))
             Trigger.Device(kind, t.str("detail")?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TEXT))
         }
         "before_event" -> {
-            val minutes = t.int("minutes") ?: throw Bad("trigger.minutes is missing")
-            if (minutes !in 1..MAX_EVENT_MINUTES) throw Bad("trigger.minutes must be 1–${MAX_EVENT_MINUTES} ($minutes)")
+            val minutes = t.int("minutes") ?: throw Bad(tr("trigger.minutes is missing", "trigger.minutes가 없어요"))
+            if (minutes !in 1..MAX_EVENT_MINUTES) throw Bad(tr("trigger.minutes must be 1–${MAX_EVENT_MINUTES} ($minutes)", "trigger.minutes는 1–${MAX_EVENT_MINUTES}이어야 해요 ($minutes)"))
             Trigger.BeforeEvent(minutes)
         }
-        else -> throw Bad("Unknown trigger.type: $type (time|place|notification|device|before_event)")
+        else -> throw Bad(tr("Unknown trigger.type: $type (time|place|notification|device|before_event)", "알 수 없는 trigger.type: $type (time|place|notification|device|before_event)"))
     }
 
     private fun conditions(c: JsonObject): Conditions {
         val cooldown = c.int("cooldown_min") ?: Conditions.DEFAULT_COOLDOWN_MIN
-        if (cooldown !in 0..Conditions.MAX_COOLDOWN_MIN) throw Bad("conditions.cooldown_min must be 0–${Conditions.MAX_COOLDOWN_MIN}")
+        if (cooldown !in 0..Conditions.MAX_COOLDOWN_MIN) throw Bad(tr("conditions.cooldown_min must be 0–${Conditions.MAX_COOLDOWN_MIN}", "conditions.cooldown_min은 0–${Conditions.MAX_COOLDOWN_MIN}이어야 해요"))
         val from = c.str("time_from")?.let { clock(it, "conditions.time_from") }
         val to = c.str("time_to")?.let { clock(it, "conditions.time_to") }
-        if ((from == null) != (to == null)) throw Bad("conditions.time_from and time_to must be given together")
+        if ((from == null) != (to == null)) throw Bad(tr("conditions.time_from and time_to must be given together", "conditions.time_from과 time_to는 함께 줘야 해요"))
         return Conditions(
             days = days(c["days"], "conditions.days")?.takeIf { it.isNotEmpty() },
             timeFrom = from,
@@ -146,36 +147,36 @@ object RoutineJson {
 
     private fun action(a: JsonObject): RoutineAction = when (val type = a.str("type")?.trim()?.lowercase()) {
         "ask" -> {
-            val prompt = a.str("prompt")?.trim()?.takeIf { it.isNotEmpty() } ?: throw Bad("action.prompt is empty")
-            if (prompt.length > Routine.MAX_PROMPT) throw Bad("action.prompt must be at most ${Routine.MAX_PROMPT} characters")
+            val prompt = a.str("prompt")?.trim()?.takeIf { it.isNotEmpty() } ?: throw Bad(tr("action.prompt is empty", "action.prompt가 비었어요"))
+            if (prompt.length > Routine.MAX_PROMPT) throw Bad(tr("action.prompt must be at most ${Routine.MAX_PROMPT} characters", "action.prompt는 ${Routine.MAX_PROMPT}자 이하여야 해요"))
             val steps = steps(a["steps"])
             // An omitted flag is "operates the phone" (the safe side: held while locked); only an explicit false opts out,
             // and a step that operates apps overrides it.
             RoutineAction.Ask(prompt, (a.bool("needs_device") ?: true) || steps.any { it.device }, steps)
         }
         "notify" -> RoutineAction.Notify(
-            a.str("text")?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TEXT) ?: throw Bad("action.text is empty"),
+            a.str("text")?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TEXT) ?: throw Bad(tr("action.text is empty", "action.text가 비었어요")),
         )
         "open_app" -> {
-            val pkg = a.str("package")?.trim() ?: throw Bad("action.package is missing")
-            if (!PACKAGE.matches(pkg)) throw Bad("action.package is not an app package name ($pkg)")
+            val pkg = a.str("package")?.trim() ?: throw Bad(tr("action.package is missing", "action.package가 없어요"))
+            if (!PACKAGE.matches(pkg)) throw Bad(tr("action.package is not an app package name ($pkg)", "action.package가 앱 패키지 이름이 아니에요 ($pkg)"))
             RoutineAction.OpenApp(pkg, a.str("name")?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TEXT))
         }
-        else -> throw Bad("Unknown action.type: $type (ask|notify|open_app)")
+        else -> throw Bad(tr("Unknown action.type: $type (ask|notify|open_app)", "알 수 없는 action.type: $type (ask|notify|open_app)"))
     }
 
     private fun steps(e: JsonElement?): List<RoutineStep> {
         val array = when (e) {
             null, is JsonNull -> return emptyList()
             is JsonArray -> e
-            else -> throw Bad("action.steps must be an array")
+            else -> throw Bad(tr("action.steps must be an array", "action.steps는 배열이어야 해요"))
         }
-        if (array.size > MAX_STEPS) throw Bad("action.steps holds at most $MAX_STEPS items")
+        if (array.size > MAX_STEPS) throw Bad(tr("action.steps holds at most $MAX_STEPS items", "action.steps는 최대 ${MAX_STEPS}개예요"))
         return array.mapNotNull { s ->
             when (s) {
                 is JsonPrimitive -> s.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }?.let { RoutineStep(it.take(MAX_TEXT)) }
                 is JsonObject -> s.str("text")?.trim()?.takeIf { it.isNotEmpty() }?.let { RoutineStep(it.take(MAX_TEXT), s.bool("device") ?: false) }
-                else -> throw Bad("An action.steps item is invalid")
+                else -> throw Bad(tr("An action.steps item is invalid", "action.steps 항목이 잘못됐어요"))
             }
         }
     }
@@ -184,18 +185,18 @@ object RoutineJson {
         val array = when (e) {
             null, is JsonNull -> return null
             is JsonArray -> e
-            else -> throw Bad("$what must be an array")
+            else -> throw Bad(tr("$what must be an array", "${what}는 배열이어야 해요"))
         }
         return array.mapTo(LinkedHashSet()) { d ->
             val key = (d as? JsonPrimitive)?.contentOrNull?.trim()?.lowercase()?.take(3)
-            DAYS[key] ?: throw Bad("$what items must be mon…sun ($d)")
+            DAYS[key] ?: throw Bad(tr("$what items must be mon…sun ($d)", "$what 항목은 mon…sun이어야 해요 ($d)"))
         }
     }
 
     private fun clock(s: String, what: String): LocalTime {
         // Routines saved under an Arabic or Persian locale before #62 hold that script's digits: read them as ASCII.
         val ascii = s.trim().map { c -> if (c.isDigit()) '0' + Character.digit(c, 10) else c }.joinToString("")
-        val m = CLOCK.matchEntire(ascii) ?: throw Bad("$what must be HH:mm ($s)")
+        val m = CLOCK.matchEntire(ascii) ?: throw Bad(tr("$what must be HH:mm ($s)", "${what}는 HH:mm이어야 해요 ($s)"))
         return LocalTime.of(m.groupValues[1].toInt(), m.groupValues[2].toInt())
     }
 
@@ -301,35 +302,35 @@ object RoutineJson {
     private fun JsonObject.str(key: String): String? = when (val v = this[key]) {
         null, is JsonNull -> null
         is JsonPrimitive -> v.content
-        else -> throw Bad("$key must be a string")
+        else -> throw Bad(tr("$key must be a string", "${key}는 문자열이어야 해요"))
     }
 
     private fun JsonObject.obj(key: String): JsonObject? = when (val v = this[key]) {
         null, is JsonNull -> null
         is JsonObject -> v
-        else -> throw Bad("$key must be an object")
+        else -> throw Bad(tr("$key must be an object", "${key}는 객체여야 해요"))
     }
 
     private fun JsonObject.num(key: String): Double? = when (val v = this[key]) {
         null, is JsonNull -> null
-        is JsonPrimitive -> v.doubleOrNull?.takeIf { it.isFinite() } ?: throw Bad("$key must be a number")
-        else -> throw Bad("$key must be a number")
+        is JsonPrimitive -> v.doubleOrNull?.takeIf { it.isFinite() } ?: throw Bad(tr("$key must be a number", "${key}는 숫자여야 해요"))
+        else -> throw Bad(tr("$key must be a number", "${key}는 숫자여야 해요"))
     }
 
     private fun JsonObject.int(key: String): Int? = num(key)?.let {
-        if (it % 1.0 != 0.0 || it > Int.MAX_VALUE || it < Int.MIN_VALUE) throw Bad("$key must be an integer")
+        if (it % 1.0 != 0.0 || it > Int.MAX_VALUE || it < Int.MIN_VALUE) throw Bad(tr("$key must be an integer", "${key}는 정수여야 해요"))
         it.toInt()
     }
 
     private fun JsonObject.long(key: String): Long? = when (val v = this[key]) {
         null, is JsonNull -> null
-        is JsonPrimitive -> v.longOrNull ?: throw Bad("$key must be an integer")
-        else -> throw Bad("$key must be an integer")
+        is JsonPrimitive -> v.longOrNull ?: throw Bad(tr("$key must be an integer", "${key}는 정수여야 해요"))
+        else -> throw Bad(tr("$key must be an integer", "${key}는 정수여야 해요"))
     }
 
     private fun JsonObject.bool(key: String): Boolean? = when (val v = this[key]) {
         null, is JsonNull -> null
-        is JsonPrimitive -> v.booleanOrNull ?: throw Bad("$key must be true/false")
-        else -> throw Bad("$key must be true/false")
+        is JsonPrimitive -> v.booleanOrNull ?: throw Bad(tr("$key must be true/false", "${key}는 true/false여야 해요"))
+        else -> throw Bad(tr("$key must be true/false", "${key}는 true/false여야 해요"))
     }
 }

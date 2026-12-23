@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phoneuse.i18n.tr
 import com.phoneuse.today.TodayKind
 import com.phoneuse.ui.theme.ButtonKind
 import com.phoneuse.ui.theme.IconBtn
@@ -46,17 +47,17 @@ internal fun TodayHomeHeader(date: String, editing: Boolean, ready: Boolean, onE
     Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         val hold = if (ready && !editing) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { startEdit() }) } else Modifier
         Column(Modifier.weight(1f).then(hold), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(if (editing) "Drag a tile or a corner" else date,
+            Text(if (editing) tr("Drag a tile or a corner", "위젯이나 모서리를 끌어 보세요") else date,
                 style = MonoStyle, fontSize = 12.5.sp, color = c.textSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (editing) "Edit Today" else "Today",
+            Text(if (editing) tr("Edit Today", "오늘 화면 편집") else tr("Today", "오늘 챙길 것"),
                 fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, color = c.text)
         }
         if (ready && !editing) {
             Box {
-                IconBtn(PuIcons.More, "More options for Today", { menu = true }, Modifier.size(48.dp).rotate(90f))
+                IconBtn(PuIcons.More, tr("More options for Today", "오늘 화면 더보기"), { menu = true }, Modifier.size(48.dp).rotate(90f))
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface) {
-                    DropdownMenuItem(text = { Text("Edit layout", color = c.text) }, onClick = { menu = false; onEdit() })
-                    DropdownMenuItem(text = { Text("Add widget", color = c.text) }, onClick = { menu = false; onAdd() })
+                    DropdownMenuItem(text = { Text(tr("Edit layout", "배치 편집"), color = c.text) }, onClick = { menu = false; onEdit() })
+                    DropdownMenuItem(text = { Text(tr("Add widget", "위젯 추가"), color = c.text) }, onClick = { menu = false; onAdd() })
                 }
             }
         }
@@ -71,9 +72,9 @@ internal fun TodayEditorFooter(selected: TodayKind?, onRemove: (TodayKind) -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selected != null) {
-            TextButton(onClick = { onRemove(selected) }) { Text("Remove", color = pu.text) }
+            TextButton(onClick = { onRemove(selected) }) { Text(tr("Remove", "제거"), color = pu.text) }
         }
-        PuButton("Add widget", onAdd, Modifier.weight(1f), kind = ButtonKind.OUTLINE)
-        PuButton("Done", onDone)
+        PuButton(tr("Add widget", "위젯 추가"), onAdd, Modifier.weight(1f), kind = ButtonKind.OUTLINE)
+        PuButton(tr("Done", "완료"), onDone)
     }
 }

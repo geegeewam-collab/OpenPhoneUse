@@ -2,6 +2,7 @@ package com.phoneuse.chat
 
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.cards.SourceLink
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.Serializable
 
 enum class MessageRole { USER, ASSISTANT }
@@ -10,7 +11,7 @@ enum class MessageRole { USER, ASSISTANT }
 data class StepLog(val text: String, val detail: String? = null, val observation: String? = null, val diagnostic: String? = null) {
     /** What an expanded row shows: the app's own lines, then the model's sentence on its own line, marked as the model's. */
     val detailText: String?
-        get() = detail?.let { own -> observation?.let { own + "\n" + "The assistant saw: $it" } ?: own }
+        get() = detail?.let { own -> observation?.let { own + "\n" + tr("The assistant saw: $it", "AI가 본 내용: $it") } ?: own }
 }
 
 /** A memory as a reply shows it: its id (to open or undo it) and its text at the time. */

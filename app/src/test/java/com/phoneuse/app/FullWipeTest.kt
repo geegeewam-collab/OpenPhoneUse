@@ -10,14 +10,14 @@ class FullWipeTest {
         val ran = mutableListOf<String>()
         val failed = FullWipe.runParts(
             listOf(
-                "Chat" to { ran += "Chat" },
-                "Memory" to { throw IllegalStateException("disk") },
-                "Routines" to { ran += "Routines" },
+                "대화" to { ran += "대화" },
+                "기억" to { throw IllegalStateException("disk") },
+                "루틴" to { ran += "루틴" },
             ),
         )
-        assertEquals(listOf("Chat", "Routines"), ran)
-        assertEquals(listOf("Memory"), failed)
-        assertEquals("Erased all chats and memories", FullWipe.resultText(emptyList()))
-        assertEquals("Sun부를 지우지 못했어요: Memory, Routines", FullWipe.resultText(listOf("Memory", "Routines")))
+        assertEquals(listOf("대화", "루틴"), ran)
+        assertEquals(listOf("기억"), failed)
+        assertEquals("모든 대화와 기억을 지웠어요", FullWipe.resultText(emptyList()))
+        assertEquals("일부를 지우지 못했어요: 기억, 루틴", FullWipe.resultText(listOf("기억", "루틴")))
     }
 }

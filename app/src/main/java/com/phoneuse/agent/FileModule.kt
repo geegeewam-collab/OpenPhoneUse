@@ -1,6 +1,7 @@
 package com.phoneuse.agent
 
 import com.phoneuse.files.FileToolException
+import com.phoneuse.i18n.tr
 import com.phoneuse.files.FileTools
 import com.phoneuse.model.ToolSpec
 import com.phoneuse.risk.RiskCategory
@@ -83,8 +84,8 @@ internal class FileModule(private val files: FileTools?, private val gate: UserG
         fun trashSummary(paths: List<String>): String {
             val shown = paths.take(MAX_SHOWN).joinToString(", ") { clip(it) }
             val extra = paths.size - MAX_SHOWN
-            val more = if (extra > 0) " (+$extra more)" else ""
-            return TRASH_EN + shown + more
+            val more = if (extra > 0) tr(" (+$extra more)", "(외 ${extra}개)") else ""
+            return tr(TRASH_EN, TRASH_KO) + shown + more
         }
 
         /** Paths and the count of paths not listed, or null when [summary] is not a trash summary. */

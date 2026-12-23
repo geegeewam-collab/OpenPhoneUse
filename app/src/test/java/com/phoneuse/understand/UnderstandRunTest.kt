@@ -47,22 +47,22 @@ class UnderstandRunTest {
     }
 
     private fun post(key: String, title: String, text: String, pkg: String = "com.x") {
-        sql.exec(NotificationSql.UPSERT, listOf(key, pkg, "App", title, text, now, 0))
+        sql.exec(NotificationSql.UPSERT, listOf(key, pkg, "앱", title, text, now, 0))
         store.noteArrival(key, now, changed = false)
     }
 
     private fun starbucks() {
-        post("sms", "15888900", "삼성카드 승인 4,500원 Sun시불 스타벅스강남")
+        post("sms", "15888900", "삼성카드 승인 4,500원 일시불 스타벅스강남")
         post("card", "삼성카드", "승인 4,500원 스타벅스 강남점")
-        post("pay", "Sat스페이", "Payment Done | 스타벅스 4,500원")
-        post("bank", "KB스타뱅킹", "출Fri 4,500원 Sat스페이")
+        post("pay", "토스페이", "결제 완료 | 스타벅스 4,500원")
+        post("bank", "KB스타뱅킹", "출금 4,500원 토스페이")
         now += 30_000
     }
 
     private val starbucksAnswer = """{"items":[
         {"i":0,"kind":"spend","amount":"4,500","currency":"KRW","merchant":"스타벅스","instrument":"삼성카드","sender":"business","needs_reply":false,"summary":"스타벅스 4,500원"},
         {"i":1,"kind":"spend","amount":"4,500","currency":"KRW","merchant":"스타벅스","same_as":{"item":0},"sender":"business","needs_reply":false,"summary":"s"},
-        {"i":2,"kind":"spend","amount":"4,500","currency":"KRW","merchant":"스타벅스","instrument":"Sat스페이","same_as":{"item":0},"sender":"business","needs_reply":false,"summary":"s"},
+        {"i":2,"kind":"spend","amount":"4,500","currency":"KRW","merchant":"스타벅스","instrument":"토스페이","same_as":{"item":0},"sender":"business","needs_reply":false,"summary":"s"},
         {"i":3,"kind":"spend","amount":"4,500","currency":"KRW","same_as":{"item":2},"sender":"business","needs_reply":false,"summary":"s"}]}"""
 
     private fun statuses() = sql.query("SELECT status FROM notification_facts ORDER BY key") { it.string(0) }
@@ -192,10 +192,10 @@ class UnderstandRunTest {
     }
 
     @Test fun missingItemFailsOnlyThatKey() = runBlocking {
-        post("a", "엄마", "Evening 먹고 오니?")
-        post("b", "광고", "Today만 50% 할인")
+        post("a", "엄마", "저녁 먹고 오니?")
+        post("b", "광고", "오늘만 50% 할인")
         now += 30_000
-        val answer = """{"items":[{"i":0,"kind":"message","sender":"person","needs_reply":true,"summary":"엄마: Evening"}]}"""
+        val answer = """{"items":[{"i":0,"kind":"message","sender":"person","needs_reply":true,"summary":"엄마: 저녁"}]}"""
         assertEquals(RunResult.Done(1, more = false), UnderstandRun(Deps(FakeModel { answer })).once())
         assertEquals(listOf("done", "pending"), statuses())
         assertEquals(listOf(0L, 1L), sql.query("SELECT attempts FROM notification_facts ORDER BY key") { it.long(0) })
@@ -213,9 +213,9 @@ class UnderstandRunTest {
     }
 
     @Test fun inventedAmountIsNotSpending() = runBlocking {
-        post("step", "Sat스", "만View 5,000걸음 달성! 10원 받기", pkg = "viva.republica.toss")
+        post("step", "토스", "만보기 5,000걸음 달성! 10원 받기", pkg = "viva.republica.toss")
         now += 30_000
-        val answer = """{"items":[{"i":0,"kind":"spend","amount":"4,500","currency":"KRW","merchant":"Sat스","sender":"business","needs_reply":false,"summary":"x"}]}"""
+        val answer = """{"items":[{"i":0,"kind":"spend","amount":"4,500","currency":"KRW","merchant":"토스","sender":"business","needs_reply":false,"summary":"x"}]}"""
         UnderstandRun(Deps(FakeModel { answer })).once()
         assertEquals(0, sql.query("SELECT id FROM money_events") { it.long(0) }.size)
         assertEquals(listOf("other"), sql.query("SELECT kind FROM notification_facts") { it.string(0) })

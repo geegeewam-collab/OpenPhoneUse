@@ -46,14 +46,14 @@ class RoutineEngineTest {
     @Test
     fun lockedRoutineNotifies() {
         val locked = EngineState(locked = true)
-        val device = routine(action = RoutineAction.Ask("Silent으로", needsDevice = true))
+        val device = routine(action = RoutineAction.Ask("무음으로", needsDevice = true))
         assertEquals(Decision.NOTIFY_LOCKED, RoutineEngine.shouldRun(device, due, now, locked))
         // Even while the runner is busy, a locked phone asks for an unlock first.
         assertEquals(Decision.NOTIFY_LOCKED, RoutineEngine.shouldRun(device, due, now, locked.copy(runnerBusy = true)))
         assertEquals(Decision.NOTIFY_LOCKED, RoutineEngine.shouldRun(routine(action = RoutineAction.OpenApp("com.spotify.music")), due, now, locked))
         // Without the device, a run while locked is fine.
         assertEquals(Decision.RUN, RoutineEngine.shouldRun(routine(), due, now, locked))
-        // "Only when unlocked" only: skipped, not a nudge.
+        // "잠금 풀려 있을 때" only: skipped, not a nudge.
         assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(routine(conditions = Conditions(onlyWhenUnlocked = true)), due, now, locked))
     }
 
@@ -76,7 +76,7 @@ class RoutineEngineTest {
             RoutineEngine.shouldRun(routine(charger, action = RoutineAction.Notify("x"), conditions = noCooldown, lastRunAt = twoMinutesAgo), plug, now, idle),
         )
         assertEquals(Decision.RUN, RoutineEngine.shouldRun(routine(conditions = noCooldown, lastRunAt = twoMinutesAgo), due, now, idle))
-        // "Once a day": once per calendar day, not 24 hours.
+        // "하루 한 번": once per calendar day, not 24 hours.
         val onceADay = Conditions(cooldownMin = Conditions.ONCE_A_DAY)
         val earlierToday = now.withHour(1).toInstant().toEpochMilli()
         val lateYesterday = now.minusDays(1).withHour(23).toInstant().toEpochMilli()
@@ -103,26 +103,26 @@ class RoutineEngineTest {
     @Test
     fun notificationTriggerMatchesPackageAndKeyword() {
         fun posted(pkg: String, title: String?, text: String?) = RoutineEvent.NotificationPosted(pkg, title, text, 0)
-        val parcel = routine(Trigger.Notification("com.samsung.android.messaging", "Parcels"))
-        assertEquals(Decision.RUN, RoutineEngine.shouldRun(parcel, posted("com.samsung.android.messaging", "CJ대한통운", "고객님의 Parcels가 Today Delivered합니다"), now, idle))
+        val parcel = routine(Trigger.Notification("com.samsung.android.messaging", "택배"))
+        assertEquals(Decision.RUN, RoutineEngine.shouldRun(parcel, posted("com.samsung.android.messaging", "CJ대한통운", "고객님의 택배가 오늘 도착합니다"), now, idle))
         // Another app, or the right app without the keyword: no match.
-        assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(parcel, posted("com.kakao.talk", "CJ", "Parcels Delivered"), now, idle))
-        assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(parcel, posted("com.samsung.android.messaging", "엄마", "Evening 먹자"), now, idle))
+        assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(parcel, posted("com.kakao.talk", "CJ", "택배 도착"), now, idle))
+        assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(parcel, posted("com.samsung.android.messaging", "엄마", "저녁 먹자"), now, idle))
         // Keyword alone: any app, case and spacing ignored, title counts.
         val keyword = routine(Trigger.Notification(keyword = "Delivery"))
-        assertEquals(Decision.RUN, RoutineEngine.shouldRun(keyword, posted("com.coupang.mobile", "DELIVERY Done", null), now, idle))
-        val spaced = routine(Trigger.Notification(keyword = "Parcels Delivered"))
-        assertEquals(Decision.RUN, RoutineEngine.shouldRun(spaced, posted("x.y", null, "ParcelsArrive Notifications"), now, idle))
+        assertEquals(Decision.RUN, RoutineEngine.shouldRun(keyword, posted("com.coupang.mobile", "DELIVERY 완료", null), now, idle))
+        val spaced = routine(Trigger.Notification(keyword = "택배 도착"))
+        assertEquals(Decision.RUN, RoutineEngine.shouldRun(spaced, posted("x.y", null, "택배도착 알림"), now, idle))
         // Package alone: every notification of that app.
         val app = routine(Trigger.Notification("com.kakao.talk"))
-        assertEquals(Decision.RUN, RoutineEngine.shouldRun(app, posted("com.kakao.talk", "민Wed", "ㅎㅇ"), now, idle))
+        assertEquals(Decision.RUN, RoutineEngine.shouldRun(app, posted("com.kakao.talk", "민수", "ㅎㅇ"), now, idle))
         // The app's own notifications never start a routine (its results would loop).
         assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(keyword, posted(EngineState().ownPackage, "delivery", null), now, idle))
     }
 
     @Test
     fun placeExitFiresOnlyAfterEnter() {
-        val leave = routine(Trigger.Place("Work", 37.5, 127.0, 200, PlaceEdge.EXIT), id = 7)
+        val leave = routine(Trigger.Place("회사", 37.5, 127.0, 200, PlaceEdge.EXIT), id = 7)
         val exit = RoutineEvent.PlaceCrossed(7, PlaceEdge.EXIT)
         // Never seen inside (e.g. the geofence was just registered while away): no "left the office".
         assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(leave, exit, now, idle))
@@ -131,7 +131,7 @@ class RoutineEngineTest {
         assertEquals(Decision.RUN, RoutineEngine.shouldRun(leave, exit, now, EngineState(insidePlaces = setOf(7))))
         // Another routine's geofence: no match.
         assertEquals(Decision.SKIP_CONDITION, RoutineEngine.shouldRun(leave, RoutineEvent.PlaceCrossed(8, PlaceEdge.EXIT), now, EngineState(insidePlaces = setOf(7, 8))))
-        val arrive = routine(Trigger.Place("Work", 37.5, 127.0, 200, PlaceEdge.ENTER), id = 7)
+        val arrive = routine(Trigger.Place("회사", 37.5, 127.0, 200, PlaceEdge.ENTER), id = 7)
         assertEquals(Decision.RUN, RoutineEngine.shouldRun(arrive, RoutineEvent.PlaceCrossed(7, PlaceEdge.ENTER), now, idle))
         // The host's inside set follows every crossing.
         assertEquals(setOf(7L, 3L), RoutineEngine.afterCrossing(setOf(3), 7, PlaceEdge.ENTER))

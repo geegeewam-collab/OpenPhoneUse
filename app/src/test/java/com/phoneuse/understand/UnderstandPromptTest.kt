@@ -48,8 +48,8 @@ class UnderstandPromptTest {
     }
 
     @Test fun parcelFields() {
-        val r = UnderstandPrompt.parse(one("{\"i\":0,\"kind\":\"parcel\",\"parcel\":{\"carrier\":\"CJ대한통운\",\"tracking\":\"1234-5678-9012\",\"item\":\"운동Tue\",\"stage\":\"out_for_delivery\"},\"sender\":\"business\",\"needs_reply\":false}"), 1)!!
-        assertEquals(ParcelInfo("CJ대한통운", "123456789012", "운동Tue", ParcelStage.OUT_FOR_DELIVERY), r[0]!!.parcel)
+        val r = UnderstandPrompt.parse(one("{\"i\":0,\"kind\":\"parcel\",\"parcel\":{\"carrier\":\"CJ대한통운\",\"tracking\":\"1234-5678-9012\",\"item\":\"운동화\",\"stage\":\"out_for_delivery\"},\"sender\":\"business\",\"needs_reply\":false}"), 1)!!
+        assertEquals(ParcelInfo("CJ대한통운", "123456789012", "운동화", ParcelStage.OUT_FOR_DELIVERY), r[0]!!.parcel)
     }
 
     @Test fun sameAsEventAndItemAndCancels() {
@@ -84,14 +84,14 @@ class UnderstandPromptTest {
 
     @Test fun inputListsEveryNotificationWithIndexAndRecentEvents() {
         val batch = listOf(
-            StoredNotification("a", "com.kakao.talk", "카카오톡", "엄마", "Evening 먹고 오니?", 1_700_000_000_000L, false),
-            StoredNotification("b", "viva.republica.toss", "Sat스", "Sat스페이", "Payment Done | 스타벅스 4,500원", 1_700_000_060_000L, true),
+            StoredNotification("a", "com.kakao.talk", "카카오톡", "엄마", "저녁 먹고 오니?", 1_700_000_000_000L, false),
+            StoredNotification("b", "viva.republica.toss", "토스", "토스페이", "결제 완료 | 스타벅스 4,500원", 1_700_000_060_000L, true),
         )
         val recent = listOf(RecentEvent(12, NoticeKind.SPEND, 4500, "KRW", "스타벅스", "삼성카드", 1_700_000_000_000L, null, null))
         val text = UnderstandPrompt.input(batch, recent, ZoneId.of("Asia/Seoul"), "ko").joinToString("\n") { (it as InputItem.UserText).text }
         assertTrue(text.contains("[0]"))
         assertTrue(text.contains("[1]"))
-        assertTrue(text.contains("Evening 먹고 오니?"))
+        assertTrue(text.contains("저녁 먹고 오니?"))
         assertTrue(text.contains("viva.republica.toss"))
         assertTrue(text.contains("group"))
         assertTrue(text.contains("event 12"))

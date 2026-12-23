@@ -16,7 +16,7 @@ class LangTest {
 
     @Test fun testsRunInKorean() {
         assertTrue(Lang.korean)
-        assertEquals("Search", "Search")
+        assertEquals("검색", tr("Search", "검색"))
     }
 
     @Test fun anyOtherLanguageIsEnglish() {
@@ -24,7 +24,7 @@ class LangTest {
         assertFalse(Lang.isKorean(Locale.US))
         assertFalse(Lang.isKorean(Locale.JAPAN))
         Lang.korean = false
-        assertEquals("Search", "Search")
+        assertEquals("Search", tr("Search", "검색"))
         assertEquals("en", Lang.tag)
     }
 

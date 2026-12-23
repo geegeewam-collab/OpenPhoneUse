@@ -68,18 +68,18 @@ class ChatUserGateTest {
     @Test
     fun confirmTrueOnAllow() = runTest {
         val gate = ChatUserGate()
-        val allowed = async { gate.confirm(RiskCategory.MONEY, "Payment 1만원") }
+        val allowed = async { gate.confirm(RiskCategory.MONEY, "결제 1만원") }
         advanceUntilIdle()
         val card = gate.card.value as ChatCard.Confirm
         assertEquals(RiskCategory.MONEY, card.category)
-        assertEquals("Payment 1만원", card.summary)
-        gate.answer(card.id, "Allow")
+        assertEquals("결제 1만원", card.summary)
+        gate.answer(card.id, "허용")
         assertTrue(allowed.await())
         assertNull(gate.card.value)
 
-        val denied = async { gate.confirm(RiskCategory.DELETE, "Delete") }
+        val denied = async { gate.confirm(RiskCategory.DELETE, "삭제") }
         advanceUntilIdle()
-        gate.answer(gate.card.value!!.id, "Deny")
+        gate.answer(gate.card.value!!.id, "거부")
         assertFalse(denied.await())
     }
 
@@ -116,7 +116,7 @@ class ChatUserGateTest {
         handOff.cancel()
         advanceUntilIdle()
         assertNull(gate.card.value)
-        gate.answer(card.id, "Done") // answering a cancelled card is a no-op
+        gate.answer(card.id, "완료") // answering a cancelled card is a no-op
         assertNull(gate.card.value)
     }
 }

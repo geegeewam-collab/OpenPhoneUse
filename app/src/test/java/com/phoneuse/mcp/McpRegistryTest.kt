@@ -65,7 +65,7 @@ class McpRegistryTest {
         assertEquals(RiskCategory.DELETE, McpRisk.classify("trashItem", ""))
         assertEquals(RiskCategory.DELETE, McpRisk.classify("update_block", "Permanently deletes the block's children"))
         assertEquals(RiskCategory.MONEY, McpRisk.classify("createPayment", ""))
-        assertEquals(RiskCategory.MONEY, McpRisk.classify("checkout", "Payment를 Continue합니다"))
+        assertEquals(RiskCategory.MONEY, McpRisk.classify("checkout", "결제를 진행합니다"))
         assertEquals(RiskCategory.SEND, McpRisk.classify("notify", "메시지를 보내요"))
         assertNull(McpRisk.classify("search", "Search pages in order of relevance"))
         assertNull(McpRisk.classify("notion-fetch", "Retrieves a page or database"))

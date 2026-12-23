@@ -812,13 +812,13 @@ class OpenAiResponsesClientTest {
 
     @Test fun serializesDeveloperNote() = runBlocking {
         server.enqueue(ok())
-        client().next("i", listOf(InputItem.DeveloperText("Memory: x"), InputItem.UserText("hi")), emptyList())
+        client().next("i", listOf(InputItem.DeveloperText("기억: x"), InputItem.UserText("hi")), emptyList())
         val input = bodyOf(server.takeRequest())["input"]!!.jsonArray
         val dev = input[0].jsonObject
         assertEquals("developer", dev["role"]!!.jsonPrimitive.content)
         val part = dev["content"]!!.jsonArray[0].jsonObject
         assertEquals("input_text", part["type"]!!.jsonPrimitive.content)
-        assertEquals("Memory: x", part["text"]!!.jsonPrimitive.content)
+        assertEquals("기억: x", part["text"]!!.jsonPrimitive.content)
     }
 
     @Test fun reportsFirstByteAndFirstOutputTimes() = runBlocking {

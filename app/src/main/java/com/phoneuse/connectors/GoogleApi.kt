@@ -1,5 +1,6 @@
 package com.phoneuse.connectors
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.agent.ToolResult
 import com.phoneuse.agent.UserGate
 import com.phoneuse.cards.DraftCard
@@ -78,7 +79,7 @@ class GoogleApi(
     suspend fun createDraft(to: String, subject: String, body: String): String {
         val payload = buildJsonObject { putJsonObject("message") { put("raw", raw(to, subject, body)) } }
         val reply = sendJson(gmail("users/me/drafts").build(), payload)
-        return reply.str("id") ?: throw GoogleApiException("Didn't receive a draft id")
+        return reply.str("id") ?: throw GoogleApiException(tr("Didn't receive a draft id", "초안 id를 받지 못했어요"))
     }
 
     suspend fun sendDraft(draftId: String): String? {
@@ -119,7 +120,7 @@ class GoogleApi(
 
     private fun drive(path: String): HttpUrl.Builder = "$driveBase/$path".toHttpUrl().newBuilder()
 
-    private fun seg(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { throw GoogleApiException("The id is invalid") }
+    private fun seg(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { throw GoogleApiException(tr("The id is invalid", "id가 올바르지 않아요")) }
 
     private suspend fun getJson(url: HttpUrl): JsonObject = parse(execute(Request.Builder().url(url).get()))
 
@@ -130,7 +131,7 @@ class GoogleApi(
     private fun parse(text: String): JsonObject = try {
         json.parseToJsonElement(text).jsonObject
     } catch (e: Exception) {
-        throw GoogleApiException("Couldn't read the Google response")
+        throw GoogleApiException(tr("Couldn't read the Google response", "Google 응답을 읽을 수 없어요"))
     }
 
     /**
@@ -142,26 +143,26 @@ class GoogleApi(
         val request = try {
             builder.header("Authorization", "Bearer $bearer").build()
         } catch (e: IllegalArgumentException) {
-            throw GoogleApiException("The Google credentials are invalid")
+            throw GoogleApiException(tr("The Google credentials are invalid", "Google 인증 값이 올바르지 않아요"))
         }
         return try {
             http.callCancellable(request) { r, _ ->
                 if (!r.isSuccessful) {
                     val why = when (r.code) {
-                        401 -> "Authentication expired"
-                        403 -> "No permission (check the scope or that the API is enabled)"
-                        404 -> "Not found"
-                        429 -> "Too many requests"
-                        else -> "Error"
+                        401 -> tr("Authentication expired", "인증이 만료됐어요")
+                        403 -> tr("No permission (check the scope or that the API is enabled)", "권한이 없어요(범위 또는 API 사용 설정 확인)")
+                        404 -> tr("Not found", "찾을 수 없어요")
+                        429 -> tr("Too many requests", "요청이 너무 많아요")
+                        else -> tr("Error", "오류")
                     }
                     throw GoogleApiException("Google API $why (HTTP ${r.code})", r.code)
                 }
                 if (prefixOnly) r.readPrefix(maxBytes) else r.readCapped(maxBytes)
             }
         } catch (e: TooLargeException) {
-            throw GoogleApiException("The Google response is too large")
+            throw GoogleApiException(tr("The Google response is too large", "Google 응답이 너무 커요"))
         } catch (e: IOException) {
-            throw GoogleApiException("Couldn't reach Google because of a network error")
+            throw GoogleApiException(tr("Couldn't reach Google because of a network error", "네트워크 오류로 Google에 연결할 수 없어요"))
         }
     }
 

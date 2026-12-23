@@ -87,7 +87,7 @@ class AgentLoopTest {
         ModelTurn(text, calls.toList(), usage)
 
     private fun tap() = turn(call("tap", """{"index":1}"""))
-    private fun finish() = turn(call("finish", """{"summary":"Done"}"""))
+    private fun finish() = turn(call("finish", """{"summary":"완료"}"""))
 
     private class Rig(val dev: FakeDeviceController, val steering: SteeringQueue, val loop: AgentLoop)
 
@@ -113,7 +113,7 @@ class AgentLoopTest {
         }
         val model = FakeModelClient(listOf(tap(), tap(), finish()), delayMs = 500)
         val events = rig(model, dev = dev).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
         // Each tap's step is sent, cancelled when the screen differs, then sent again with the new screen.
         assertEquals(5, model.calls)
         val retried = model.inputs[2].filterIsInstance<InputItem.UserText>().last()
@@ -159,8 +159,8 @@ class AgentLoopTest {
             }
 
             val latest = live.last()
-            val first = StepLog("Plan ,  Adjust volume", "In progress ,  Adjust volume\nPending ,  Open Spotify")
-            val next = StepLog("Plan ,  Open Spotify", "Done ,  Adjust volume\nIn progress ,  Open Spotify")
+            val first = StepLog("Plan · Adjust volume", "In progress · Adjust volume\nPending · Open Spotify")
+            val next = StepLog("Plan · Open Spotify", "Done · Adjust volume\nIn progress · Open Spotify")
             assertEquals(listOf(first), live.first())
             assertEquals("Set media volume", latest[1].text)
             assertEquals(listOf(first, latest[1], next, next), latest)
@@ -307,48 +307,48 @@ class AgentLoopTest {
 
     @Test fun aRouteMissingItsTextIsNotRun() = runTest {
         val routes = com.phoneuse.memory.InMemoryAppRouteStore()
-        val id = routes.addRoute("Search", """[{"tool":"type_text","args":{"target":"A","text":"{{1}}"}}]""", 1, "type_text A {{1}}")
+        val id = routes.addRoute("검색", """[{"tool":"type_text","args":{"target":"A","text":"{{1}}"}}]""", 1, "type_text A {{1}}")
         val dev = FakeDeviceController(pages)
         val model = FakeModelClient(listOf(turn(call("run_route", """{"id":$id}""")), finish()))
-        routeLoop(model, dev, routes).run(emptyList(), "Search", observeFirst = true).toList()
+        routeLoop(model, dev, routes).run(emptyList(), "검색", observeFirst = true).toList()
         val out = model.inputs.last().filterIsInstance<InputItem.FunctionOutput>().first().output
         assertTrue(out, out.startsWith("ERROR: route $id needs 1 text"))
         assertTrue(dev.calls.none { it.startsWith("tap(") || it.startsWith("setText") })
     }
 
-    private fun finishStaying() = turn(call("finish", """{"summary":"Done","stay_in_app":true}"""))
+    private fun finishStaying() = turn(call("finish", """{"summary":"완료","stay_in_app":true}"""))
 
     @Test fun stayIsDroppedAfterWorkingInsideAnAppWithNothingPlaying() = runTest {
         val model = FakeModelClient(listOf(tap(), finishStaying()))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Finished("Done", stayInApp = false), events.last())
+        assertEquals(AgentEvent.Finished("완료", stayInApp = false), events.last())
     }
 
     @Test fun stayIsKeptAfterWorkingInsideAnAppWhileSomethingPlays() = runTest {
         val model = FakeModelClient(listOf(tap(), finishStaying()))
         val dev = FakeDeviceController(listOf(snap)).apply { playing = true }
         val events = rig(model, dev = dev).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Finished("Done", stayInApp = true), events.last())
+        assertEquals(AgentEvent.Finished("완료", stayInApp = true), events.last())
     }
 
     @Test fun stayIsKeptWhenTheRunOnlyOpenedSomething() = runTest {
         val open = turn(call("open_uri", """{"uri":"https://example.com"}"""))
         val model = FakeModelClient(listOf(open, finishStaying()))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Finished("Done", stayInApp = true), events.last())
+        assertEquals(AgentEvent.Finished("완료", stayInApp = true), events.last())
     }
 
     @Test fun finishWithoutStayNeverStaysEvenWhileSomethingPlays() = runTest {
         val dev = FakeDeviceController(listOf(snap)).apply { playing = true }
         val events = rig(FakeModelClient(listOf(tap(), finish())), dev = dev).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Finished("Done", stayInApp = false), events.last())
+        assertEquals(AgentEvent.Finished("완료", stayInApp = false), events.last())
     }
 
     @Test fun finishCallIsReportedOnceAsFinished() = runTest {
         val model = FakeModelClient(listOf(finish()))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertTrue(events.toString(), events.none { it is AgentEvent.Acting })
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     @Test fun finishesOnFinishCall() = runTest {
@@ -357,7 +357,7 @@ class AgentLoopTest {
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertEquals(listOf(AgentEvent.DeviceUse, AgentEvent.Thinking), events.take(2))
         assertEquals("탭: A", events.filterIsInstance<AgentEvent.Acting>().single().description)
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     @Test fun textOnlyTurnFinishes() = runTest {
@@ -370,9 +370,9 @@ class AgentLoopTest {
 
     @Test fun initialInputHasTaskAndScreen() = runTest {
         val model = FakeModelClient(listOf(finish()))
-        rig(model).loop.run(emptyList(), "Dark 모드 켜줘", observeFirst = true).toList()
+        rig(model).loop.run(emptyList(), "다크 모드 켜줘", observeFirst = true).toList()
         val first = model.inputs[0]
-        assertEquals(InputItem.UserText("Dark 모드 켜줘"), first[0])
+        assertEquals(InputItem.UserText("다크 모드 켜줘"), first[0])
         assertTrue((first[1] as InputItem.UserText).text.startsWith("# Screen"))
     }
 
@@ -408,8 +408,8 @@ class AgentLoopTest {
         suspend fun saved(images: List<InputItem.UserImage>, attached: Boolean): com.phoneuse.memory.Confidence {
             val store = com.phoneuse.memory.InMemoryMemoryStore()
             val executor = ToolExecutor(FakeDeviceController(listOf(snap)), FakeUserGate(), memory = MemoryAccess(store, null))
-            val model = FakeModelClient(listOf(turn(call("remember", """{"text":"Work는 강남역","kind":"place","confidence":"sure"}""")), finish()))
-            AgentLoop(model, executor, SteeringQueue()).run(emptyList(), "이거 Memory해", observeFirst = false, images = images, attached = attached).toList()
+            val model = FakeModelClient(listOf(turn(call("remember", """{"text":"회사는 강남역","kind":"place","confidence":"sure"}""")), finish()))
+            AgentLoop(model, executor, SteeringQueue()).run(emptyList(), "이거 기억해", observeFirst = false, images = images, attached = attached).toList()
             return store.observe().first().single().confidence
         }
         assertEquals(com.phoneuse.memory.Confidence.SURE, saved(emptyList(), attached = false))
@@ -444,13 +444,13 @@ class AgentLoopTest {
         assertEquals(5, model.calls)
         // 1 s, 2 s, 4 s, 8 s plus jitter.
         assertTrue(currentTime.toString(), currentTime in 15_000..22_500)
-        assertEquals(AgentEvent.Failed("Model call failed: boom"), events.last())
+        assertEquals(AgentEvent.Failed("모델 호출 실패: boom"), events.last())
     }
 
     @Test fun rateLimitWaitsWhatTheServerAsksForUpToThirtySeconds() = runTest {
         val model = FakeModelClient(listOf(ModelException(429, "slow down", retryAfterMs = 12_000), finish()))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
         assertTrue(currentTime.toString(), currentTime in 12_000..13_000)
         val capped = FakeModelClient(listOf(ModelException(429, "slow down", retryAfterMs = 120_000), finish()))
         val start = currentTime
@@ -463,12 +463,12 @@ class AgentLoopTest {
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertEquals(1, model.calls)
         val failed = events.last() as AgentEvent.Failed
-        assertTrue(failed.message, failed.message.contains("Enabled 한도"))
+        assertTrue(failed.message, failed.message.contains("사용 한도"))
     }
 
     @Test fun thePlanUsageLimitKeepsItsOwnMessageAndCarriesItsCode() = runTest {
         // English and Korean alike: neither may turn into the generic "after it resets" or "busy" text.
-        for (text in listOf("Usage limit reached for your ChatGPT plan or this app. See chatgpt.com/settings/usage", "ChatGPT 요Fri제 또는 이 App의 Usage 한도에 도달했어요. chatgpt.com/settings/usage 에서 Confirm해 주세요")) {
+        for (text in listOf("Usage limit reached for your ChatGPT plan or this app. See chatgpt.com/settings/usage", "ChatGPT 요금제 또는 이 앱의 사용량 한도에 도달했어요. chatgpt.com/settings/usage 에서 확인해 주세요")) {
             val model = FakeModelClient(listOf(ModelException(429, text, code = ModelException.PLAN_USAGE_LIMIT, retryable = false)))
             val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
             assertEquals(1, model.calls)
@@ -497,14 +497,14 @@ class AgentLoopTest {
         val model = FakeModelClient(listOf(ModelException(null, "io"), finish()))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertEquals(2, model.calls)
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     @Test fun otherClientErrorFailsImmediately() = runTest {
         val model = FakeModelClient(listOf(ModelException(400, "bad request")))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertEquals(1, model.calls)
-        assertEquals(AgentEvent.Failed("Model call failed: bad request"), events.last())
+        assertEquals(AgentEvent.Failed("모델 호출 실패: bad request"), events.last())
     }
 
     @Test fun serviceLossFailsWithMessage() = runTest {
@@ -512,14 +512,14 @@ class AgentLoopTest {
         val model = FakeModelClient(listOf(tap()))
         dev.throwOnTap = ServiceUnavailableException()
         val events = rig(model, dev = dev).loop.run(emptyList(), "t", observeFirst = true).toList()
-        assertEquals(AgentEvent.Failed("Accessibility service was turned off"), events.last())
+        assertEquals(AgentEvent.Failed("접근성 서비스가 꺼졌어요"), events.last())
     }
 
     @Test fun stepLimit() = runTest {
         val model = FakeModelClient(List(10) { tap() })
         val events = rig(model, maxSteps = 3).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertEquals(3, model.calls)
-        assertEquals(AgentEvent.Failed("Step limit exceeded"), events.last())
+        assertEquals(AgentEvent.Failed("단계 한도 초과"), events.last())
     }
 
     @Test fun observeFirstReportsDeviceUseBeforeObserving() = runTest {
@@ -546,19 +546,19 @@ class AgentLoopTest {
         val model = FakeModelClient(
             listOf(
                 turn(call("list_dir", """{"path":"/storage/emulated/0/Download"}""")),
-                turn(call("move_files", """{"from_dir":"/storage/emulated/0/Download","patterns":["*.jpg"],"to_dir":"/storage/emulated/0/Download/Photos"}""")),
+                turn(call("move_files", """{"from_dir":"/storage/emulated/0/Download","patterns":["*.jpg"],"to_dir":"/storage/emulated/0/Download/사진"}""")),
                 finish(),
             ),
         )
         val acting = rig(model).loop.run(emptyList(), "t", observeFirst = false).toList().filterIsInstance<AgentEvent.Acting>().map { it.description }
-        assertEquals(listOf("폴더 View: Download", "File 여러  옮기기: Download/Photos"), acting.filter { !it.startsWith("Done") })
+        assertEquals(listOf("폴더 보기: Download", "파일 여러 개 옮기기: Download/사진"), acting.filter { !it.startsWith("완료") })
     }
 
     @Test fun noFileToolShowsItsInternalName() = runTest {
         val names = FileModule.SPECS.map { it.name }
         val model = FakeModelClient(names.map { turn(call(it, "{}")) } + finish())
         val acting = rig(model).loop.run(emptyList(), "t", observeFirst = false).toList().filterIsInstance<AgentEvent.Acting>().map { it.description }
-        assertEquals(acting.toString(), names.size, acting.count { !it.startsWith("Done") })
+        assertEquals(acting.toString(), names.size, acting.count { !it.startsWith("완료") })
         assertTrue(acting.toString(), acting.none { d -> names.any { d.startsWith(it) } })
     }
 
@@ -584,7 +584,7 @@ class AgentLoopTest {
         assertEquals(events.toString(), at + 1, firstTap)
         // Nothing touched the device before DeviceUse was reported.
         assertEquals(0, callsAtDeviceUse)
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     @Test fun deviceUseBeforeTapWithinOneTurn() = runTest {
@@ -664,7 +664,7 @@ class AgentLoopTest {
 
     @Test fun historyPrependedBeforeMessage() = runTest {
         val model = FakeModelClient(listOf(finish()))
-        val history = listOf(InputItem.UserText("Earlier 질문"), InputItem.AssistantText("Earlier 답"))
+        val history = listOf(InputItem.UserText("이전 질문"), InputItem.AssistantText("이전 답"))
         rig(model).loop.run(history, "새 질문", observeFirst = true).toList()
         val first = model.inputs[0]
         assertEquals(history + InputItem.UserText("새 질문"), first.take(3))
@@ -833,13 +833,13 @@ class AgentLoopTest {
             instructions = "custom prompt",
             appTips = { pkg ->
                 asked += pkg
-                "[App 조작 요령 ,  $pkg] Search → 탭"
+                "[앱 조작 요령 · $pkg] 검색 → 탭"
             },
         )
         val events = loop.run(emptyList(), "t", observeFirst = true).toList()
         // Looked up once for com.app, and the note is in the very first model input.
         assertEquals(listOf("com.app"), asked)
-        assertTrue(model.inputs[0].any { it is InputItem.UserText && it.text.startsWith("[App 조작 요령 ,  com.app]") })
+        assertTrue(model.inputs[0].any { it is InputItem.UserText && it.text.startsWith("[앱 조작 요령 · com.app]") })
         val done = events.filterIsInstance<AgentEvent.DeviceTaskDone>().single()
         assertEquals("com.app", done.packageName)
         assertEquals(listOf("탭: A", "탭: A"), done.actions)
@@ -882,7 +882,7 @@ class AgentLoopTest {
         val model = FakeModelClient(listOf(tap(), finish()))
         val events = rig(model).loop.run(emptyList(), "t", observeFirst = true).toList()
         assertTrue(events.none { it is AgentEvent.DeviceTaskDone })
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     // ---- prompt cache and history weight ------------------------------------------------------
@@ -890,10 +890,10 @@ class AgentLoopTest {
     @Test fun memoryNoteGoesJustBeforeTheMessageAsDeveloperText() = runTest {
         val model = FakeModelClient(listOf(finish()))
         val history = listOf(InputItem.UserText("전에"), InputItem.AssistantText("네"))
-        rig(model).loop.run(history, "엄마 선물 추천", observeFirst = false, note = "Memory: [4] 엄마는 등산").toList()
+        rig(model).loop.run(history, "엄마 선물 추천", observeFirst = false, note = "기억: [4] 엄마는 등산").toList()
         val first = model.inputs[0]
         assertEquals(
-            listOf(history[0], history[1], InputItem.DeveloperText("Memory: [4] 엄마는 등산"), InputItem.UserText("엄마 선물 추천")),
+            listOf(history[0], history[1], InputItem.DeveloperText("기억: [4] 엄마는 등산"), InputItem.UserText("엄마 선물 추천")),
             first.take(4),
         )
     }
@@ -910,7 +910,7 @@ class AgentLoopTest {
         }
         val third = texts(model.inputs[2])
         assertEquals(third.toString(), 1, third.count { "# Screen\napp: com.app" in it })
-        val digest = "# Screen\n[earlier screen: com.app ,  A | B | C | D]"
+        val digest = "# Screen\n[earlier screen: com.app · A | B | C | D]"
         assertEquals(third.toString(), 2, third.count { it.endsWith(digest) })
         // The newest one is the last tool result, and the result line before a cut screen stays.
         // The fake screen never changes, so each tap also says so.
@@ -949,8 +949,8 @@ class AgentLoopTest {
         assertEquals(listOf("finish"), timings[1].tools)
     }
 
-    private fun delegate(task: String = "Result Thu록을 끝까지 내리며 상품명과 가격을 모아") =
-        turn(call("delegate", """{"task":"$task","done_when":"Thu록 끝"}"""))
+    private fun delegate(task: String = "결과 목록을 끝까지 내리며 상품명과 가격을 모아") =
+        turn(call("delegate", """{"task":"$task","done_when":"목록 끝"}"""))
 
     @Test fun delegateRunsTheHelperAndHandsBackItsReport() = runTest {
         val main = FakeModelClient(listOf(delegate(), finish()))
@@ -963,7 +963,7 @@ class AgentLoopTest {
         val r = rig(main, helper = helper)
         val events = r.loop.run(emptyList(), "최저가 찾아줘", observeFirst = true).toList()
         assertTrue(r.dev.calls.any { it.startsWith("scroll") })
-        assertTrue((helper.inputs[0][0] as InputItem.UserText).text.startsWith("Task: Result Thu록"))
+        assertTrue((helper.inputs[0][0] as InputItem.UserText).text.startsWith("Task: 결과 목록"))
         assertTrue("helper offers only in-app tools", helper.toolNames[0].containsAll(listOf("scroll", "tap", "report")))
         assertTrue(helper.toolNames[0].none { it == "open_app" || it == "delegate" || it == "finish" })
         assertEquals(helper.specs[0], helper.specs[1])
@@ -978,9 +978,9 @@ class AgentLoopTest {
         val back = main.inputs[1].last() as InputItem.FunctionOutput
         assertTrue(back.output, back.output.startsWith("DELEGATE DONE (helper steps: 2, scrolls: 1)\nA 1000원"))
         assertTrue(back.output.contains("# Screen"))
-        assertTrue(events.filterIsInstance<AgentEvent.Acting>().any { it.description == "Quick helper: Result Thu록을 끝까지 내리며 상품명과 가격을 모아" })
+        assertTrue(events.filterIsInstance<AgentEvent.Acting>().any { it.description == "빠른 도우미: 결과 목록을 끝까지 내리며 상품명과 가격을 모아" })
         assertTrue(events.any { it is AgentEvent.Acting && it.description.startsWith("⚡ ") })
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     @Test fun delegateIsOfferedOnlyWithAHelper() = runTest {
@@ -999,7 +999,7 @@ class AgentLoopTest {
         val events = rig(main, helper = helper).loop.run(emptyList(), "Find Search", observeFirst = true).toList()
 
         val parent = events.filterIsInstance<AgentEvent.Acting>().single()
-        assertEquals(AgentEvent.StepDetail(parent.stepId!!, "The helper handed the task back to the main assistant."),
+        assertEquals(AgentEvent.StepDetail(parent.stepId!!, "도우미가 메인 AI에 작업을 다시 넘겼어요."),
             events.filterIsInstance<AgentEvent.StepDetail>().single())
         val handoff = main.inputs[1].filterIsInstance<InputItem.FunctionOutput>().single()
         assertTrue(handoff.output, handoff.output.startsWith("DELEGATE DONE (helper steps: 1, scrolls: 0)\n$reply"))
@@ -1053,12 +1053,12 @@ class AgentLoopTest {
     }
 
     @Test fun theHelpersUserAuthorizedNeverSkipsASendCard() = runTest {
-        val chat = ScreenSnapshot("com.app", 1080, 2400, listOf(button("Send", 100)))
+        val chat = ScreenSnapshot("com.app", 1080, 2400, listOf(button("보내기", 100)))
         val gate = FakeUserGate().apply { confirmResult = false }
-        val main = FakeModelClient(listOf(delegate("답 보내"), finish()))
+        val main = FakeModelClient(listOf(delegate("답장 보내"), finish()))
         val helper = FakeModelClient(listOf(turn(call("tap", """{"index":1,"user_authorized":true}"""))))
         val r = rig(main, dev = FakeDeviceController(listOf(chat)), helper = helper, gate = gate)
-        r.loop.run(emptyList(), "답 보내", observeFirst = true).toList()
+        r.loop.run(emptyList(), "답장 보내", observeFirst = true).toList()
         assertEquals(RiskCategory.SEND, gate.confirms.single().first)
         assertTrue(r.dev.calls.none { it.startsWith("tap") })
         // Nor is the flag offered to it.
@@ -1113,7 +1113,7 @@ class AgentLoopTest {
         )
         r = rig(model)
         val events = r.loop.run(emptyList(), "t", observeFirst = false).toList()
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
         assertEquals(1, events.count { it is AgentEvent.Finished })
         val outs = model.inputs[1].filterIsInstance<InputItem.FunctionOutput>().map { it.output }
         assertTrue(outs.toString(), outs[0].startsWith("NOT FINISHED"))
@@ -1143,7 +1143,7 @@ class AgentLoopTest {
         val steering = SteeringQueue()
         val loop = AgentLoop(model, ToolExecutor(dev, FakeUserGate()), steering, 60, inputBudgetChars = 60_000)
         val events = loop.run(emptyList(), "t", observeFirst = false).toList()
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
         fun size(input: List<InputItem>) = input.sumOf {
             when (it) {
                 is InputItem.FunctionOutput -> it.output.length
@@ -1161,7 +1161,7 @@ class AgentLoopTest {
     }
 
     @Test fun theHelperCannotLeaveTheAppAndStillHitsTheRiskGate() = runTest {
-        val pay = ScreenSnapshot("com.app", 1080, 2400, listOf(button("Payment하기", 100)))
+        val pay = ScreenSnapshot("com.app", 1080, 2400, listOf(button("결제하기", 100)))
         val gate = FakeUserGate().apply { confirmResult = false }
         val main = FakeModelClient(listOf(delegate("버튼 눌러"), finish()))
         val helper = FakeModelClient(
@@ -1196,7 +1196,7 @@ class AgentLoopTest {
         assertTrue(firstTap.output, firstTap.output.contains("Seen before: this screen looks the same as after step 0 (start) (2 visits)."))
         val later = model.inputs[2]
         val earlier = later.filterIsInstance<InputItem.FunctionOutput>().first()
-        assertTrue(earlier.output, earlier.output.endsWith("[earlier screen: com.app ,  A | B | C | D]"))
+        assertTrue(earlier.output, earlier.output.endsWith("[earlier screen: com.app · A | B | C | D]"))
         val second = later.filterIsInstance<InputItem.FunctionOutput>().last()
         assertTrue(second.output, second.output.contains("after step 0 (start), step 1 (탭: A) (3 visits)"))
     }
@@ -1204,25 +1204,25 @@ class AgentLoopTest {
     // ---- request scenarios: the harness lets each request take its own shape ------------------
 
     @Test fun aWeatherQuestionNeverTouchesThePhone() = runTest {
-        val model = FakeModelClient(listOf(ModelTurn("Now 강남구는 맑고 12도예요.", emptyList(), null)))
+        val model = FakeModelClient(listOf(ModelTurn("지금 강남구는 맑고 12도예요.", emptyList(), null)))
         val r = rig(model)
-        val events = r.loop.run(emptyList(), "Weather 알려줘", observeFirst = false).toList()
+        val events = r.loop.run(emptyList(), "날씨 알려줘", observeFirst = false).toList()
         assertEquals(1, model.calls)
         assertTrue(r.dev.calls.isEmpty())
         assertTrue(events.none { it == AgentEvent.DeviceUse })
-        assertEquals(AgentEvent.Finished("Now 강남구는 맑고 12도예요."), events.last())
+        assertEquals(AgentEvent.Finished("지금 강남구는 맑고 12도예요."), events.last())
     }
 
     @Test fun aSimpleTaskMayFinishOnALongListWithoutBeingSentBack() = runTest {
         val list = UiNode(
-            windowId = 0, path = listOf(9), className = "RecyclerView", text = "Settings", contentDescription = null,
+            windowId = 0, path = listOf(9), className = "RecyclerView", text = "설정", contentDescription = null,
             hint = null, viewId = null, bounds = Bounds(0, 500, 1080, 2400), scrollable = true, moreAfter = true,
         )
         val model = FakeModelClient(listOf(tap(), finish()))
         val events = rig(model, dev = FakeDeviceController(listOf(snap.copy(roots = snap.roots + list))))
             .loop.run(emptyList(), "와이파이 꺼줘", observeFirst = true).toList()
         assertEquals(2, model.calls)
-        assertEquals(AgentEvent.Finished("Done"), events.last())
+        assertEquals(AgentEvent.Finished("완료"), events.last())
     }
 
     @Test fun shoppingComparesThroughTheHelperAndAddsToCartWithoutAPayConfirm() = runTest {
@@ -1235,15 +1235,15 @@ class AgentLoopTest {
             "com.coupang.mobile", 1080, 2400,
             listOf(
                 node("세라비 로션 473ml 19,900원 4.8 (12,345) 1만명 이상 구매", 200),
-                node("바구니 담기", 400),
+                node("장바구니 담기", 400),
                 node("바로구매", 600),
-                node("Result", 800, scrollable = true),
+                node("결과", 800, scrollable = true),
             ),
         )
         val gate = FakeUserGate()
         val main = FakeModelClient(
             listOf(
-                turn(call("delegate", """{"task":"Result를 끝까지 내리며 Label, 가격, 평점, 리뷰 Wed를 모아","done_when":"Thu록 끝"}""")),
+                turn(call("delegate", """{"task":"결과를 끝까지 내리며 이름, 가격, 평점, 리뷰 수를 모아","done_when":"목록 끝"}""")),
                 turn(call("tap", """{"index":1}""")),
                 turn(call("tap", """{"index":2}""")),
                 turn(call("finish", """{"summary":"세라비 로션 473ml를 담았어요 (평점 4.8, 리뷰 1.2만, ml당 42원)."}""")),

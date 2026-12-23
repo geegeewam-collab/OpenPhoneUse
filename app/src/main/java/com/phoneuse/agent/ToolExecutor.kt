@@ -1,5 +1,6 @@
 package com.phoneuse.agent
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.chat.ForgottenMemory
 import com.phoneuse.chat.MemoryRef
@@ -557,7 +558,7 @@ class ToolExecutor(
                 if (gated == Gate.DENIED) return null
                 if (args.bool("submit") == true && !userAuthorized(args, now, index, text) &&
                     gated != Gate.CONFIRMED_SEND && !isSearchField(node) &&
-                    !confirmOnScreen(now, RiskCategory.SEND, "Type and send: " + quotedSend(text))
+                    !confirmOnScreen(now, RiskCategory.SEND, tr("Type and send: ", "입력 후 전송: ") + quotedSend(text))
                 ) {
                     return null
                 }
@@ -774,7 +775,7 @@ class ToolExecutor(
         if (count <= SEND_SHOWN_CHARS) return "\"$t\""
         val more = count - SEND_SHOWN_CHARS
         return "\"" + t.substring(0, t.offsetByCodePoints(0, SEND_SHOWN_CHARS)) + "…\"" +
-            " ($more more characters)"
+            tr(" ($more more characters)", " (${more}자 더 있음)")
     }
 
     /** Whitespace collapsed to single spaces, cut to [max] code points so emoji are never split. */

@@ -35,6 +35,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
+import com.phoneuse.i18n.tr
 
 /**
  * A grid of the user's saved prompts ([QuickTileStore]); a tap starts the prompt in the chat like a card button, so
@@ -93,7 +94,7 @@ private fun Grid(tiles: List<QuickTile>) {
             Box(
                 GlanceModifier.width(44.dp).fillMaxHeight().cornerRadius(20.dp).clickable(actionStartActivity(configIntent(context))),
                 contentAlignment = Alignment.Center,
-            ) { WidgetIcon(R.drawable.ic_widget_edit, GlanceTheme.colors.onSurfaceVariant, 18.dp, "Edit") }
+            ) { WidgetIcon(R.drawable.ic_widget_edit, GlanceTheme.colors.onSurfaceVariant, 18.dp, tr("Edit", "편집")) }
         }
     }
 }

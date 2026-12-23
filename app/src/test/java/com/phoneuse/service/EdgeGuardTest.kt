@@ -16,7 +16,7 @@ class EdgeGuardTest {
     }
 
     @Test fun aStartAtTheRightEdgeMovesInwardKeepingDirection() {
-        // A carousel swipe from the very edge would be read as Back가기.
+        // A carousel swipe from the very edge would be read as 뒤로가기.
         assertEquals(Stroke(979, 1200, 99, 1200), keep(Stroke(1075, 1200, 195, 1200)))
     }
 

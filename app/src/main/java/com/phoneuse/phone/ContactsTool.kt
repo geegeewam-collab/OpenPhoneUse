@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -45,7 +46,7 @@ class ContactsTool(private val source: ContactsSource) {
     }
 
     companion object {
-        val LABEL get() = "Contacts"
+        val LABEL get() = tr("Contacts", "연락처")
         val PERMISSIONS = listOf("android.permission.READ_CONTACTS")
         const val MAX = 10
         private const val MAX_EACH = 5

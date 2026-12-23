@@ -12,7 +12,7 @@ class ConversationSearchTest {
         DriverManager.getConnection("jdbc:sqlite::memory:").use { c ->
             c.createStatement().use { s ->
                 ChatDbSchema.create.forEach { s.execute(it) }
-                s.execute("INSERT INTO conversations (id, title, updated_at) VALUES (1, '엄마 생신 선물', 0), (2, 'Weekends 등산', 0), (3, 'Now Chat', 0)")
+                s.execute("INSERT INTO conversations (id, title, updated_at) VALUES (1, '엄마 생신 선물', 0), (2, '주말 등산', 0), (3, '지금 대화', 0)")
                 val rows = listOf(
                     Triple(1, "등산 스틱은 어때요", 100L),
                     Triple(1, "스틱 최저가 찾아줘", 200L),

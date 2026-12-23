@@ -33,7 +33,7 @@ class CallLogToolTest {
             CallEntry("엄마", "01011112222", CallKind.MISSED, at(0, 20, 30), 0),
             CallEntry(null, "0212345678", CallKind.INCOMING, at(0, 14, 5), 65),
             CallEntry(" ", "", CallKind.MISSED, at(1, 9, 0), 0),
-            CallEntry("민Wed", "01033334444", CallKind.OUTGOING, at(2, 18, 0), 120),
+            CallEntry("민수", "01033334444", CallKind.OUTGOING, at(2, 18, 0), 120),
             CallEntry(null, "01055556666", CallKind.REJECTED, at(9, 8, 0), 0),
         ),
     )
@@ -50,7 +50,7 @@ class CallLogToolTest {
     fun returnsPermissionNeededWhenDenied() {
         source.readable = false
         val r = tool.recent(null, null, null)
-        assertTrue(r.text, r.text.startsWith("권한 Needed: Call history"))
+        assertTrue(r.text, r.text.startsWith("권한 필요: 통화 기록"))
         assertEquals(listOf("android.permission.READ_CALL_LOG"), (r as PhoneReply.PermissionNeeded).permissions)
         assertNull(source.asked)
     }
@@ -115,8 +115,8 @@ class CallLogToolTest {
     @Test
     fun emptyResultIsASentence() {
         source.rows = emptyList()
-        assertEquals("No result: Last 7 days 동안 Call history이 없어요.", tool.recent(null, null, null).text)
-        assertEquals("No result: 최근 3Sun 동안 부재중 전Tue가 없어요.", tool.recent("missed", null, 3).text)
+        assertEquals("결과 없음: 최근 7일 동안 통화 기록이 없어요.", tool.recent(null, null, null).text)
+        assertEquals("결과 없음: 최근 3일 동안 부재중 전화가 없어요.", tool.recent("missed", null, 3).text)
     }
 
     @Test

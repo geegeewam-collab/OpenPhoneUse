@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -544,8 +545,10 @@ class OpenAiResponsesClient(
         /** baseUrl|model|field entries a backend rejected as unsupported; not sent to it again this session. */
         val rejected: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-        private val PLAN_UNSUPPORTED get() =
-            "This request isn't supported on the ChatGPT plan. Try another model or an API key"
+        private val PLAN_UNSUPPORTED get() = tr(
+            "This request isn't supported on the ChatGPT plan. Try another model or an API key",
+            "ChatGPT 요금제로는 이 요청을 쓸 수 없어요. 다른 모델이나 API 키로 시도해 주세요",
+        )
 
         /**
          * A ChatGPT plan error said in words the user can act on (errors-and-recovery page), or null to handle [e] as
@@ -556,23 +559,23 @@ class OpenAiResponsesClient(
             return when (e.code) {
                 ModelException.PLAN_USAGE_LIMIT -> ModelException(
                     // The limit may be the plan's or just this app's, so neither is claimed; no reset time is known.
-                    429, "Usage limit reached for your ChatGPT plan or this app. See $manage",
+                    429, tr("Usage limit reached for your ChatGPT plan or this app. See $manage", "ChatGPT 요금제 또는 이 앱의 사용량 한도에 도달했어요. $manage 에서 확인해 주세요"),
                     code = e.code, retryable = false,
                 )
                 "subscription_sharing_user_not_eligible" -> ModelException(
-                    403, "This ChatGPT account or workspace can't use its plan in apps",
+                    403, tr("This ChatGPT account or workspace can't use its plan in apps", "이 ChatGPT 계정이나 워크스페이스는 앱에서 요금제를 쓸 수 없어요"),
                     code = e.code, retryable = false,
                 )
                 "subscription_sharing_route_not_supported", "chatpass_v2_scope_not_authorized", "chatpass_v2_invalid_authorization_context" -> ModelException(
-                    403, "The ChatGPT plan sign-in isn't set up right (${e.code}). Please sign in again",
+                    403, tr("The ChatGPT plan sign-in isn't set up right (${e.code}). Please sign in again", "ChatGPT 요금제 로그인 설정에 문제가 있어요 (${e.code}). 다시 로그인해 주세요"),
                     code = e.code, retryable = false,
                 )
                 "subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable" -> ModelException(
-                    503, "ChatGPT plan usage is unavailable right now. Try again shortly",
+                    503, tr("ChatGPT plan usage is unavailable right now. Try again shortly", "지금은 ChatGPT 요금제 사용이 잠시 안 돼요. 잠시 후 다시 시도해 주세요"),
                     code = e.code,
                 )
                 else -> if (e.status == 403 && e.code == null) ModelException(
-                    403, "The ChatGPT plan can't be used for this request (account, region or policy)",
+                    403, tr("The ChatGPT plan can't be used for this request (account, region or policy)", "이 요청에는 ChatGPT 요금제를 쓸 수 없어요 (계정·지역·정책)"),
                     retryable = false,
                 ) else null
             }

@@ -139,7 +139,7 @@ class ControlsToolTest {
         assertTrue(none.text, none is PhoneReply.Failed && none.text.startsWith("ERROR: ") && "손전등" in none.text && "없어요" in none.text)
         source.torchResult = TorchResult.IN_USE
         val busy = tool.flashlight(true)
-        assertTrue(busy.text, busy is PhoneReply.Failed && "Camera" in busy.text)
+        assertTrue(busy.text, busy is PhoneReply.Failed && "카메라" in busy.text)
         source.torchResult = TorchResult.FAILED
         assertTrue(tool.flashlight(false) is PhoneReply.Failed)
         assertTrue(source.torch.isEmpty())
@@ -155,15 +155,15 @@ class ControlsToolTest {
         assertEquals("OK: 미디어 음량 100% (15/15)", tool.volume("media", 100, null).text)
         // Half of 15 steps rounds up to 8.
         assertEquals("OK: 미디어 음량 53% (8/15)", tool.volume("media", 50, null).text)
-        assertEquals("OK: 통Tue 음량 60% (3/5)", tool.volume("call", 60, null).text)
-        assertEquals("OK: Alarm 음량 43% (3/7)", tool.volume(" Alarm ", 40, null).text)
+        assertEquals("OK: 통화 음량 60% (3/5)", tool.volume("call", 60, null).text)
+        assertEquals("OK: 알람 음량 43% (3/7)", tool.volume(" Alarm ", 40, null).text)
         assertEquals(listOf("media=7", "media=0", "media=15", "media=8", "call=3", "alarm=3"), source.changes)
     }
 
     @Test
     fun aPercentAboveZeroNeverRoundsToSilence() {
         // 1% of 7 steps is 0.07: step 1, not 0.
-        assertEquals("OK: Ringtone 음량 14% (1/7)", tool.volume("ring", 1, null).text)
+        assertEquals("OK: 벨소리 음량 14% (1/7)", tool.volume("ring", 1, null).text)
         assertEquals(RingerMode.SOUND, source.ringerMode)
         assertEquals(1, ControlsTool.level(1, 15))
         assertEquals(1, ControlsTool.level(3, 15))
@@ -200,11 +200,11 @@ class ControlsToolTest {
     @Test
     fun ringerModeAloneOrWithALevel() {
         val vibrate = tool.volume(null, null, "vibrate")
-        assertEquals("OK: 벨 모드 Vibrate", vibrate.text)
-        assertEquals("휴대폰이 Vibrate 모드인 것을 Confirm했어요.", vibrate.outcome?.text)
+        assertEquals("OK: 벨 모드 진동", vibrate.text)
+        assertEquals("휴대폰이 진동 모드인 것을 확인했어요.", vibrate.outcome?.text)
         assertEquals(RingerMode.VIBRATE, source.ringerMode)
         assertEquals(5, source.levels[VolumeStream.MEDIA])
-        assertEquals("OK: 벨 모드 Sound, Alarm 음량 100% (7/7)", tool.volume("alarm", 100, "sound").text)
+        assertEquals("OK: 벨 모드 소리, 알람 음량 100% (7/7)", tool.volume("alarm", 100, "sound").text)
         assertEquals(listOf("ringer=vibrate", "ringer=sound", "alarm=7"), source.changes)
     }
 
@@ -212,12 +212,12 @@ class ControlsToolTest {
     fun aChangeThatWouldSwitchDoNotDisturbIsLeftToTheScreen() {
         // Into silent: Android throws without notification-policy access.
         val silent = tool.volume(null, null, "silent")
-        assertTrue(silent.text, silent is PhoneReply.Failed && "Do not disturb" in silent.text && "빠른 Settings" in silent.text)
+        assertTrue(silent.text, silent is PhoneReply.Failed && "방해 금지" in silent.text && "빠른 설정" in silent.text)
         assertEquals(RingerMode.SOUND, source.ringerMode)
         // Out of silent by raising the ring level: the same refusal.
         source.ringerMode = RingerMode.SILENT
         val ring = tool.volume("ring", 50, null)
-        assertTrue(ring.text, ring is PhoneReply.Failed && "빠른 Settings" in ring.text)
+        assertTrue(ring.text, ring is PhoneReply.Failed && "빠른 설정" in ring.text)
         assertEquals(4, source.levels[VolumeStream.RING])
         assertTrue(source.changes.isEmpty())
         // Media is not part of Do Not Disturb.
@@ -237,7 +237,7 @@ class ControlsToolTest {
         // Android keeps the alarm at step 1 or more.
         source.min[VolumeStream.ALARM] = 1
         val r = tool.volume("alarm", 0, null)
-        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("OK: Alarm 음량 14% (1/7)") && "달라요" in r.text)
+        assertTrue(r.text, r is PhoneReply.Ok && r.text.startsWith("OK: 알람 음량 14% (1/7)") && "달라요" in r.text)
         assertEquals(PhoneOutcome.volumeReadback(14, 0, null, null).text, r.outcome?.text)
     }
 
@@ -253,7 +253,7 @@ class ControlsToolTest {
     @Test
     fun finalRingerReadbackWinsWhenSettingTheLevelChangesTheModeAgain() {
         val r = tool.volume("ring", 0, "sound")
-        assertEquals("OK: 벨 모드 Vibrate, Ringtone 음량 0% (0/7)", r.text)
+        assertEquals("OK: 벨 모드 진동, 벨소리 음량 0% (0/7)", r.text)
         assertEquals(PhoneOutcome.volumeReadback(0, null, RingerMode.SOUND, RingerMode.VIBRATE).text, r.outcome?.text)
         assertEquals(false, r.outcome?.unverified)
     }
@@ -262,7 +262,7 @@ class ControlsToolTest {
     fun missingFinalRingerKeepsTheLevelAndLeavesTheRequestedModeUnconfirmed() {
         source.ringerReadbacks.addAll(listOf(RingerMode.VIBRATE, null))
         val r = tool.volume("media", 100, "vibrate")
-        assertEquals("OK: 벨 모드 Vibrate Settings 요청 (현재 모드 Confirm 불가), 미디어 음량 100% (15/15)", r.text)
+        assertEquals("OK: 벨 모드 진동 설정 요청 (현재 모드 확인 불가), 미디어 음량 100% (15/15)", r.text)
         assertEquals(PhoneOutcome.volumeReadback(100, null, RingerMode.VIBRATE, null).text, r.outcome?.text)
         assertEquals(true, r.outcome?.unverified)
     }
@@ -272,8 +272,8 @@ class ControlsToolTest {
         source.broken = setOf("volume")
         val result = tool.volume("media", 50, "vibrate")
         assertEquals(listOf("ringer=vibrate", "media=8"), source.changes)
-        assertTrue(result.text, result.text.contains("현재 음량을 Confirm하지 못했어요"))
-        assertEquals("음량을 50%로 Settings해 달라고 요청했어요. 휴대폰이 Vibrate 모드인 것을 Confirm했어요.", result.outcome?.text)
+        assertTrue(result.text, result.text.contains("현재 음량을 확인하지 못했어요"))
+        assertEquals("음량을 50%로 설정해 달라고 요청했어요. 휴대폰이 진동 모드인 것을 확인했어요.", result.outcome?.text)
         assertEquals(true, result.outcome?.unverified)
     }
 
@@ -282,7 +282,7 @@ class ControlsToolTest {
         source.broken = setOf("ringer")
         val result = tool.volume(null, null, "vibrate")
         assertEquals(listOf("ringer=vibrate"), source.changes)
-        assertEquals("Vibrate 모드를 요청했어요.", result.outcome?.text)
+        assertEquals("진동 모드를 요청했어요.", result.outcome?.text)
         assertEquals(true, result.outcome?.unverified)
     }
 
@@ -291,7 +291,7 @@ class ControlsToolTest {
         source.ringerReadbacks += RingerMode.SOUND
         val result = tool.volume(null, null, "vibrate")
         assertTrue(result is PhoneReply.Failed)
-        assertEquals("Vibrate 모드를 요청했지만 조절 후 Confirm한 벨 모드는 Sound였어요.", result.outcome?.text)
+        assertEquals("진동 모드를 요청했지만 조절 후 확인한 벨 모드는 소리였어요.", result.outcome?.text)
         assertEquals(false, result.outcome?.unverified)
     }
 
@@ -326,20 +326,20 @@ class ControlsToolTest {
     @Test
     fun mediaReplySaysWhetherSoundIsPlayingAfterwards() {
         val silentPlay = tool.media("play").text
-        assertTrue(silentPlay, "아직 Sound가 나지 않아요" in silentPlay)
+        assertTrue(silentPlay, "아직 소리가 나지 않아요" in silentPlay)
         val silentNext = tool.media("next").text
-        assertTrue(silentNext, "Now 나는 Sound는 없어요" in silentNext)
+        assertTrue(silentNext, "지금 나는 소리는 없어요" in silentNext)
         source.playing = true
         val loudPlay = tool.media("play").text
-        assertTrue(loudPlay, "Now Sound가 나고 있어요" in loudPlay)
+        assertTrue(loudPlay, "지금 소리가 나고 있어요" in loudPlay)
         val loudPause = tool.media("pause")
-        assertTrue(loudPause.text, "아직 Sound가 나고 있어요" in loudPause.text)
+        assertTrue(loudPause.text, "아직 소리가 나고 있어요" in loudPause.text)
         assertEquals(PhoneOutcome.mediaReadback(true).text, loudPause.outcome?.text)
         assertEquals(true, loudPause.outcome?.unverified)
         // The state is only a hint: without it the request is still reported.
         source.broken = setOf("music")
         val unknown = tool.media("stop")
-        assertEquals("OK: 정지를 요청했어요 (플레이어가 받았는지는 알 Wed 없어요).", unknown.text)
+        assertEquals("OK: 정지를 요청했어요 (플레이어가 받았는지는 알 수 없어요).", unknown.text)
         assertEquals(PhoneOutcome.mediaReadback(null).text, unknown.outcome?.text)
     }
 

@@ -51,6 +51,6 @@ class JudgmentTest {
         Lang.korean = false
         assertEquals("Out for delivery", ParcelStage.OUT_FOR_DELIVERY.label())
         Lang.korean = true
-        assertEquals("Out for delivery", ParcelStage.OUT_FOR_DELIVERY.label())
+        assertEquals("배송 출발", ParcelStage.OUT_FOR_DELIVERY.label())
     }
 }

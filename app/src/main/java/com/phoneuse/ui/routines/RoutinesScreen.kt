@@ -1,5 +1,6 @@
 package com.phoneuse.ui.routines
 
+import com.phoneuse.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -121,9 +122,9 @@ fun RoutinesScreen(
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)),
     ) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 6.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(PuIcons.Back, "Back", onBack)
-            Text("Routines", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, textAlign = TextAlign.Center)
-            IconBtn(PuIcons.Plus, "New routine", { editing = RoutineDraft() })
+            IconBtn(PuIcons.Back, tr("Back", "뒤로"), onBack)
+            Text(tr("Routines", "루틴"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text, textAlign = TextAlign.Center)
+            IconBtn(PuIcons.Plus, tr("New routine", "새 루틴"), { editing = RoutineDraft() })
         }
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -151,7 +152,7 @@ fun RoutinesScreen(
             if (routines.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        "No routines yet. Say it in a sentence or pick a template below.",
+                        tr("No routines yet. Say it in a sentence or pick a template below.", "아직 루틴이 없어요. 문장으로 말하거나 아래 템플릿에서 골라 보세요."),
                         Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                         fontSize = 13.5.sp,
                         color = c.textSub,
@@ -168,13 +169,13 @@ fun RoutinesScreen(
                     placesOk = placesOk,
                     onToggle = { on ->
                         scope.launch {
-                            if (!system.edit { update(r.id) { it.copy(enabled = on) } }) Toast.makeText(context, "Couldn't save", Toast.LENGTH_SHORT).show()
+                            if (!system.edit { update(r.id) { it.copy(enabled = on) } }) Toast.makeText(context, tr("Couldn't save", "저장하지 못했어요"), Toast.LENGTH_SHORT).show()
                         }
                     },
                     onOpen = { editing = RoutineDraft.from(r) },
                     onRunNow = {
                         system.runNow(r.id)
-                        Toast.makeText(context, "Running it", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr("Running it", "실행할게요"), Toast.LENGTH_SHORT).show()
                     },
                     onOpenConversation = r.conversationId?.let { id -> { onOpenConversation(id) } },
                 )
@@ -190,7 +191,7 @@ fun RoutinesScreen(
                     }
                 }
             }
-            item(key = "templates-cap") { Cap("Templates", Modifier.padding(top = 10.dp)) }
+            item(key = "templates-cap") { Cap(tr("Templates", "템플릿"), Modifier.padding(top = 10.dp)) }
             items(RoutineTemplates.all, key = { "t-${it.title}" }) { t ->
                 TemplateRow(t) { editing = t.draft }
             }
@@ -213,7 +214,7 @@ private fun SentenceBox(value: String, onChange: (String) -> Unit, onMake: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("e.g. Silence my phone when I get to work", fontSize = 15.5.sp, color = c.textSub)
+            if (value.isEmpty()) Text(tr("e.g. Silence my phone when I get to work", "예: 회사 도착하면 무음으로"), fontSize = 15.5.sp, color = c.textSub)
             androidx.compose.foundation.text.BasicTextField(
                 value,
                 onChange,
@@ -232,7 +233,7 @@ private fun SentenceBox(value: String, onChange: (String) -> Unit, onMake: () ->
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Create", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary)
+            Text(tr("Create", "만들기"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary)
         }
     }
 }
@@ -245,11 +246,11 @@ private fun Suggestion(t: RoutineTemplate, onMake: () -> Unit, onDismiss: () -> 
         Modifier.fillMaxWidth().clip(shape).background(c.accentSoft).border(1.dp, c.accentBorder, shape).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("How about this", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = c.accentText)
-        Text("${t.title} — ${t.description}. Make it a routine?", fontSize = 14.5.sp, lineHeight = 22.sp, color = c.text)
+        Text(tr("How about this", "이런 건 어때요"), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = c.accentText)
+        Text(tr("${t.title} — ${t.description}. Make it a routine?", "${t.title} — ${t.description}. 루틴으로 만들어 둘까요?"), fontSize = 14.5.sp, lineHeight = 22.sp, color = c.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardButton("Make it a routine", onMake, primary = true, height = 40.dp)
-            CardButton("No thanks", onDismiss, height = 40.dp)
+            CardButton(tr("Make it a routine", "루틴으로 만들기"), onMake, primary = true, height = 40.dp)
+            CardButton(tr("No thanks", "괜찮아요"), onDismiss, height = 40.dp)
         }
     }
 }
@@ -273,7 +274,7 @@ private fun RoutineRow(
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.line, shape)
-            .clickable(role = Role.Button, onClickLabel = "Edit routine", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = tr("Edit routine", "루틴 고치기"), onClick = onOpen)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -286,7 +287,7 @@ private fun RoutineRow(
             PuSwitch(
                 r.enabled && !unsupported,
                 onToggle,
-                "${r.title} routine ${if (r.enabled) "on" else "off"}",
+                tr("${r.title} routine ${if (r.enabled) "on" else "off"}", "${r.title} 루틴 ${if (r.enabled) "켜짐" else "꺼짐"}"),
                 Modifier.padding(top = 2.dp),
                 width = 48.dp,
                 height = 28.dp,
@@ -294,14 +295,14 @@ private fun RoutineRow(
             )
         }
         if (unsupported) {
-            Text("Not available on this device · place routines need Google Play services", Modifier.padding(top = 8.dp), fontSize = 12.5.sp, color = c.danger)
+            Text(tr("Not available on this device · place routines need Google Play services", "이 기기에서 못 씀 · 장소 루틴은 Google Play 서비스가 필요해요"), Modifier.padding(top = 8.dp), fontSize = 12.5.sp, color = c.danger)
         }
         val last = r.lastRunAt
         if (last != null || onOpenConversation != null) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(1.dp).background(c.lineSoft))
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    last?.let { "Last run ${whenRan(it)}" + (r.lastResult?.let { res -> " · $res" } ?: "") } ?: "Hasn't run yet",
+                    last?.let { tr("Last run ${whenRan(it)}", "마지막 실행 ${whenRan(it)}") + (r.lastResult?.let { res -> " · $res" } ?: "") } ?: tr("Hasn't run yet", "아직 실행 안 됨"),
                     Modifier.weight(1f),
                     fontSize = 12.5.sp,
                     color = c.textSub,
@@ -309,12 +310,12 @@ private fun RoutineRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (onOpenConversation != null) {
-                    Text("Chat", Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpenConversation).padding(8.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.text)
+                    Text(tr("Chat", "대화"), Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpenConversation).padding(8.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.text)
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            CardButton("Run now", onRunNow, height = 36.dp)
+            CardButton(tr("Run now", "지금 실행"), onRunNow, height = 36.dp)
         }
     }
 }
@@ -342,7 +343,7 @@ private fun TemplateRow(t: RoutineTemplate, onClick: () -> Unit) {
             .clip(shape)
             .background(c.sunken)
             .border(1.dp, c.line, shape)
-            .clickable(role = Role.Button, onClickLabel = "Make from template", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = tr("Make from template", "템플릿으로 만들기"), onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -350,7 +351,7 @@ private fun TemplateRow(t: RoutineTemplate, onClick: () -> Unit) {
             Text(t.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
             Text(t.description, fontSize = 12.5.sp, color = c.textSub, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text("Add", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.text)
+        Text(tr("Add", "추가"), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.text)
     }
 }
 
@@ -361,9 +362,9 @@ private fun whenRan(at: Long): String {
     val today = Instant.now().atZone(zone).toLocalDate()
     val clock = RoutineText.clock(t.hour, t.minute)
     return when (t.toLocalDate()) {
-        today -> "Today $clock"
-        today.minusDays(1) -> "Yesterday $clock"
-        else -> "${t.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} ${t.dayOfMonth} $clock"
+        today -> tr("Today $clock", "오늘 $clock")
+        today.minusDays(1) -> tr("Yesterday $clock", "어제 $clock")
+        else -> tr("${t.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} ${t.dayOfMonth} $clock", "${t.monthValue}월 ${t.dayOfMonth}일 $clock")
     }
 }
 

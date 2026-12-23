@@ -12,8 +12,8 @@ class WebSearchTest {
     private fun obj(s: String) = Json.parseToJsonElement(s).jsonObject
 
     @Test fun extractsQueriesFromWebSearchCall() {
-        val single = WebSearch.parseCall(obj("""{"type":"web_search_call","id":"ws_1","status":"completed","action":{"type":"search","query":"Weekends 전시"}}"""))
-        assertEquals(WebSearchCall("ws_1", listOf("Weekends 전시")), single)
+        val single = WebSearch.parseCall(obj("""{"type":"web_search_call","id":"ws_1","status":"completed","action":{"type":"search","query":"주말 전시"}}"""))
+        assertEquals(WebSearchCall("ws_1", listOf("주말 전시")), single)
         val many = WebSearch.parseCall(obj("""{"type":"web_search_call","id":"ws_2","action":{"type":"search","query":"a","queries":["a","b"]}}"""))
         assertEquals(listOf("a", "b"), many!!.queries)
         val pending = WebSearch.parseCall(obj("""{"type":"web_search_call","id":"ws_3","status":"in_progress"}"""))
@@ -85,8 +85,8 @@ class WebSearchTest {
     }
 
     @Test fun stripsInlineCitationMarks() {
-        val raw = "분산해도 손실을 막을 Wed는 없습니다.\n\uE200cite\uE202turn853051search1\uE202turn853051search4\uE201\n\nSat스에서 Confirm했어요."
-        assertEquals("분산해도 손실을 막을 Wed는 없습니다.\n\nSat스에서 Confirm했어요.", WebSearch.stripMarks(raw))
+        val raw = "분산해도 손실을 막을 수는 없습니다.\n\uE200cite\uE202turn853051search1\uE202turn853051search4\uE201\n\n토스에서 확인했어요."
+        assertEquals("분산해도 손실을 막을 수는 없습니다.\n\n토스에서 확인했어요.", WebSearch.stripMarks(raw))
         assertEquals("맑아요 12도.", WebSearch.stripMarks("맑아요 12도. \uE200cite\uE202turn0search0\uE201"))
         // Mid-stream, a mark not yet closed is hidden.
         assertEquals("맑아요", WebSearch.stripMarks("맑아요 \uE200cite\uE202tur"))
@@ -96,41 +96,41 @@ class WebSearchTest {
     @Test fun aRemovedMarkDoesNotJoinTheSpacesAroundIt() {
         // As in real answers: a mark after a sentence, with the next sentence on the same line.
         assertEquals(
-            "후지산은 해발 3,776m예요. 마지막 분Tue는 1707년.",
-            WebSearch.stripMarks("후지산은 해발 3,776m예요. \uE200cite\uE202turn0search4\uE201 마지막 분Tue는 1707년."),
+            "후지산은 해발 3,776m예요. 마지막 분화는 1707년이에요.",
+            WebSearch.stripMarks("후지산은 해발 3,776m예요. \uE200cite\uE202turn0search4\uE201 마지막 분화는 1707년이에요."),
         )
         // Inside a sentence, two marks in a row, and the end of a table cell.
         assertEquals("서울은 맑아요.", WebSearch.stripMarks("서울은 \uE200cite\uE202turn0search0\uE201 맑아요."))
         assertEquals(
-            "맑아요. Tomorrow은 비가 와요.",
-            WebSearch.stripMarks("맑아요. \uE200cite\uE202turn0search0\uE201 \uE200cite\uE202turn0search1\uE201 Tomorrow은 비가 와요."),
+            "맑아요. 내일은 비가 와요.",
+            WebSearch.stripMarks("맑아요. \uE200cite\uE202turn0search0\uE201 \uE200cite\uE202turn0search1\uE201 내일은 비가 와요."),
         )
         assertEquals("| 무료 배송. |", WebSearch.stripMarks("| 무료 배송. \uE200cite\uE202turn0view0\uE201 |"))
         // A mark that touches no space leaves none; a space only between two marks still leaves one.
         assertEquals("맑아요", WebSearch.stripMarks("맑\uE200cite\uE202turn0search0\uE201아요"))
-        assertEquals("맑아요 Tomorrow은", WebSearch.stripMarks("맑아요\uE200cite\uE202turn0search0\uE201 \uE200cite\uE202turn0search1\uE201Tomorrow은"))
+        assertEquals("맑아요 내일은", WebSearch.stripMarks("맑아요\uE200cite\uE202turn0search0\uE201 \uE200cite\uE202turn0search1\uE201내일은"))
         // Spaces on one side of a mark stay as written: indentation at the start of a line, and four after a mark.
-        assertEquals("Thu록:\n  - 항Thu", WebSearch.stripMarks("Thu록:\n\uE200cite\uE202turn0search2\uE201  - 항Thu"))
+        assertEquals("목록:\n  - 항목", WebSearch.stripMarks("목록:\n\uE200cite\uE202turn0search2\uE201  - 항목"))
         assertEquals("합계:    42", WebSearch.stripMarks("합계:\uE200cite\uE202turn0search0\uE201    42"))
         // With spaces or tabs on both sides, all of those before the mark stay and none after it: two spaces stay
         // two, and a tab stays a tab. A double space away from a mark stays too.
-        assertEquals("맑아요.  Tomorrow은", WebSearch.stripMarks("맑아요.  \uE200cite\uE202turn0search0\uE201 Tomorrow은"))
-        assertEquals("맑아요.\tTomorrow은", WebSearch.stripMarks("맑아요.\t\uE200cite\uE202turn0search0\uE201 Tomorrow은"))
+        assertEquals("맑아요.  내일은", WebSearch.stripMarks("맑아요.  \uE200cite\uE202turn0search0\uE201 내일은"))
+        assertEquals("맑아요.\t내일은", WebSearch.stripMarks("맑아요.\t\uE200cite\uE202turn0search0\uE201 내일은"))
         assertEquals("두 칸  띄운 글 끝", WebSearch.stripMarks("두 칸  띄운 글 \uE200cite\uE202turn0search0\uE201 끝"))
         // At the start of a line all of them stay: they are indentation, and two spaces keep a bullet nested.
-        assertEquals("- 과Sun\n  - 사과", WebSearch.stripMarks("- 과Sun\n \uE200cite\uE202turn0search0\uE201 - 사과"))
+        assertEquals("- 과일\n  - 사과", WebSearch.stripMarks("- 과일\n \uE200cite\uE202turn0search0\uE201 - 사과"))
         // A stray opening character not closed before the next mark is removed on its own, so the spaces after it
         // still count.
-        assertEquals("맑아요 Tomorrow은", WebSearch.stripMarks("맑아요\uE200 Tomorrow은 \uE200cite\uE202turn0search0\uE201"))
-        assertEquals("Thu록:\n  - 항Thu", WebSearch.stripMarks("Thu록:\n\uE200  - 항Thu \uE200cite\uE202turn0search0\uE201"))
+        assertEquals("맑아요 내일은", WebSearch.stripMarks("맑아요\uE200 내일은 \uE200cite\uE202turn0search0\uE201"))
+        assertEquals("목록:\n  - 항목", WebSearch.stripMarks("목록:\n\uE200  - 항목 \uE200cite\uE202turn0search0\uE201"))
     }
 
     @Test fun streamedTextIsTheStartOfTheFinalText() {
         // Like a real answer, and with two spaces before the mark, which the streamed text keeps at its end until
         // the mark arrives.
         val answers = listOf(
-            "후지산은 해발 3,776m예요. \uE200cite\uE202turn0search4\uE201 마지막 분Tue는 1707년.",
-            "후지산은 해발 3,776m예요.  \uE200cite\uE202turn0search4\uE201 마지막 분Tue는 1707년.",
+            "후지산은 해발 3,776m예요. \uE200cite\uE202turn0search4\uE201 마지막 분화는 1707년이에요.",
+            "후지산은 해발 3,776m예요.  \uE200cite\uE202turn0search4\uE201 마지막 분화는 1707년이에요.",
         )
         for (raw in answers) {
             val whole = WebSearch.stripMarks(raw)

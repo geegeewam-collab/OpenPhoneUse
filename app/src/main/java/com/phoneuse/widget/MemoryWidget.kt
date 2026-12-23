@@ -27,6 +27,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
 import com.phoneuse.app.AppGraph
+import com.phoneuse.i18n.tr
 import com.phoneuse.memory.Confidence
 import com.phoneuse.memory.Memory
 import kotlinx.coroutines.flow.catch
@@ -64,29 +65,29 @@ private fun MemoryContent(memories: List<Memory>?, on: Boolean) {
     // While memory is on, the whole card is the capture button too: a tap anywhere jots something down.
     WidgetRoot(padding = 16.dp, onClick = if (on) remember else null) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(GlanceModifier.defaultWeight()) { WidgetLabel("Memory") }
+            Column(GlanceModifier.defaultWeight()) { WidgetLabel(tr("Memory", "기억")) }
             if (on) {
                 HSpace(8.dp)
-                WidgetRoundButton(R.drawable.ic_widget_add, remember, "Remember this", strong = true)
+                WidgetRoundButton(R.drawable.ic_widget_add, remember, tr("Remember this", "기억해 줘"), strong = true)
             }
         }
         VSpace(4.dp)
         if (!on) {
-            WidgetSub("Memory is off in Settings.", maxLines = 2)
+            WidgetSub(tr("Memory is off in Settings.", "설정에서 기억이 꺼져 있어요."), maxLines = 2)
             Spacer(GlanceModifier.defaultWeight())
-            WidgetPill("Open app", actionStartActivity(WidgetLinks.open(context, null)), icon = R.drawable.ic_widget_open)
+            WidgetPill(tr("Open app", "앱 열기"), actionStartActivity(WidgetLinks.open(context, null)), icon = R.drawable.ic_widget_open)
         } else {
             // The two newest memories take what room the cell has; a short cell clips them and keeps the count.
             Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 val newest = MemoryWidget.newest(memories.orEmpty(), 2)
                 if (newest.isEmpty()) {
-                    WidgetSub("Jot down anything to keep.", maxLines = 2)
+                    WidgetSub(tr("Jot down anything to keep.", "기억할 것을 바로 적어 두세요."), maxLines = 2)
                 }
                 newest.forEach { m ->
                     Text(m.text, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.5.sp), maxLines = 1, modifier = GlanceModifier.padding(bottom = 4.dp))
                 }
             }
-            if (count != null) WidgetSub("$count saved", size = 12.5f)
+            if (count != null) WidgetSub(tr("$count saved", "${count}개 저장됨"), size = 12.5f)
         }
     }
 }

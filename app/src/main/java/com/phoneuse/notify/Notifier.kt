@@ -17,6 +17,7 @@ import com.phoneuse.R
 import com.phoneuse.app.ChatCard
 import com.phoneuse.app.QuietChannel
 import com.phoneuse.auth.PlanConfig
+import com.phoneuse.i18n.tr
 import com.phoneuse.ui.LaunchTargets
 import com.phoneuse.ui.LaunchToken
 import com.phoneuse.ui.MainActivity
@@ -44,7 +45,7 @@ object Notifier {
         REMINDERS("phoneuse_reminders", NotificationManager.IMPORTANCE_HIGH, "Reminders", "알림", quietable = false),
         ;
 
-        val label: String get() = en
+        val label: String get() = tr(en, ko)
     }
 
     const val TAG_RESULT = "result"
@@ -143,12 +144,12 @@ object Notifier {
             .setGroup(GROUP_RESULTS)
         if (planUsageLimit) builder.addAction(manageUsageAction(context))
         if (conversationId != null) {
-            builder.addAction(Notification.Action.Builder(null as Icon?, "Open", tap).build())
+            builder.addAction(Notification.Action.Builder(null as Icon?, tr("Open", "열기"), tap).build())
             builder.addAction(followUpAction(context, conversationId, tag, id))
             if (!planUsageLimit) {
                 builder.addAction(
                     Notification.Action.Builder(
-                        null as Icon?, "Copy",
+                        null as Icon?, tr("Copy", "복사"),
                         broadcast(context, NotifyActionReceiver.ACTION_COPY, conversationId.toString(), mutable = false) {
                             putExtra(NotifyActionReceiver.EXTRA_CONVERSATION, conversationId)
                         },
@@ -165,13 +166,13 @@ object Notifier {
     fun manageUsageAction(context: Context): Notification.Action {
         val page = Intent(Intent.ACTION_VIEW, Uri.parse(PlanConfig.MANAGE_USAGE_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pending = PendingIntent.getActivity(context, 0, page, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return Notification.Action.Builder(null as Icon?, "Manage usage", pending).build()
+        return Notification.Action.Builder(null as Icon?, tr("Manage usage", "사용량 관리"), pending).build()
     }
 
     /** An inline reply: the text the user types goes to [conversationId] as their next message. */
     private fun followUpAction(context: Context, conversationId: Long, tag: String, id: Int): Notification.Action {
         val input = RemoteInput.Builder(NotifyActionReceiver.KEY_REPLY)
-            .setLabel("Ask a follow-up")
+            .setLabel(tr("Ask a follow-up", "이어서 물어보기"))
             .build()
         // Mutable, as RemoteInput requires: the system fills in the typed text. The token signs the conversation,
         // so a filled-in intent cannot point the reply at another one.
@@ -181,7 +182,7 @@ object Notifier {
             putExtra(NotifyActionReceiver.EXTRA_TAG, tag)
             putExtra(NotifyActionReceiver.EXTRA_ID, id)
         }
-        return Notification.Action.Builder(null as Icon?, "Follow up", pending)
+        return Notification.Action.Builder(null as Icon?, tr("Follow up", "이어서 묻기"), pending)
             .addRemoteInput(input)
             .setAllowGeneratedReplies(false)
             .build()
@@ -197,9 +198,9 @@ object Notifier {
         }
         if (shown < 2) return
         val summary = builder(context, Channel.RESULTS, quiet)
-            .setContentTitle("$shown results")
-            .setContentText("$shown tasks finished")
-            .setStyle(Notification.InboxStyle().setSummaryText("Results"))
+            .setContentTitle(tr("$shown results", "결과 ${shown}개"))
+            .setContentText(tr("$shown tasks finished", "작업 ${shown}개가 끝났어요"))
+            .setStyle(Notification.InboxStyle().setSummaryText(tr("Results", "작업 결과")))
             .setCategory(Notification.CATEGORY_STATUS)
             .setContentIntent(open(context, Tap.Screen(AppScreen.HOME)))
             .setGroup(GROUP_RESULTS)
@@ -222,7 +223,7 @@ object Notifier {
         try {
             val sbn = nm.activeNotifications.firstOrNull { it.id == id && it.tag == tag } ?: return
             val updated = Notification.Builder.recoverBuilder(context, sbn.notification)
-                .setSubText("Reply queued: sends when the current task ends")
+                .setSubText(tr("Reply queued: sends when the current task ends", "답장 대기 중: 지금 작업이 끝나면 보내요"))
                 .setOnlyAlertOnce(true)
                 .build()
             nm.notify(tag, id, updated)
@@ -244,9 +245,9 @@ object Notifier {
         val tap = open(context, Taps.needsOk(conversationId))
         val text = NotifyText.plain(NeedsOk.text(card))
         val heading = when (card) {
-            is ChatCard.Confirm -> "Needs your OK"
-            is ChatCard.Ask -> "Question for you"
-            is ChatCard.HandOff -> "Your turn"
+            is ChatCard.Confirm -> tr("Needs your OK", "확인이 필요해요")
+            is ChatCard.Ask -> tr("Question for you", "물어볼 게 있어요")
+            is ChatCard.HandOff -> tr("Your turn", "직접 해 주세요")
         }
         val builder = builder(context, Channel.NEEDS_OK, quiet)
             .setContentTitle(title?.let { "$heading · ${NotifyText.title(it, "")}" } ?: heading)
@@ -259,21 +260,21 @@ object Notifier {
         when (card) {
             is ChatCard.Confirm -> {
                 if (NeedsOk.inlineApprove(card.category)) {
-                    builder.addAction(answerAction(context, "Approve", NotifyActionReceiver.ACTION_APPROVE, key, null))
+                    builder.addAction(answerAction(context, tr("Approve", "허용"), NotifyActionReceiver.ACTION_APPROVE, key, null))
                 } else {
                     // Money, security, delete: approving takes the whole card in the app, never a shade button.
-                    builder.addAction(Notification.Action.Builder(null as Icon?, "Review", tap).build())
+                    builder.addAction(Notification.Action.Builder(null as Icon?, tr("Review", "확인하러 가기"), tap).build())
                 }
-                builder.addAction(answerAction(context, "Deny", NotifyActionReceiver.ACTION_DENY, key, null))
+                builder.addAction(answerAction(context, tr("Deny", "거부"), NotifyActionReceiver.ACTION_DENY, key, null))
             }
             is ChatCard.Ask -> {
                 val options = NeedsOk.options(card)
                 options.forEachIndexed { i, option ->
                     builder.addAction(answerAction(context, NotifyText.clip(option, 24), NotifyActionReceiver.ACTION_OPTION, key, i))
                 }
-                if (options.isEmpty()) builder.addAction(Notification.Action.Builder(null as Icon?, "Open", tap).build())
+                if (options.isEmpty()) builder.addAction(Notification.Action.Builder(null as Icon?, tr("Open", "열기"), tap).build())
             }
-            is ChatCard.HandOff -> builder.addAction(Notification.Action.Builder(null as Icon?, "Open", tap).build())
+            is ChatCard.HandOff -> builder.addAction(Notification.Action.Builder(null as Icon?, tr("Open", "열기"), tap).build())
         }
         return post(context, TAG_NEEDS_OK, 0, builder.build())
     }
@@ -300,9 +301,9 @@ object Notifier {
     fun progress(context: Context, conversationId: Long?, title: String, line: String, steps: Int, startedAtWall: Long): Boolean {
         if (!canPost(context)) return false
         val builder = builder(context, Channel.PROGRESS)
-            .setContentTitle(NotifyText.title(title, "Working"))
+            .setContentTitle(NotifyText.title(title, tr("Working", "작업 중")))
             .setContentText(NotifyText.clip(NotifyText.plain(line), NotifyText.LINE_CHARS))
-            .setSubText(if (steps > 0) "Step $steps" else null)
+            .setSubText(if (steps > 0) tr("Step $steps", "${steps}단계") else null)
             .setProgress(0, 0, true)
             .setWhen(startedAtWall)
             .setUsesChronometer(true)
@@ -312,7 +313,7 @@ object Notifier {
             .setContentIntent(open(context, conversationId?.let { Tap.Conversation(it) } ?: Tap.Screen(AppScreen.HOME)))
             .addAction(
                 Notification.Action.Builder(
-                    null as Icon?, "Stop",
+                    null as Icon?, tr("Stop", "중단"),
                     broadcast(context, NotifyActionReceiver.ACTION_STOP, "run", mutable = false) { },
                 ).build(),
             )

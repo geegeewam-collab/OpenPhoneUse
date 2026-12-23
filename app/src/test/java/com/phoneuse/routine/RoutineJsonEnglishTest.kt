@@ -121,7 +121,7 @@ class RoutineJsonEnglishTest {
 
     @Test fun koreanMessagesAreUnchanged() {
         Lang.korean = true
-        assertEquals("trigger.hour is missing", error("""{"title":"t","trigger":{"type":"time","minute":0},$ask}"""))
+        assertEquals("trigger.hour가 없어요", error("""{"title":"t","trigger":{"type":"time","minute":0},$ask}"""))
         assertEquals("trigger.hour는 0–23이어야 해요 (24)", error("""{"title":"t","trigger":{"type":"time","hour":24},$ask}"""))
     }
 }

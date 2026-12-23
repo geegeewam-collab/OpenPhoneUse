@@ -80,8 +80,8 @@ class OverlayUserGate(private val overlay: CardSink) : UserGate {
     }
 
     companion object {
-        const val CONFIRM_YES = "Confirm"
-        const val CONFIRM_NO = "Cancel"
-        const val HAND_OFF_DONE = "Done"
+        const val CONFIRM_YES = "실행"
+        const val CONFIRM_NO = "취소"
+        const val HAND_OFF_DONE = "완료"
     }
 }

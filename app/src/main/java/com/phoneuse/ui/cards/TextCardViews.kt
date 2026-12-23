@@ -1,5 +1,6 @@
 package com.phoneuse.ui.cards
 
+import com.phoneuse.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,7 +96,7 @@ fun ResultsCardView(card: ResultsCard, onAction: (CardAction) -> Unit, modifier:
         val sources = remember(card.sources) { card.footerSources() }
         if (sources.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Sources", fontSize = 12.5.sp, color = c.textSub, modifier = Modifier.padding(vertical = 4.dp))
+                Text(tr("Sources", "출처"), fontSize = 12.5.sp, color = c.textSub, modifier = Modifier.padding(vertical = 4.dp))
                 for (s in sources) {
                     Text(
                         "· ${s.title}",
@@ -112,19 +113,19 @@ fun ResultsCardView(card: ResultsCard, onAction: (CardAction) -> Unit, modifier:
     }
 }
 
-private val TONES get() = listOf("Softer", "Shorter", "More formal", "In Korean")
+private val TONES get() = listOf(tr("Softer", "더 부드럽게"), tr("Shorter", "더 짧게"), tr("More formal", "격식 있게"), tr("In Korean", "영어로"))
 
 /** Board "ChatWriting": the draft, tone chips, then copy / edit / send. */
 @Composable
 fun DraftCardView(card: DraftCard, onAction: (CardAction) -> Unit, modifier: Modifier = Modifier) {
     val c = pu
     val channel = when (card.channel) {
-        "email" -> "Email"
-        "note" -> "Note"
-        else -> "Text"
+        "email" -> tr("Email", "메일")
+        "note" -> tr("Note", "메모")
+        else -> tr("Text", "문자")
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CardBox(label = "$channel draft") {
+        CardBox(label = tr("$channel draft", "$channel 초안")) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -134,7 +135,7 @@ fun DraftCardView(card: DraftCard, onAction: (CardAction) -> Unit, modifier: Mod
                         fontWeight = FontWeight.Bold,
                         color = c.textSub,
                     )
-                    Text("${card.body.codePointCount(0, card.body.length)} chars", fontSize = 12.sp, color = c.textSub)
+                    Text(tr("${card.body.codePointCount(0, card.body.length)} chars", "${card.body.codePointCount(0, card.body.length)}자"), fontSize = 12.sp, color = c.textSub)
                 }
                 card.subject?.takeIf { it.isNotBlank() }?.let {
                     Text(it, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.text)
@@ -146,13 +147,13 @@ fun DraftCardView(card: DraftCard, onAction: (CardAction) -> Unit, modifier: Mod
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardButton("Copy", { onAction(CardAction.CopyText(card.body)) }, Modifier.weight(1f))
-            CardButton("Edit", { onAction(CardActions.editDraft()) }, Modifier.weight(1f))
+            CardButton(tr("Copy", "복사"), { onAction(CardAction.CopyText(card.body)) }, Modifier.weight(1f))
+            CardButton(tr("Edit", "고치기"), { onAction(CardActions.editDraft()) }, Modifier.weight(1f))
             CardButton(
                 when (card.channel) {
-                    "email" -> "Send as email"
-                    "note" -> "Save as note"
-                    else -> "Send as text"
+                    "email" -> tr("Send as email", "메일로 보내기")
+                    "note" -> tr("Save as note", "메모로 저장")
+                    else -> tr("Send as text", "문자로 보내기")
                 },
                 { onAction(CardActions.sendDraft(card)) },
                 Modifier.weight(1.4f),
@@ -160,7 +161,7 @@ fun DraftCardView(card: DraftCard, onAction: (CardAction) -> Unit, modifier: Mod
             )
         }
         if (card.channel != "note") {
-            Text("I'll ask once more before sending.", fontSize = 12.5.sp, color = c.textSub)
+            Text(tr("I'll ask once more before sending.", "보내기 전에 한 번 더 확인을 받아요."), fontSize = 12.5.sp, color = c.textSub)
         }
     }
 }

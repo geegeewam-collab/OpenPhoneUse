@@ -30,6 +30,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
+import com.phoneuse.i18n.tr
 import com.phoneuse.proactive.BriefingText
 import java.time.ZonedDateTime
 
@@ -63,7 +64,7 @@ private fun Brief(state: BriefState) {
     val size = LocalSize.current
     val now = System.currentTimeMillis()
     val stamp = when {
-        state.refreshing -> "Updating…"
+        state.refreshing -> tr("Updating…", "새로 쓰는 중…")
         state.at > 0 -> WidgetText.ago(now, state.at)
         else -> null
     }
@@ -85,7 +86,7 @@ private fun Brief(state: BriefState) {
         }
         VSpace(if (roomy) 8.dp else 4.dp)
         Text(
-            state.text.ifEmpty { "Writing today's brief…" },
+            state.text.ifEmpty { tr("Writing today's brief…", "오늘 브리핑을 쓰고 있어요…") },
             style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = if (large) 17.sp else 15.sp, fontWeight = FontWeight.Medium),
             maxLines = when {
                 large -> 5
@@ -97,10 +98,10 @@ private fun Brief(state: BriefState) {
         if (roomy) {
             VSpace(6.dp)
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                WidgetSub(if (state.ai) "Written by AI from your phone" else "From your phone", modifier = GlanceModifier.defaultWeight(), size = 12.5f)
+                WidgetSub(if (state.ai) tr("Written by AI from your phone", "폰 정보로 AI가 정리") else tr("From your phone", "폰 정보로 정리"), modifier = GlanceModifier.defaultWeight(), size = 12.5f)
                 HSpace(8.dp)
                 WidgetPill(
-                    "More",
+                    tr("More", "자세히"),
                     actionStartActivity(WidgetLinks.prompt(context, WidgetPrompt(BriefingText.TODAY_PROMPT, typed = false))),
                     icon = R.drawable.ic_widget_open,
                 )
@@ -123,7 +124,7 @@ private fun RefreshButton(refreshing: Boolean) {
         if (refreshing) {
             CircularProgressIndicator(GlanceModifier.size(16.dp), color = GlanceTheme.colors.primary)
         } else {
-            WidgetIcon(R.drawable.ic_widget_refresh, GlanceTheme.colors.onSurface, 18.dp, "Refresh")
+            WidgetIcon(R.drawable.ic_widget_refresh, GlanceTheme.colors.onSurface, 18.dp, tr("Refresh", "새로고침"))
         }
     }
 }

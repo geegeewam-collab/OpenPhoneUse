@@ -13,28 +13,28 @@ class ModelRetryMessageTest {
     private fun bad() = ModelException(200, "Failed to parse response: x", failure = ModelFailure.BAD_RESPONSE)
 
     @Test fun networkFailureIsSaidInKorean() {
-        assertEquals("Couldn't reach the model. Check your internet connection and try again.", ModelRetry.message(network()))
+        assertEquals("모델에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.", ModelRetry.message(network()))
     }
 
     @Test fun streamEndIsSaidInKorean() {
-        assertEquals("The model's answer was cut off. Please try again.", ModelRetry.message(ended()))
+        assertEquals("모델 응답이 중간에 끊겼어요. 다시 시도해 주세요.", ModelRetry.message(ended()))
     }
 
     @Test fun stoppedEarlyKeepsTheReason() {
-        assertEquals("Model이 답을 끝내기 전에 멈췄어요 (content_filter). 다시 시도해 주세요.", ModelRetry.message(stopped()))
+        assertEquals("모델이 답을 끝내기 전에 멈췄어요 (content_filter). 다시 시도해 주세요.", ModelRetry.message(stopped()))
     }
 
     @Test fun stoppedEarlyWithoutACodeOmitsTheParentheses() {
         val e = ModelException(200, "The model stopped early", retryable = false, failure = ModelFailure.STOPPED_EARLY)
-        assertEquals("Model이 답을 끝내기 전에 멈췄어요. 다시 시도해 주세요.", ModelRetry.message(e))
+        assertEquals("모델이 답을 끝내기 전에 멈췄어요. 다시 시도해 주세요.", ModelRetry.message(e))
     }
 
     @Test fun unreadableAnswerIsSaidInKorean() {
-        assertEquals("The model's answer couldn't be read. Please try again.", ModelRetry.message(bad()))
+        assertEquals("모델 응답을 읽지 못했어요. 다시 시도해 주세요.", ModelRetry.message(bad()))
     }
 
     @Test fun serverTextIsStillShownAsIs() {
-        assertEquals("Model call failed: bad request", ModelRetry.message(ModelException(400, "bad request")))
+        assertEquals("모델 호출 실패: bad request", ModelRetry.message(ModelException(400, "bad request")))
     }
 
     @Test fun englishFailuresAreEnglish() {

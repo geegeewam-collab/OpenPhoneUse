@@ -1,5 +1,6 @@
 package com.phoneuse.ui.chat
 
+import com.phoneuse.i18n.tr
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -59,11 +60,11 @@ import com.phoneuse.ui.theme.PuSwitch
 import com.phoneuse.ui.theme.Segmented
 import com.phoneuse.ui.theme.pu
 
-val EFFORT_OPTIONS get() = listOf(ReasoningEffort.LOW to "Low", ReasoningEffort.MEDIUM to "Medium", ReasoningEffort.HIGH to "High")
+val EFFORT_OPTIONS get() = listOf(ReasoningEffort.LOW to tr("Low", "낮음"), ReasoningEffort.MEDIUM to tr("Medium", "보통"), ReasoningEffort.HIGH to tr("High", "높음"))
 
 /** The names of these two settings, shared by this sheet and Settings so the two screens cannot drift apart. */
-val FAST_MODE_LABEL get() = "Fast mode"
-val REASONING_EFFORT_LABEL get() = "Reasoning effort"
+val FAST_MODE_LABEL get() = tr("Fast mode", "빠른 모드")
+val REASONING_EFFORT_LABEL get() = tr("Reasoning effort", "추론 강도")
 
 /**
  * What the model list offers for the chosen provider: [presets] first, then the ids its own models endpoint
@@ -129,10 +130,10 @@ fun ModelSettingsContent(
     var custom by remember { mutableStateOf(false) }
     var customText by remember { mutableStateOf(if (model in known) "" else model) }
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Model", Modifier.padding(start = 4.dp, bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.text)
+        Text(tr("Model", "모델"), Modifier.padding(start = 4.dp, bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.text)
         if (choices.planUsage) {
             Text(
-                "Using ChatGPT plan · Manage usage",
+                tr("Using ChatGPT plan · Manage usage", "ChatGPT 요금제 사용 중 · 사용량 관리"),
                 Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .clickable(role = Role.Button) {
@@ -160,13 +161,13 @@ fun ModelSettingsContent(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Auto · always the newest",
+                        tr("Auto · always the newest", "자동 · 항상 최신 모델"),
                         fontSize = 15.sp,
                         fontWeight = if (auto) FontWeight.Medium else FontWeight.Normal,
                         color = c.text,
                         maxLines = 1,
                     )
-                    Text("Now: " + modelDisplayName(choices.defaultModel), fontSize = 12.5.sp, color = c.textSub, maxLines = 1)
+                    Text(tr("Now: ", "지금: ") + modelDisplayName(choices.defaultModel), fontSize = 12.5.sp, color = c.textSub, maxLines = 1)
                 }
             }
         }
@@ -196,7 +197,7 @@ fun ModelSettingsContent(
                 )
                 if (onAuto == null && id == choices.defaultModel) {
                     Text(
-                        "Default",
+                        tr("Default", "기본"),
                         Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(c.surface)
@@ -221,7 +222,7 @@ fun ModelSettingsContent(
             ) {
                 Icon(PuIcons.Plus, null, tint = c.text2, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Enter manually", fontSize = 15.sp, color = c.text2)
+                Text(tr("Enter manually", "직접 입력"), fontSize = 15.sp, color = c.text2)
             }
         } else {
             Row(
@@ -246,7 +247,7 @@ fun ModelSettingsContent(
                 ) {
                     if (customText.isEmpty()) {
                         val example = choices.defaultModel.ifBlank { null }
-                        Text(if (example != null) "Model ID (e.g. $example)" else "Model ID", fontSize = 14.sp, color = c.textSub)
+                        Text(if (example != null) tr("Model ID (e.g. $example)", "모델 ID (예: $example)") else tr("Model ID", "모델 ID"), fontSize = 14.sp, color = c.textSub)
                     }
                     BasicTextField(
                         customText,
@@ -259,7 +260,7 @@ fun ModelSettingsContent(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                PuButton("Save", save, height = 44.dp, radius = 12.dp, enabled = customText.isNotBlank(), kind = ButtonKind.PRIMARY, fontSize = 14)
+                PuButton(tr("Save", "저장"), save, height = 44.dp, radius = 12.dp, enabled = customText.isNotBlank(), kind = ButtonKind.PRIMARY, fontSize = 14)
             }
         }
 
@@ -280,7 +281,7 @@ fun ModelSettingsContent(
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(FAST_MODE_LABEL, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.text)
-                Text("About 1.5x faster · uses your plan or credits faster", fontSize = 12.5.sp, color = c.textSub)
+                Text(tr("About 1.5x faster · uses your plan or credits faster", "약 1.5배 빠르게 · 요금제나 크레딧을 더 빨리 써요"), fontSize = 12.5.sp, color = c.textSub)
             }
             PuSwitch(fast, onFast, FAST_MODE_LABEL, width = 52.dp, height = 32.dp)
         }
@@ -288,7 +289,7 @@ fun ModelSettingsContent(
         Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(REASONING_EFFORT_LABEL, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.text)
             Segmented(EFFORT_OPTIONS, effort, onEffort)
-            Text("Lower is faster. If complex tasks keep going astray, turn it up.", fontSize = 12.5.sp, lineHeight = 18.sp, color = c.textSub)
+            Text(tr("Lower is faster. If complex tasks keep going astray, turn it up.", "낮을수록 빨라요. 복잡한 작업이 자꾸 헤매면 올려 보세요."), fontSize = 12.5.sp, lineHeight = 18.sp, color = c.textSub)
         }
     }
 }

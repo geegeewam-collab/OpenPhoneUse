@@ -1,5 +1,6 @@
 package com.phoneuse.ui.chat
 
+import com.phoneuse.i18n.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -140,8 +141,8 @@ fun Composer(
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         )
                     }
-                    if (showMic) IconBtn(PuIcons.Mic, "Voice input", onClick = voice::toggle, tint = c.textSub)
-                    if (running && hasText) IconBtn(PuIcons.Send, "Send instruction", onSend, tint = c.text, iconSize = 20.dp)
+                    if (showMic) IconBtn(PuIcons.Mic, tr("Voice input", "음성 입력"), onClick = voice::toggle, tint = c.textSub)
+                    if (running && hasText) IconBtn(PuIcons.Send, tr("Send instruction", "지시 보내기"), onSend, tint = c.text, iconSize = 20.dp)
                     if (running) StopCircle(onStop) else SendCircle(onSend, enabled = hasText || hasAttachments)
                 }
             }
@@ -159,7 +160,7 @@ private fun AttachButton(open: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(if (open) c.primary else c.bg)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = if (open) "Close attachments" else "Attach screen, photo or file" },
+            .semantics { contentDescription = if (open) tr("Close attachments", "첨부 닫기") else tr("Attach screen, photo or file", "화면, 사진, 파일 첨부") },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

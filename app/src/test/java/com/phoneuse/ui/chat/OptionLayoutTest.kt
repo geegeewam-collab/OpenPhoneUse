@@ -7,11 +7,11 @@ import org.junit.Test
 class OptionLayoutTest {
     @Test fun shortFewOptionsShareARow() {
         assertTrue(optionsFitOneRow(listOf("네", "아니요")))
-        assertTrue(optionsFitOneRow(listOf("김민Wed", "이민Wed", "박민Wed")))
+        assertTrue(optionsFitOneRow(listOf("김민수", "이민수", "박민수")))
     }
 
     @Test fun longOrManyOptionsStackFullWidth() {
-        assertFalse(optionsFitOneRow(listOf("Work 동료 김민Wed", "대학 친구 이민Wed")))
+        assertFalse(optionsFitOneRow(listOf("회사 동료 김민수", "대학 친구 이민수")))
         assertFalse(optionsFitOneRow(listOf("1", "2", "3", "4")))
         assertFalse(optionsFitOneRow(emptyList()))
     }

@@ -54,7 +54,7 @@ class PeopleModuleTest {
     private fun run(module: PeopleModule, name: String, args: String) =
         runBlocking { module.run(name, Json.parseToJsonElement(args).jsonObject, context) }
 
-    private val minsu = """{"name":"민Wed","phone":"010-1234-5678"}"""
+    private val minsu = """{"name":"민수","phone":"010-1234-5678"}"""
 
     @Test
     fun toolsOnlyWithTheirParts() {
@@ -106,44 +106,44 @@ class PeopleModuleTest {
 
     @Test
     fun aContactTheUserTypedIsSavedWithoutACard() {
-        val r = run(module("010-1234-5678 민Wed로 Save해줘"), "add_contact", minsu)
+        val r = run(module("010-1234-5678 민수로 저장해줘"), "add_contact", minsu)
         assertTrue(r.output, r.output.startsWith("OK"))
         assertTrue(gate.confirms.isEmpty())
-        assertEquals(listOf("민Wed 01012345678"), inserted)
+        assertEquals(listOf("민수 01012345678"), inserted)
     }
 
     @Test
     fun aNameOrAnAddressTheModelChoseStillAsks() {
         // Only the number was typed: the name is the model's.
-        assertTrue(run(module("010-1234-5678 Save해줘"), "add_contact", minsu).output.startsWith("OK"))
-        assertEquals(listOf(RiskCategory.CHANGE to ContactAdder.confirmSummary("민Wed", "01012345678")), gate.confirms)
+        assertTrue(run(module("010-1234-5678 저장해줘"), "add_contact", minsu).output.startsWith("OK"))
+        assertEquals(listOf(RiskCategory.CHANGE to ContactAdder.confirmSummary("민수", "01012345678")), gate.confirms)
         // The address was not typed, and the card shows it.
-        val mail = """{"name":"민Wed","phone":"010-1234-5678","email":" ms@example.com "}"""
-        assertTrue(run(module("010-1234-5678 민Wed로 Save해줘"), "add_contact", mail).output.startsWith("OK"))
-        assertEquals(RiskCategory.CHANGE to ContactAdder.confirmSummary("민Wed", "01012345678", "ms@example.com"), gate.confirms.last())
+        val mail = """{"name":"민수","phone":"010-1234-5678","email":" ms@example.com "}"""
+        assertTrue(run(module("010-1234-5678 민수로 저장해줘"), "add_contact", mail).output.startsWith("OK"))
+        assertEquals(RiskCategory.CHANGE to ContactAdder.confirmSummary("민수", "01012345678", "ms@example.com"), gate.confirms.last())
         assertEquals(2, gate.confirms.size)
     }
 
     @Test
     fun anyOtherNumberGoesThroughTheConfirmationCard() {
         // The user typed another number, so this one is the model's own choice.
-        val m = module("010-9999-0000 민Wed로 Save해줘")
+        val m = module("010-9999-0000 민수로 저장해줘")
         gate.confirmResult = false
         assertTrue(run(m, "add_contact", minsu).output.startsWith("CANCELLED"))
         assertTrue(inserted.isEmpty())
         gate.confirmResult = true
         assertTrue(run(m, "add_contact", minsu).output.startsWith("OK"))
-        assertEquals(listOf("민Wed 01012345678"), inserted)
-        val card = RiskCategory.CHANGE to ContactAdder.confirmSummary("민Wed", "01012345678")
+        assertEquals(listOf("민수 01012345678"), inserted)
+        val card = RiskCategory.CHANGE to ContactAdder.confirmSummary("민수", "01012345678")
         assertEquals(listOf(card, card), gate.confirms)
     }
 
     @Test
     fun badArgumentsAskNothing() {
         val m = module()
-        assertEquals("ERROR: invalid arguments: phone required", run(m, "add_contact", """{"name":"민Wed"}""").output)
-        assertTrue(run(m, "add_contact", """{"name":"민Wed","phone":"민Wed 번호"}""").output.startsWith("ERROR"))
-        assertTrue(run(m, "add_contact", """{"name":"민Wed","phone":"010-1234-5678","email":"minsu"}""").output.startsWith("ERROR"))
+        assertEquals("ERROR: invalid arguments: phone required", run(m, "add_contact", """{"name":"민수"}""").output)
+        assertTrue(run(m, "add_contact", """{"name":"민수","phone":"민수 번호"}""").output.startsWith("ERROR"))
+        assertTrue(run(m, "add_contact", """{"name":"민수","phone":"010-1234-5678","email":"minsu"}""").output.startsWith("ERROR"))
         assertTrue(gate.confirms.isEmpty())
         assertTrue(inserted.isEmpty())
     }
@@ -154,16 +154,16 @@ class PeopleModuleTest {
         callsAllowed = false
         writable = false
         val denied = run(m, "recent_calls", "{}")
-        assertTrue(denied.output, denied.output.startsWith("권한 Needed: Call history") && denied.output.contains("[Grant permission]"))
-        assertEquals(PermissionCard("Call history", listOf("android.permission.READ_CALL_LOG")), denied.card)
+        assertTrue(denied.output, denied.output.startsWith("권한 필요: 통화 기록") && denied.output.contains("[권한 허용]"))
+        assertEquals(PermissionCard("통화 기록", listOf("android.permission.READ_CALL_LOG")), denied.card)
         assertNull(run(m, "recent_calls", "{}").card)
         // Another label brings its own card, once.
         val save = run(m, "add_contact", minsu)
-        assertTrue(save.output, save.output.startsWith("권한 Needed: Save contacts"))
-        assertEquals(PermissionCard("Save contacts", listOf("android.permission.WRITE_CONTACTS")), save.card)
+        assertTrue(save.output, save.output.startsWith("권한 필요: 연락처 저장"))
+        assertEquals(PermissionCard("연락처 저장", listOf("android.permission.WRITE_CONTACTS")), save.card)
         assertNull(run(m, "add_contact", minsu).card)
         assertTrue(gate.confirms.isEmpty())
         // A new run asks again.
-        assertEquals(PermissionCard("Call history", listOf("android.permission.READ_CALL_LOG")), run(module(), "recent_calls", "{}").card)
+        assertEquals(PermissionCard("통화 기록", listOf("android.permission.READ_CALL_LOG")), run(module(), "recent_calls", "{}").card)
     }
 }

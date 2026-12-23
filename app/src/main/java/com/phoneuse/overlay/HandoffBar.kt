@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phoneuse.i18n.tr
 import com.phoneuse.ui.theme.ButtonKind
 import com.phoneuse.ui.theme.PuButton
 import com.phoneuse.ui.theme.PuIcons
@@ -87,8 +88,8 @@ internal fun HandoffBar(
     ) {
         key(card.id) {
             // Only the reason is live, and only until the user first opens it. Moving the bar does not repeat it.
-            val toggleLabel = if (expanded) "Hide handoff instructions"
-                else "Show handoff instructions"
+            val toggleLabel = if (expanded) tr("Hide handoff instructions", "직접 조작 안내 접기")
+                else tr("Show handoff instructions", "직접 조작 안내 펼치기")
             Row(
                 Modifier
                     .onSizeChanged { if (!expanded) reasonHeight = it.height }
@@ -127,17 +128,17 @@ internal fun HandoffBar(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             PuButton(
-                "Move",
+                tr("Move", "이동"),
                 onClick = {
                     expanded = false
                     onMove()
                 },
                 modifier = Modifier.semantics {
-                    onClick(label = "Move panel to the opposite edge", action = null)
+                    onClick(label = tr("Move panel to the opposite edge", "패널을 반대쪽 가장자리로 이동"), action = null)
                 },
                 kind = ButtonKind.OUTLINE, fontSize = 14,
             )
-            PuButton("Done, continue", onDone, fontSize = 14, maxLines = Int.MAX_VALUE)
+            PuButton(tr("Done, continue", "완료, 이어서 해줘"), onDone, fontSize = 14, maxLines = Int.MAX_VALUE)
             StopCircle(onStop, Modifier.size(48.dp))
         }
     }

@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
+import com.phoneuse.i18n.tr
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -24,7 +25,7 @@ fun JarvisRobot(driver: RobotDriver, modifier: Modifier = Modifier, onTouched: (
     val touched by rememberUpdatedState(onTouched)
     Box(
         modifier
-            .semantics { contentDescription = "Jarvis" }
+            .semantics { contentDescription = tr("Jarvis", "자비스") }
             .pointerInput(driver) {
                 detectTapGestures { at ->
                     touched()

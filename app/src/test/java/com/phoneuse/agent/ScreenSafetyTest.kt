@@ -42,7 +42,7 @@ class ScreenSafetyTest {
     }
 
     @Test fun searchWordInDialogTextDoesNotExemptADelete() = runTest {
-        val dialog = ScreenSnapshot("com.app", 1080, 2400, listOf(text("최근 Searched for를 Delete all하시겠어요?", 100), button("Cancel", 200), button("Confirm", 300)))
+        val dialog = ScreenSnapshot("com.app", 1080, 2400, listOf(text("최근 검색어를 모두 삭제하시겠어요?", 100), button("취소", 200), button("확인", 300)))
         val (dev, gate, ex) = setup(dialog)
         gate.confirmResult = false
         val r = ex.execute(call("tap", """{"index":3}"""), TreeCompressor.compress(dialog))
@@ -52,14 +52,14 @@ class ScreenSafetyTest {
     }
 
     @Test fun clearingTheSearchFieldItselfStillPasses() = runTest {
-        val s = ScreenSnapshot("com.app", 1080, 2400, listOf(button("Searched for Delete", 100), button("B", 200)))
+        val s = ScreenSnapshot("com.app", 1080, 2400, listOf(button("검색어 지우기", 100), button("B", 200)))
         val (_, gate, ex) = setup(s)
         ex.execute(call("tap", """{"index":1}"""), TreeCompressor.compress(s))
         assertTrue(gate.confirms.isEmpty())
     }
 
     @Test fun confirmedTapUsesTheIndexOnTheScreenThatWasApproved() = runTest {
-        val delete = button("Photos Delete", 300)
+        val delete = button("사진 삭제", 300)
         val seen = ScreenSnapshot("com.app", 1080, 2400, listOf(delete))
         val renumbered = seen.copy(roots = listOf(button("Details", 100), delete))
         val (dev, gate, ex) = setup(renumbered)

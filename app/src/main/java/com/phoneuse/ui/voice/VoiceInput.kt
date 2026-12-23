@@ -28,6 +28,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.phoneuse.app.AppGraph
 import com.phoneuse.app.dictationWaitNow
 import com.phoneuse.app.voiceLanguageNow
+import com.phoneuse.i18n.tr
 import com.phoneuse.voice.VoiceEngine
 import com.phoneuse.voice.VoiceError
 import com.phoneuse.voice.VoicePhase
@@ -247,4 +248,4 @@ private fun dialogIntent(language: String): Intent = Intent(RecognizerIntent.ACT
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
-    .putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak now")
+    .putExtra(RecognizerIntent.EXTRA_PROMPT, tr("Speak now", "말해 주세요"))

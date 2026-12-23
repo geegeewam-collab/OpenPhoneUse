@@ -1,5 +1,6 @@
 package com.phoneuse.agent
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.model.InputItem
 
 /** Main and helper actions share row IDs. Only the main model is sent a reference. */
@@ -33,8 +34,9 @@ internal class StepProgress(private val emit: suspend (AgentEvent) -> Unit) {
     }
 
     private fun detail(id: Int, fact: ActionFact): AgentEvent.StepDetail {
-        val direct = if (fact.repeatKey != null && fact.repeatKey == previousTap) fact.detail() + " " +
-            "Jarvis tried the same control again." else fact.detail()
+        val direct = if (fact.repeatKey != null && fact.repeatKey == previousTap) fact.detail() + " " + tr(
+            "Jarvis tried the same control again.", "Jarvis가 같은 항목을 다시 조작했어요.",
+        ) else fact.detail()
         return AgentEvent.StepDetail(id, direct, fact.uncertain)
     }
 

@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -73,7 +74,7 @@ class CallLogTool(private val source: CallLogSource, private val now: () -> Zone
     }
 
     companion object {
-        val LABEL get() = "Call history"
+        val LABEL get() = tr("Call history", "통화 기록")
         val PERMISSIONS = listOf("android.permission.READ_CALL_LOG")
         const val DEFAULT_LIMIT = 10
         const val MAX_LIMIT = 30

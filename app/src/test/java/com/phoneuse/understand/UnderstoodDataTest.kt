@@ -49,17 +49,17 @@ class UnderstoodDataTest {
 
     @Test fun parcelsCarryTheirStage() {
         sql.insert(
-            "INSERT INTO parcels (carrier, tracking, item_hint, stage, first_at, updated_at, delivered_at) VALUES ('CJ대한통운', '123', '운동Tue', 'delivered', ?, ?, ?)",
+            "INSERT INTO parcels (carrier, tracking, item_hint, stage, first_at, updated_at, delivered_at) VALUES ('CJ대한통운', '123', '운동화', 'delivered', ?, ?, ?)",
             listOf(now - day, now - 60_000, now - 60_000),
         )
         val p = data.parcels(now).single()
         assertEquals(ParcelStage.DELIVERED, p.stage)
         assertEquals(now - 60_000, p.deliveredAt)
-        assertEquals("운동Tue", p.itemHint)
+        assertEquals("운동화", p.itemHint)
     }
 
     @Test fun factsByKeyAndPendingCount() {
-        sql.exec(NotificationSql.UPSERT, listOf("a", "p", "App", "t", "x", now, 0))
+        sql.exec(NotificationSql.UPSERT, listOf("a", "p", "앱", "t", "x", now, 0))
         sql.exec(
             "INSERT INTO notification_facts (key, posted_at, status, ready_at, kind, sender, needs_reply, summary, amount, currency) VALUES ('a', ?, 'done', 0, 'spend', 'business', 0, '스타벅스 4,500원', 4500, 'KRW')",
             listOf(now),

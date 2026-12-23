@@ -1,5 +1,6 @@
 package com.phoneuse.ui.cards
 
+import com.phoneuse.i18n.tr
 import android.net.Uri
 import android.util.Size
 import androidx.compose.foundation.Image
@@ -80,7 +81,7 @@ fun PhotosCardView(card: PhotosCard, onAction: (CardAction) -> Unit, modifier: M
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (card.filters.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill("All ${card.uris.size}", filter == -1, { filter = -1 }, height = 36.dp)
+                Pill(tr("All ${card.uris.size}", "전체 ${card.uris.size}"), filter == -1, { filter = -1 }, height = 36.dp)
                 card.filters.forEachIndexed { i, f -> Pill("${f.label} ${f.uris.size}", filter == i, { filter = i }, height = 36.dp) }
             }
         }
@@ -108,12 +109,12 @@ fun PhotosCardView(card: PhotosCard, onAction: (CardAction) -> Unit, modifier: M
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f)) {
-                Text("${selected.size}", style = MonoStyle, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.text)
-                Text(" selected", fontSize = 13.5.sp, color = c.textSub)
+                Text(tr("${selected.size}", "${selected.size}장"), style = MonoStyle, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.text)
+                Text(tr(" selected", " 선택됨"), fontSize = 13.5.sp, color = c.textSub)
             }
             val all = shown.all { it in selectedSet }
             Text(
-                if (all) "Deselect" else "Select all",
+                if (all) tr("Deselect", "선택 해제") else tr("Select all", "모두 선택"),
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(role = Role.Button) { selected = if (all) selected - shown.toSet() else (selected + shown).distinct() }
@@ -127,13 +128,13 @@ fun PhotosCardView(card: PhotosCard, onAction: (CardAction) -> Unit, modifier: M
         val target = if (selectedSet.isEmpty()) shown.toSet() else selectedSet
         // A stored card is not re-validated, so an empty filter can still reach here: then there is nothing to act on.
         if (target.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardButton("Make album", { onAction(CardActions.makeAlbum(card, target)) }, Modifier.weight(if (wide) 2f else 1f), primary = true, height = 48.dp)
-            CardButton("Send", { onAction(CardActions.sendPhotos(card, target)) }, Modifier.weight(1f), height = 48.dp)
+            CardButton(tr("Make album", "앨범 만들기"), { onAction(CardActions.makeAlbum(card, target)) }, Modifier.weight(if (wide) 2f else 1f), primary = true, height = 48.dp)
+            CardButton(tr("Send", "보내기"), { onAction(CardActions.sendPhotos(card, target)) }, Modifier.weight(1f), height = 48.dp)
             CardButton(
-                "Wallpaper",
+                tr("Wallpaper", "배경화면"),
                 {
                     val n = card.uris.indexOfFirst { it in target } + 1
-                    onAction(CardAction.Prompt("Set photo #$n as my wallpaper"))
+                    onAction(CardAction.Prompt(tr("Set photo #$n as my wallpaper", "사진 ${n}번을 배경화면으로 해줘")))
                 },
                 Modifier.weight(1f),
                 height = 48.dp,
@@ -151,8 +152,8 @@ private fun PhotoTile(uri: String, number: Int, selected: Boolean, onToggle: () 
             .fillMaxSize()
             .clip(RoundedCornerShape(6.dp))
             .background(c.bubble)
-            .clickable(onClickLabel = if (selected) "Deselect" else "Select") { onToggle() }
-            .semantics { contentDescription = "Photo $number" + if (selected) ", selected" else "" },
+            .clickable(onClickLabel = if (selected) tr("Deselect", "선택 해제") else tr("Select", "선택")) { onToggle() }
+            .semantics { contentDescription = tr("Photo $number", "사진 $number") + if (selected) tr(", selected", ", 선택됨") else "" },
     ) {
         val image = rememberThumbnail(uri)
         if (image != null) {
@@ -185,7 +186,7 @@ private fun MoreTile(more: Int, onClick: () -> Unit) {
             .clip(RoundedCornerShape(6.dp))
             .background(pu.primary)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Show $more more" },
+            .semantics { contentDescription = tr("Show $more more", "나머지 ${more}장 더 보기") },
         contentAlignment = Alignment.Center,
     ) {
         Text("+$more", style = MonoStyle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = pu.onPrimary)

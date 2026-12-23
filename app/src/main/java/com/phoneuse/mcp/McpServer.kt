@@ -1,5 +1,6 @@
 package com.phoneuse.mcp
 
+import com.phoneuse.i18n.tr
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,5 +28,5 @@ enum class McpPreset(val key: String, val title: String, private val subtitleEn:
     SPOTIFY("spotify", "Spotify", "Playback · Playlists", "재생 · 플레이리스트", null),
     ;
 
-    val subtitle: String get() = subtitleEn
+    val subtitle: String get() = tr(subtitleEn, subtitleKo)
 }

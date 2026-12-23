@@ -556,7 +556,7 @@ class OverlayManager(private val service: PhoneUseAccessibilityService) : Overla
             setContent {
                 // Loaded at process start, long before an overlay can come up; SYSTEM only covers a cold read.
                 val mode by AppGraph.themeMode.collectAsState()
-                PhoneUseTheme(isDark(mode ?: ThemeMode.SYSTEM)) { content() }
+                PhoneUseTheme(isDark(mode ?: ThemeMode.DARK)) { content() }
             }
         }
 

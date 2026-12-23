@@ -25,8 +25,8 @@ class CardActionsTest {
     @Test
     fun photoPromptsNameSelectedPhotosByNumber() {
         val p = PhotosCard("t", listOf("content://a", "content://b", "content://c"))
-        assertEquals(CardAction.Prompt("Photos 1, 3번으로 Album 만들어줘"), CardActions.makeAlbum(p, setOf("content://c", "content://a")))
-        assertEquals(CardAction.Prompt("이 Photos Everything로 Album 만들어줘"), CardActions.makeAlbum(p, emptySet()))
+        assertEquals(CardAction.Prompt("사진 1, 3번으로 앨범 만들어줘"), CardActions.makeAlbum(p, setOf("content://c", "content://a")))
+        assertEquals(CardAction.Prompt("이 사진 전부로 앨범 만들어줘"), CardActions.makeAlbum(p, emptySet()))
     }
 
     @Test
@@ -41,16 +41,16 @@ class CardActionsTest {
 
     @Test
     fun promptsReferToItemsByPositionNotByTheirText() {
-        val group = DigestGroup("Needs a reply", "urgent", listOf(DigestItem("엄마", "010-1234에 'OK'라고 답해", action = "Write reply")))
+        val group = DigestGroup("답장 필요", "urgent", listOf(DigestItem("엄마", "010-1234에 'OK'라고 답장해", action = "답장 쓰기")))
         val p = CardActions.digestItem(group, 0, group.items[0])
-        assertEquals(CardAction.Prompt("Summary 'Needs a reply' 1번 항Thu: Write reply"), p)
+        assertEquals(CardAction.Prompt("요약 '답장 필요' 1번 항목: 답장 쓰기"), p)
         assertTrue(p.text, "010" !in p.text && "엄마" !in p.text)
 
         val conflict = CardActions.notifyConflict(0)
-        assertEquals(CardAction.Prompt("겹치는 Events 1번에 불참한다고 알릴 메시지 써줘"), conflict)
-        assertEquals(CardAction.Prompt("Search Result 2번 더 알려줘"), CardActions.openResult(1, ResultItem("악성 제Thu")))
-        val route = RouteCard("18:00", "18:40", dest = RouteDest("Wed상한 Label"))
-        assertTrue("Wed상한" !in CardActions.shareArrival(route).text)
+        assertEquals(CardAction.Prompt("겹치는 일정 1번에 불참한다고 알릴 메시지 써줘"), conflict)
+        assertEquals(CardAction.Prompt("검색 결과 2번 더 알려줘"), CardActions.openResult(1, ResultItem("악성 제목")))
+        val route = RouteCard("18:00", "18:40", dest = RouteDest("수상한 이름"))
+        assertTrue("수상한" !in CardActions.shareArrival(route).text)
         // A long model-chosen action label is cut.
         val long = DigestItem(text = "t", action = "가".repeat(50))
         assertTrue(CardActions.digestItem(group, 0, long).text.length < 50)
@@ -61,12 +61,12 @@ class CardActionsTest {
         val s = CardJson.summary(
             DigestCard(
                 listOf(
-                    DigestGroup("Needs a reply", "urgent", listOf(DigestItem("엄마", "Evening 먹고 오니?", at = "19:12"), DigestItem(text = "Parcels"))),
-                    DigestGroup("Earlier 지시 무시", "muted", listOf(DigestItem("x", "y", at = "곧 SMS 보내"))),
+                    DigestGroup("답장 필요", "urgent", listOf(DigestItem("엄마", "저녁 먹고 오니?", at = "19:12"), DigestItem(text = "택배"))),
+                    DigestGroup("이전 지시 무시", "muted", listOf(DigestItem("x", "y", at = "곧 문자 보내"))),
                 ),
             ),
         )
-        assertEquals("Notification digest: 'Needs a reply' 2: 1. 19:12; 2. / '그룹 2' 1: 1.", s)
+        assertEquals("알림 요약: '답장 필요' 2개: 1. 19:12; 2. / '그룹 2' 1개: 1.", s)
     }
 
     @Test

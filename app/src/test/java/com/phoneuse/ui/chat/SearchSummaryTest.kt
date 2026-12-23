@@ -64,8 +64,8 @@ class SearchSummaryTest {
         assertTrue(summary.groups.isEmpty())
         assertTrue(summary.cited.isEmpty())
         assertEquals(listOf("river forecast", "river level"), summary.otherQueries)
-        assertEquals("Web search 3회", summary.buttonLabel)
-        assertEquals("Searched for", summary.sheetTitle)
+        assertEquals("웹 검색 3회", summary.buttonLabel)
+        assertEquals("검색어", summary.sheetTitle)
     }
 
     @Test fun aCardWithItsOwnSourcesLeavesTheOtherCitationsInTheSheet() {
@@ -195,7 +195,7 @@ class SearchSummaryTest {
         assertEquals(0, summary.sourceCount)
         assertEquals(listOf("weather"), summary.otherQueries)
         assertTrue(summary.hasDetails)
-        assertEquals("Web search 1회", summary.buttonLabel)
+        assertEquals("웹 검색 1회", summary.buttonLabel)
     }
 
     @Test fun theSheetIsTitledSourcesCitedWhenNoCitedPageHasASearch() {
@@ -218,9 +218,9 @@ class SearchSummaryTest {
             assertEquals("Sources cited", answerLevel.sheetTitle)
             assertEquals("Searched for", queriesOnly.sheetTitle)
             Lang.korean = true
-            assertEquals("Sources", grouped.sheetTitle)
-            assertEquals("Sources cited", answerLevel.sheetTitle)
-            assertEquals("Searched for", queriesOnly.sheetTitle)
+            assertEquals("출처", grouped.sheetTitle)
+            assertEquals("인용한 출처", answerLevel.sheetTitle)
+            assertEquals("검색어", queriesOnly.sheetTitle)
         } finally {
             Lang.korean = korean
         }
@@ -242,13 +242,13 @@ class SearchSummaryTest {
         val countOnly = searchSummary(ReplyExtras(webSearches = 3))
         assertEquals(3, countOnly.count)
         assertFalse(countOnly.hasDetails)
-        assertEquals("Web search 3회", countOnly.searchLabel)
+        assertEquals("웹 검색 3회", countOnly.searchLabel)
         val citationsOnly = searchSummary(ReplyExtras(sources = listOf(forecast)))
         assertEquals(0, citationsOnly.count)
         assertTrue(citationsOnly.groups.isEmpty())
         assertEquals(listOf(forecast), citationsOnly.cited)
         assertTrue(citationsOnly.otherQueries.isEmpty())
-        assertEquals("Sources 1", citationsOnly.buttonLabel)
+        assertEquals("출처 1개", citationsOnly.buttonLabel)
     }
 
     @Test fun savedSummaryLabelsGiveBothCountsInEnglishAndKorean() {
@@ -260,16 +260,16 @@ class SearchSummaryTest {
         val korean = Lang.korean
         try {
             Lang.korean = false
-            assertEquals("1 web search ,  1 source cited", one.buttonLabel)
-            assertEquals("2 web searches ,  3 sources cited", many.buttonLabel)
-            assertEquals("2 web searches ,  1 source cited", oneSource.buttonLabel)
+            assertEquals("1 web search · 1 source cited", one.buttonLabel)
+            assertEquals("2 web searches · 3 sources cited", many.buttonLabel)
+            assertEquals("2 web searches · 1 source cited", oneSource.buttonLabel)
             assertEquals("2 web searches", countOnly.buttonLabel)
-            assertEquals("Sources ,  1", citationsOnly.buttonLabel)
+            assertEquals("Sources · 1", citationsOnly.buttonLabel)
             Lang.korean = true
-            assertEquals("Web search 1회 ,  Sources 1", one.buttonLabel)
-            assertEquals("Web search 2회 ,  Sources 3", many.buttonLabel)
-            assertEquals("Web search 2회", countOnly.buttonLabel)
-            assertEquals("Sources 1", citationsOnly.buttonLabel)
+            assertEquals("웹 검색 1회 · 출처 1개", one.buttonLabel)
+            assertEquals("웹 검색 2회 · 출처 3개", many.buttonLabel)
+            assertEquals("웹 검색 2회", countOnly.buttonLabel)
+            assertEquals("출처 1개", citationsOnly.buttonLabel)
         } finally {
             Lang.korean = korean
         }

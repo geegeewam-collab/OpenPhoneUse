@@ -61,7 +61,7 @@ class StepDescriptionLoopTest {
     @Test fun aLabeledLinkKeepsItsIntentSeparateFromItsObservedOutcomeInLiveAndSavedChat() = runTest {
         val uri = "https://user:pass@maps.example.org:8443/search?q=City%20Hall#private"
         val label = "Find City Hall on the map"
-        val rowText = "$label ,  maps.example.org"
+        val rowText = "$label · maps.example.org"
         val observed = "The map showed a City Hall result."
         val device = FakeDeviceController(listOf(screen("City Hall")))
         val model = Script { n, ref -> when (n) {
@@ -117,8 +117,8 @@ class StepDescriptionLoopTest {
                 }
                 val events = loop(model, device).run(emptyList(), "Open the link", false).toList()
                 assertTrue(events.toString(), events.last() is AgentEvent.Finished)
-                val fallback = if (korean) "링크 Open" else "Open link"
-                assertEquals(List(labels.size) { "$fallback ,  example.org" }, events.filterIsInstance<AgentEvent.Acting>().map { it.description })
+                val fallback = if (korean) "링크 열기" else "Open link"
+                assertEquals(List(labels.size) { "$fallback · example.org" }, events.filterIsInstance<AgentEvent.Acting>().map { it.description })
                 assertEquals(List(labels.size) { "openUri($uri)" }, device.calls.filter { it.startsWith("openUri(") })
                 assertEquals(labels.size + 1, model.inputs.size)
             }
@@ -128,13 +128,13 @@ class StepDescriptionLoopTest {
     }
 
     @Test fun appLinksShowOnlyDestinationHostsAndLeavePrivateRoutesUnexpanded() = runTest {
-        val fallback = "링크 Open"
+        val fallback = "링크 열기"
         val cases = listOf(
-            "myapp://links.example.org/private" to "$fallback ,  links.example.org",
-            "intent://maps.example.org/stop#Intent;scheme=https;package=maps.app;end" to "$fallback ,  maps.example.org",
-            "https://bücher.example/catalog" to "$fallback ,  xn--bcher-kva.example",
-            "https://search.example.org/results?q=city hall seoul" to "$fallback ,  search.example.org",
-            "https://routes.example.org/dir?stops=37.56,126.97|37.57,126.98" to "$fallback ,  routes.example.org",
+            "myapp://links.example.org/private" to "$fallback · links.example.org",
+            "intent://maps.example.org/stop#Intent;scheme=https;package=maps.app;end" to "$fallback · maps.example.org",
+            "https://bücher.example/catalog" to "$fallback · xn--bcher-kva.example",
+            "https://search.example.org/results?q=city hall seoul" to "$fallback · search.example.org",
+            "https://routes.example.org/dir?stops=37.56,126.97|37.57,126.98" to "$fallback · routes.example.org",
             "android.settings.DISPLAY_SETTINGS" to fallback,
             "myapp://search/private" to fallback,
             "tel:+15555550123" to fallback,
@@ -408,7 +408,7 @@ class StepDescriptionLoopTest {
         // With no turn left to ask again, the run stops at the limit: the loop does not take the text for the answer.
         val (limited, stopped) = run(maxSteps = 2)
         assertEquals(2, limited.inputs.size)
-        assertEquals(AgentEvent.Failed("Step limit exceeded"), stopped.last())
+        assertEquals(AgentEvent.Failed("단계 한도 초과"), stopped.last())
     }
 
     private data class SteeredRun(val requests: Int, val taps: Int, val freshRefForSecondTap: Boolean, val secondTapNoteRead: Boolean)
@@ -603,7 +603,7 @@ class StepDescriptionLoopTest {
             .run(emptyList(), "Open A then B", true).toList()
         assertTrue(events.toString(), events.last() is AgentEvent.Finished)
         val row = events.filterIsInstance<AgentEvent.Acting>().single()
-        assertEquals(if (Lang.korean) "Save된 경로" else "Saved route", row.description)
+        assertEquals(if (Lang.korean) "저장된 경로" else "Saved route", row.description)
         val detail = events.filterIsInstance<AgentEvent.StepDetail>().last { it.stepId == row.stepId }
         assertEquals(ActionFact.Batch(2, 2, null, readable = true).detail(), detail.direct)
     }

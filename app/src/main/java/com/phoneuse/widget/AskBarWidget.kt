@@ -35,6 +35,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phoneuse.R
 import com.phoneuse.app.AppGraph
+import com.phoneuse.i18n.tr
 import com.phoneuse.proactive.ProactiveSystem
 import com.phoneuse.routine.RoutineSystem
 import kotlinx.coroutines.CancellationException
@@ -91,7 +92,7 @@ private fun AskBar(chips: List<AskChip>) {
                 style = TextStyle(color = GlanceTheme.colors.onBackground, fontSize = 18.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-            WidgetSub("What can I do for you?")
+            WidgetSub(tr("What can I do for you?", "무엇을 도와드릴까요?"))
             VSpace(10.dp)
         }
         SearchBar(context, alone = false)
@@ -131,7 +132,7 @@ private fun SearchBar(context: Context, alone: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "Ask me anything",
+            tr("Ask me anything", "무엇이든 시켜보세요"),
             style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 16.sp),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
@@ -140,7 +141,7 @@ private fun SearchBar(context: Context, alone: Boolean) {
         WidgetRoundButton(
             R.drawable.ic_widget_mic,
             actionStartActivity(WidgetLinks.quickAsk(context, QuickAskMode.VOICE)),
-            "Voice",
+            tr("Voice", "음성"),
             size = mic,
             glyph = 22.dp,
             strong = true,

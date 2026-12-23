@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.cards.CardSpec
 import com.phoneuse.cards.EventCard
 import com.phoneuse.cards.EventConflict
@@ -166,12 +167,16 @@ class CalendarTool(private val source: CalendarSource, private val priorCards: s
             conflicts = conflicts.map { EventConflict(it.title, it.start.toString(), it.end.toString()) },
         )
         val clash = if (conflicts.isEmpty()) {
-            "No overlapping events."
+            tr("No overlapping events.", "겹치는 일정 없음.")
         } else {
-            "Overlapping events: " + conflicts.joinToString("; ") { "${it.title} ${it.start.toLocalTime()}–${it.end.toLocalTime()}" } + "."
+            tr("Overlapping events: ", "겹치는 일정: ") + conflicts.joinToString("; ") { "${it.title} ${it.start.toLocalTime()}–${it.end.toLocalTime()}" } + "."
         }
         return PhoneReply.Ok(
-            "A preview card is showing. Nothing is saved yet. $clash When the user taps [Save as is] on the card, call calendar_add(confirmed=true) with the same values. Only ask briefly for confirmation.",
+            tr(
+                "A preview card is showing. Nothing is saved yet. $clash When the user taps [Save as is] on the card, call calendar_add(confirmed=true) with the same values. Only ask briefly for confirmation.",
+                "미리보기 카드를 띄웠어요. 아직 저장하지 않았어요. $clash 사용자가 카드의 [그대로 저장]을 누르면 같은 값으로 " +
+                    "calendar_add(confirmed=true)를 부르세요. 짧게 확인을 부탁하는 말만 쓰세요.",
+            ),
             card,
         )
     }
@@ -203,7 +208,7 @@ class CalendarTool(private val source: CalendarSource, private val priorCards: s
     private fun permission() = PhoneReply.PermissionNeeded(LABEL, PERMISSIONS)
 
     companion object {
-        val LABEL get() = "Calendar"
+        val LABEL get() = tr("Calendar", "캘린더")
         /** Adding reads (conflicts, duplicates) and writes. */
         val PERMISSIONS = listOf("android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR")
 

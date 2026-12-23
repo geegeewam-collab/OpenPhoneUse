@@ -26,7 +26,7 @@ class ButtonNamesEnglishTest {
         for (n in listOf("calendar_add", "photos_album", "make_routine")) {
             val d = specs.first { it.name == n }.description
             // make_routine carries Korean user-phrase examples, which are not button names.
-            assertFalse(n + ": " + d, d.contains("[Save as is]") || d.contains("[Make album]") || d.contains("[Save routine]"))
+            assertFalse(n + ": " + d, d.contains("[그대로 저장]") || d.contains("[앨범 만들기]") || d.contains("[루틴 저장]"))
         }
     }
 

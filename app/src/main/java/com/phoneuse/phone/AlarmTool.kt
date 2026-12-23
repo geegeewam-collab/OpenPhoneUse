@@ -1,5 +1,6 @@
 package com.phoneuse.phone
 
+import com.phoneuse.i18n.tr
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
@@ -140,16 +141,16 @@ class AlarmTool(
         private val WEEKEND = listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
 
         /** Starts the card summary of an alarm (see confirmCopy): the time, then the repeat days and the label, one line each. */
-        val ALARM_PREFIX get() = "" + "Set alarm: "
+        val ALARM_PREFIX get() = "" + tr("Set alarm: ", "알람 설정: ")
 
         /** Starts the card summary of a timer: the length, then the label on its own line. */
-        val TIMER_PREFIX get() = "" + "Start timer: "
+        val TIMER_PREFIX get() = "" + tr("Start timer: ", "타이머 시작: ")
 
         fun alarmSummary(time: String, days: List<DayOfWeek>, label: String) =
-            "$ALARM_PREFIX$time\n${if (days.isEmpty()) "" else daysText(days, korean = false)}\n$label"
+            "$ALARM_PREFIX$time\n${if (days.isEmpty()) "" else tr(daysText(days, korean = false), daysText(days, korean = true))}\n$label"
 
         fun timerSummary(seconds: Int, label: String) =
-            "$TIMER_PREFIX${duration(seconds, korean = false)}\n$label"
+            "$TIMER_PREFIX${tr(duration(seconds, korean = false), duration(seconds, korean = true))}\n$label"
 
         private fun hm(h: Int, m: Int) = "%02d:%02d".format(h, m)
 

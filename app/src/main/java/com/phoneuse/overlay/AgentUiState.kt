@@ -1,5 +1,6 @@
 package com.phoneuse.overlay
 
+import com.phoneuse.i18n.tr
 import com.phoneuse.risk.RiskCategory
 
 enum class AgentPhase { IDLE, THINKING, ACTING, WAITING_USER }
@@ -40,9 +41,9 @@ fun compactDock(collapsed: Boolean, card: DockCard?, sendRefused: Boolean): Bool
 
 fun RiskCategory.koreanName(): String = when (this) {
 
-    RiskCategory.MONEY -> "Payment"
-    RiskCategory.SECURITY -> "Security"
-    RiskCategory.DELETE -> "Delete"
-    RiskCategory.SEND -> "Send"
-    RiskCategory.CHANGE -> "Change"
+    RiskCategory.MONEY -> tr("Payment", "결제")
+    RiskCategory.SECURITY -> tr("Security", "보안")
+    RiskCategory.DELETE -> tr("Delete", "삭제")
+    RiskCategory.SEND -> tr("Send", "전송")
+    RiskCategory.CHANGE -> tr("Change", "변경")
 }
