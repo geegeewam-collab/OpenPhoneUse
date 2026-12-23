@@ -396,7 +396,8 @@ private fun AssistSheet(
                 robot.level = if (voiceState.listening) voiceState.level else 0f
             }
             val speaking by com.phoneuse.app.ReadAloud.speaking.collectAsState()
-            LaunchedEffect(Unit) { com.phoneuse.voice.JarvisVoice.warm(context) }
+            val here = LocalContext.current
+            LaunchedEffect(Unit) { com.phoneuse.voice.JarvisVoice.warm(here) }
             LaunchedEffect(speaking) { if (speaking) com.phoneuse.app.ReadAloud.stop() }
             JarvisRobot(robot, Modifier.fillMaxWidth().height(JarvisHeight))
             val plain = !loadingIdeas && shown.isEmpty()
