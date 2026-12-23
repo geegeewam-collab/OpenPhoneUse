@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+/** The sheets that open over Jarvis's room: the day's cards, and the wall calendar. */
+enum class RoomPanel { TODAY, SCHEDULE }
+
 /**
  * Chat pane state that must outlive the pane leaving composition: flex mode (tabletop) draws no chat, and
  * coming back must keep the scroll position and the attach sheet. Held by the activity's root above the fold layouts.
@@ -13,6 +16,9 @@ import androidx.compose.runtime.setValue
 @Stable
 class ChatPaneState {
     var attachOpen by mutableStateOf(false)
+
+    /** What lies over the room at home; null shows the room itself. */
+    var panel by mutableStateOf<RoomPanel?>(null)
 
     /**
      * A conversation whose newest answer should show from its start (opened from a result notification); the

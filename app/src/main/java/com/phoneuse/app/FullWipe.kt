@@ -52,6 +52,7 @@ object FullWipe {
                 tr("Memories", "기억") to {
                     AppGraph.memories.deleteAll()
                     AppGraph.memories.deleteAllTips()
+                    com.phoneuse.jarvis.JarvisLife.forget(app)
                 },
                 tr("About me", "나에 대해") to {
                     val p = AppGraph.settings.personalization.first()

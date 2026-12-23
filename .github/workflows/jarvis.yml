@@ -29,6 +29,8 @@ jobs:
           else
             echo "::warning::No signing key yet, so this build will not install over an earlier one."
           fi
+      - name: Fetch the voice engine
+        run: bash scripts/fetch-voice-engine.sh
       - name: Unit tests and debug build
         env:
           JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}

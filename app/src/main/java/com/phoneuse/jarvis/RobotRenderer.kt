@@ -12,24 +12,30 @@ import java.nio.ByteOrder
 class RobotRenderer {
     private class Gpu(val vao: Int, val count: Int, val vbo: Int)
 
+    /** Coloured triangles that are sent again whenever they change (the room). */
+    private class Stream(val vao: Int, val vbo: Int, val ebo: Int) {
+        var count = 0
+        var floats: java.nio.FloatBuffer = java.nio.FloatBuffer.allocate(0)
+        var ints: java.nio.IntBuffer = java.nio.IntBuffer.allocate(0)
+    }
+
     private var lit = 0
     private var flat = 0
+    private var painted = 0
     private val meshes = HashMap<Part, Gpu>()
+    private var still: Stream? = null
+    private var moving: Stream? = null
+    private var over: Stream? = null
+    private val paint = Paint()
+    private val paintOver = Paint()
+    private var stillKey: Any? = null
     private var width = 1
     private var height = 1
 
     fun create() {
         lit = program(LIT_VS, LIT_FS)
         flat = program(FLAT_VS, FLAT_FS)
-        val head = RobotMesh.head()
-        val eyeBall = RobotMesh.sphere(RobotMesh.EYE_R, 40, 30)
-        meshes[Part.RING] = upload(RobotMesh.ring())
-        meshes[Part.HEAD] = upload(head)
-        meshes[Part.EYE] = upload(eyeBall)
-        meshes[Part.PUPIL] = upload(RobotMesh.sphere(0.17f, 32, 24))
-        meshes[Part.LID] = upload(RobotMesh.sphere(RobotMesh.LID_R, 40, 16, (Math.PI / 2).toFloat()))
-        meshes[Part.HIGHLIGHT] = upload(RobotMesh.sphere(0.028f, 12, 8))
-        meshes[Part.SHADOW] = upload(RobotMesh.shadowDisc())
+        for (part in Part.entries) meshes[part] = upload(RobotMesh.of(part))
     }
 
     fun resize(w: Int, h: Int) {
@@ -40,12 +46,85 @@ class RobotRenderer {
     val aspect: Float get() = width.toFloat() / height
 
     fun draw(pose: RobotPose) {
+        clear()
+        robot(pose, RobotScene.viewProj(aspect), RobotScene.cameraPos, null)
+    }
+
+    /** Jarvis at home: the room behind, around and in front of him. [t] in seconds; [voice] is how loud he speaks. */
+    fun drawRoom(pose: RobotPose, s: RoomState, cam: RoomCamera, t: Float, voice: Float) {
+        clear()
+        val vp = RoomScene.viewProj(aspect, cam)
+        val still = still ?: stream().also { still = it }
+        val moving = moving ?: stream().also { moving = it }
+        val over = over ?: stream().also { over = it }
+        val key = RoomScene.stillKey(s)
+        if (key != stillKey) {
+            RoomScene.paintStill(s, paint)
+            send(still, paint, GLES30.GL_STATIC_DRAW)
+            stillKey = key
+        }
+        RoomScene.paintMoving(s, t, paint, paintOver, voice, pose.x, pose.z)
+        send(moving, paint, GLES30.GL_STREAM_DRAW)
+        send(over, paintOver, GLES30.GL_STREAM_DRAW)
+        if (painted == 0) painted = program(PAINT_VS, PAINT_FS)
+        GLES30.glUseProgram(painted)
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(painted, "uMvp"), 1, false, vp, 0)
+        show(still)
+        show(moving)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glDepthMask(false)
+        show(over)
+        GLES30.glDepthMask(true)
+        GLES30.glDisable(GLES30.GL_BLEND)
+        robot(pose, vp, RoomScene.eye(cam), RoomScene.onRobot(s))
+    }
+
+    private fun clear() {
         GLES30.glClearColor(0f, 0f, 0f, 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
-        val vp = RobotScene.viewProj(aspect)
-        val cam = RobotScene.cameraPos
+    }
+
+    private fun stream(): Stream {
+        val ids = IntArray(3)
+        GLES30.glGenVertexArrays(1, ids, 0)
+        GLES30.glGenBuffers(2, ids, 1)
+        GLES30.glBindVertexArray(ids[0])
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, ids[1])
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ids[2])
+        GLES30.glEnableVertexAttribArray(0)
+        GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, STRIDE, 0)
+        GLES30.glEnableVertexAttribArray(1)
+        GLES30.glVertexAttribPointer(1, 4, GLES30.GL_FLOAT, false, STRIDE, 12)
+        GLES30.glBindVertexArray(0)
+        return Stream(ids[0], ids[1], ids[2])
+    }
+
+    private fun send(s: Stream, p: Paint, usage: Int) {
+        val n = p.vertices * 7
+        if (s.floats.capacity() < n) s.floats = ByteBuffer.allocateDirect(p.data.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        if (s.ints.capacity() < p.indices) s.ints = ByteBuffer.allocateDirect(p.idx.size * 4).order(ByteOrder.nativeOrder()).asIntBuffer()
+        s.floats.clear(); s.floats.put(p.data, 0, n); s.floats.flip()
+        s.ints.clear(); s.ints.put(p.idx, 0, p.indices); s.ints.flip()
+        GLES30.glBindVertexArray(s.vao)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, s.vbo)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * 4, s.floats, usage)
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, s.ebo)
+        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, p.indices * 4, s.ints, usage)
+        GLES30.glBindVertexArray(0)
+        s.count = p.indices
+    }
+
+    private fun show(s: Stream) {
+        if (s.count == 0) return
+        GLES30.glBindVertexArray(s.vao)
+        GLES30.glDrawElements(GLES30.GL_TRIANGLES, s.count, GLES30.GL_UNSIGNED_INT, 0)
+        GLES30.glBindVertexArray(0)
+    }
+
+    private fun robot(pose: RobotPose, vp: FloatArray, cam: FloatArray, light: RoomScene.OnRobot?) {
         val items = RobotScene.items(pose)
 
         // The contact shadow first, without writing depth, so the body covers it.
@@ -58,6 +137,8 @@ class RobotRenderer {
 
         GLES30.glUseProgram(lit)
         GLES30.glUniform3fv(GLES30.glGetUniformLocation(lit, "uCam"), 1, cam, 0)
+        GLES30.glUniform3fv(GLES30.glGetUniformLocation(lit, "uTint"), 1, light?.tint ?: RobotScene.WHITE, 0)
+        GLES30.glUniform3fv(GLES30.glGetUniformLocation(lit, "uLamp"), 1, light?.lamp ?: DARK, 0)
         for (it in items) {
             if (it.part.glow) continue
             val gpu = meshes[it.part] ?: continue
@@ -99,6 +180,13 @@ class RobotRenderer {
             GLES30.glDeleteBuffers(1, intArrayOf(it.vbo), 0)
         }
         meshes.clear()
+        for (s in listOfNotNull(still, moving, over)) {
+            GLES30.glDeleteVertexArrays(1, intArrayOf(s.vao), 0)
+            GLES30.glDeleteBuffers(2, intArrayOf(s.vbo, s.ebo), 0)
+        }
+        still = null; moving = null; over = null; stillKey = null
+        if (painted != 0) GLES30.glDeleteProgram(painted)
+        painted = 0
         if (lit != 0) GLES30.glDeleteProgram(lit)
         if (flat != 0) GLES30.glDeleteProgram(flat)
         lit = 0; flat = 0
@@ -164,6 +252,31 @@ class RobotRenderer {
 
     private companion object {
         const val STRIDE = 7 * 4
+        val DARK = floatArrayOf(0f, 0f, 0f)
+
+        val PAINT_VS = """
+            #version 300 es
+            layout(location = 0) in vec3 aPos;
+            layout(location = 1) in vec4 aColor;
+            uniform highp mat4 uMvp;
+            out vec4 vColor;
+            void main() {
+                vColor = aColor;
+                gl_Position = uMvp * vec4(aPos, 1.0);
+            }
+        """.trimIndent()
+
+        // A grain too fine to see keeps the dark, slow gradients of the walls from showing bands.
+        val PAINT_FS = """
+            #version 300 es
+            precision highp float;
+            in vec4 vColor;
+            out vec4 oColor;
+            void main() {
+                float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+                oColor = vec4(clamp(vColor.rgb + step(0.001, vColor.r + vColor.g + vColor.b) * g / 170.0, 0.0, 1.0), vColor.a);
+            }
+        """.trimIndent()
 
         val LIT_VS = """
             #version 300 es
@@ -192,7 +305,10 @@ class RobotRenderer {
             uniform vec3 uColor;
             uniform vec3 uEmissive;
             uniform vec3 uCam;
+            uniform vec3 uTint;
+            uniform vec3 uLamp;
             out vec4 oColor;
+            const vec3 LAMP_DIR = normalize(vec3(0.85, -0.1, -0.25));
             const vec3 KEY = normalize(vec3(-0.45, 0.75, 0.55));
             const vec3 BACK = normalize(vec3(0.6, 0.25, -0.75));
             const vec3 SKY = vec3(1.0, 0.96, 0.9);
@@ -206,7 +322,9 @@ class RobotRenderer {
                 float back = max(dot(n, BACK), 0.0) * 0.28;
                 float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * max(dot(n, v), 0.0) * 0.12;
                 vec3 amb = mix(GROUND, SKY, hemi) * 0.5;
-                vec3 c = uColor * (amb + key * KEY_TINT + back) * vAo + rim * vAo + uEmissive;
+                float shine = pow(max(dot(n, normalize(KEY + v)), 0.0), 28.0) * (uColor.r < 0.2 ? 0.42 : 0.13);
+                vec3 own = (uColor * (amb + key * KEY_TINT + back) * vAo + rim * vAo) * uTint;
+                vec3 c = own + uColor * uLamp * max(dot(n, LAMP_DIR), 0.0) * vAo + shine * uTint * vAo + uEmissive;
                 oColor = vec4(min(c, vec3(1.0)), 1.0);
             }
         """.trimIndent()

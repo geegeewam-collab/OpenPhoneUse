@@ -336,6 +336,23 @@ fun SettingsScreen(
                     com.phoneuse.chat.setDiagnostics(context, it)
                     diagnosticControls = it
                 }
+                // Jarvis's own voice: fetched once, then it works without a connection.
+                val own by com.phoneuse.voice.JarvisVoice.state.collectAsState()
+                LaunchedEffect(Unit) { com.phoneuse.voice.JarvisVoice.check(context) }
+                val voiceReady = own == com.phoneuse.voice.JarvisVoice.State.Ready
+                SubRow(
+                    "Jarvis's voice",
+                    when (val v = own) {
+                        com.phoneuse.voice.JarvisVoice.State.Ready -> "Alan, on this phone. Tap to hear him"
+                        is com.phoneuse.voice.JarvisVoice.State.Fetching -> "Downloading · ${(v.part * 100).toInt()}%"
+                        is com.phoneuse.voice.JarvisVoice.State.Failed -> "The download failed. Tap to try again"
+                        else -> "Tap to download, ${com.phoneuse.voice.JarvisVoice.SIZE_MB} MB. Works offline after that"
+                    },
+                    onClick = {
+                        if (voiceReady) com.phoneuse.app.ReadAloud.speak(context, "This is how I sound. I hope you like it.") else com.phoneuse.voice.JarvisVoice.download(context)
+                    },
+                )
+                if (voiceReady) SubRow("Remove his voice", "Frees ${com.phoneuse.voice.JarvisVoice.SIZE_MB} MB. The phone's own voice reads instead", onClick = { com.phoneuse.voice.JarvisVoice.remove(context) })
                 SwitchRow(tr("Read answers aloud", "답 소리 내어 읽기"), tr("Reads the answer when a task finishes", "작업이 끝나면 답을 읽어 줘요"), readAloud) { v -> scope.launch { settings.setReadAloud(v) } }
             }
 

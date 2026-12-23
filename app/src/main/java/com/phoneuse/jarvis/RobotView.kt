@@ -18,8 +18,17 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * What the screens tell Jarvis. Safe to call from the main thread; the drawing thread reads it every frame.
  */
 class RobotDriver(val enter: Boolean = true) {
+    /** His room, when he is at home; null draws him alone on nothing. The clock runs by itself. */
+    @Volatile var room: RoomState? = null
+    /** How much of the view, from the bottom, something covers (the message box, the keyboard, the chat): 0..1. */
+    @Volatile var covered: Float = 0f
+    /** Where he stands and how he is framed, from the last frame drawn; for taps. */
+    @Volatile internal var x = 0f
+    @Volatile internal var z = 0f
+    @Volatile internal var camera: RoomCamera? = null
+
     @Volatile var mood: RobotMood = RobotMood.IDLE
-    /** Microphone loudness while listening, 0..1. */
+    /** Loudness, 0..1: of the microphone while listening, of his own voice while speaking. */
     @Volatile var level: Float = 0f
     internal val cues = ConcurrentLinkedQueue<RobotCue>()
 
@@ -48,13 +57,23 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
         val h = Handler(t.looper)
         handler = h
         h.post {
-            val l = Loop(surface, driver)
-            if (l.start(width, height)) loop = l
+            // A whole room at a phone's full sharpness costs battery for nothing; its shapes are soft.
+            val scale = if (driver.room == null) 1f else minOf(1f, ROOM_MAX_WIDTH / width.coerceAtLeast(1))
+            val w = (width * scale).toInt().coerceAtLeast(1); val hh = (height * scale).toInt().coerceAtLeast(1)
+            surface.setDefaultBufferSize(w, hh)
+            val l = Loop(surface, driver, scale)
+            if (l.start(w, hh)) loop = l
         }
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
-        handler?.post { loop?.resize(width, height) }
+        handler?.post {
+            loop?.let {
+                val w = (width * it.scale).toInt().coerceAtLeast(1); val h = (height * it.scale).toInt().coerceAtLeast(1)
+                surface.setDefaultBufferSize(w, h)
+                it.resize(w, h)
+            }
+        }
     }
 
     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
@@ -75,8 +94,12 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
 
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
 
+    private companion object {
+        const val ROOM_MAX_WIDTH = 900f
+    }
+
     /** Lives on the drawing thread: the GL context, the brain and the frame callback. */
-    private class Loop(private val surface: SurfaceTexture, private val driver: RobotDriver) : Choreographer.FrameCallback {
+    private class Loop(private val surface: SurfaceTexture, private val driver: RobotDriver, val scale: Float) : Choreographer.FrameCallback {
         private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
         private var context: EGLContext = EGL14.EGL_NO_CONTEXT
         private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
@@ -84,7 +107,9 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
         private val brain = RobotBrain(driver.enter)
         private var running = false
         private var last = 0L
-        private var skip = 0
+        private var began = 0L
+        private var covered = -1f
+        private var fast = 0f
 
         fun start(w: Int, h: Int): Boolean = try {
             display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
@@ -132,15 +157,37 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
             if (!running) return
             Choreographer.getInstance().postFrameCallback(this)
             val dt = if (last == 0L) 1f / 60f else (frameTimeNanos - last) / 1e9f
-            // Asleep: every other frame is enough for slow breathing.
-            if (driver.mood == RobotMood.SLEEPING && brain.mood == RobotMood.SLEEPING && skip++ % 2 == 1) return
+            // Never faster than 60 a second; half that is enough while he only looks around or breathes in his sleep.
+            val calm = driver.mood == brain.mood && (brain.mood == RobotMood.SLEEPING || (driver.room != null && brain.mood == RobotMood.IDLE)) && fast <= 0f
+            if (dt < if (calm) 0.03f else 0.0155f) return
             last = frameTimeNanos
+            if (began == 0L) began = frameTimeNanos
+            fast -= dt
             brain.setMood(driver.mood)
             brain.level = driver.level
-            while (true) brain.cue(driver.cues.poll() ?: break)
+            val room = driver.room
+            brain.atHome = room != null
+            while (true) {
+                brain.cue(driver.cues.poll() ?: break)
+                fast = 2.5f
+            }
             val pose = brain.step(dt)
+            driver.x = pose.x; driver.z = pose.z
             try {
-                renderer.draw(pose)
+                if (room == null) {
+                    renderer.draw(pose)
+                } else {
+                    // The picture follows the chat and the keyboard smoothly.
+                    val goal = driver.covered
+                    if (covered < 0f) covered = goal
+                    if (kotlin.math.abs(goal - covered) > 0.002f) fast = 0.4f
+                    covered += (goal - covered) * minOf(1f, dt * 9f)
+                    val cam = RoomCamera.frame(covered, renderer.aspect)
+                    driver.camera = cam
+                    val now = java.time.LocalTime.now()
+                    val state = room.copy(hour = now.toNanoOfDay() / 3.6e12f)
+                    renderer.drawRoom(pose, state, cam, (frameTimeNanos - began) / 1e9f, if (brain.mood == RobotMood.SPEAKING) driver.level else 0f)
+                }
                 EGL14.eglSwapBuffers(display, eglSurface)
             } catch (e: Exception) {
                 Log.w("Jarvis", "draw failed: ${e.message}")

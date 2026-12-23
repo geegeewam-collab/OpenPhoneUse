@@ -7,6 +7,8 @@ import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import com.phoneuse.voice.JarvisVoice
 import java.util.Locale
 
 /**
@@ -32,12 +34,30 @@ object ReadAloud {
     /** True while a reply is being read; the chat's menu offers "읽기 멈추기" then. */
     val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
+    init {
+        // Jarvis's own voice reports through the same flow.
+        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            var own = false
+            JarvisVoice.speaking.collect {
+                if (own || it) _speaking.value = it
+                own = it
+            }
+        }
+    }
+
     /** Reads [text] (Markdown marks dropped) in [language] (a BCP-47 tag; null = the device language). */
     @Synchronized
-    fun speak(context: Context, text: String, language: String? = null) {
+    fun speak(context: Context, text: String, language: String? = null, phoneVoice: Boolean = false) {
         val plain = plain(text)
         if (plain.isBlank()) return
         val locale = language?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
+        // His own voice speaks English; the phone's voice covers other languages and phones without it.
+        if (!phoneVoice && (language == null || language.startsWith("en")) && JarvisVoice.ready(context)) {
+            tts?.stop()
+            JarvisVoice.speak(context, plain) { speak(context, text, language, phoneVoice = true) }
+            return
+        }
         val engine = tts
         if (engine == null) {
             pending = plain to locale
@@ -56,6 +76,7 @@ object ReadAloud {
         pending = null
         lastChunk = null
         tts?.stop()
+        JarvisVoice.stop()
         _speaking.value = false
     }
 

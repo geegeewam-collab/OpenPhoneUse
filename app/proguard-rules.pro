@@ -20,3 +20,7 @@
 -dontwarn com.google.auto.value.**
 -dontwarn java.lang.reflect.AnnotatedParameterizedType
 -dontwarn java.lang.reflect.AnnotatedType
+
+# Jarvis's voice engine: its native code looks these classes up by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-dontwarn org.apache.commons.compress.**

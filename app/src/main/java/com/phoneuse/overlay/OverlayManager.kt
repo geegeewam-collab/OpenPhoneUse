@@ -87,8 +87,8 @@ class OverlayManager(private val service: PhoneUseAccessibilityService) : Overla
     private var handoffWindows = HandoffWindows()
     private var handoffSize by mutableStateOf<IntSize?>(null)
 
-    /** The dock folded to one line (#18); kept across runs until the app process ends. */
-    private var dockCollapsed by mutableStateOf(false)
+    /** Only Jarvis and his bubble, until the user opens the steps; kept across runs until the app process ends. */
+    private var dockCollapsed by mutableStateOf(true)
     private var dockAtTop by mutableStateOf(false)
     private val dockGravity get() = if (dockAtTop) Gravity.TOP else Gravity.BOTTOM
     private var passDepth = 0

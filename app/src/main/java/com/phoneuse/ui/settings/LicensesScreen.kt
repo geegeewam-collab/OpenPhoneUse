@@ -79,7 +79,7 @@ internal fun LicensesPage(onBack: () -> Unit, modifier: Modifier) {
         ) {
             Text(
                 tr(
-                    "Jarvis is built on OpenPhoneUse (MIT License). This build also bundles the libraries below, each under its own license.",
+                    "Jarvis is built on OpenPhoneUse (MIT License). His voice runs on sherpa-onnx (Apache 2.0), Piper (MIT) and eSpeak NG (GPL 3.0); the Alan voice comes from Mycroft AI. This build also bundles the libraries below, each under its own license.",
                     "OpenPhoneUse의 코드는 MIT 라이선스예요. 이 앱에는 아래 라이브러리도 들어 있고, 각자의 라이선스를 따라요.",
                 ),
                 Modifier.padding(horizontal = 6.dp, vertical = 4.dp), fontSize = 12.5.sp, lineHeight = 18.sp, color = c.textSub,

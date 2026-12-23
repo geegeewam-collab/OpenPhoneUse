@@ -371,24 +371,18 @@ private fun AssistSheet(
     Box(
         Modifier
             .fillMaxSize()
-            .background(c.scrim)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
             .navigationBarsPadding(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        val shape = RoundedCornerShape(28.dp)
+        // No background and no card: he stands on the user's own screen, with what he says and hears in a bubble.
         Column(
             Modifier
                 .padding(SheetMargin)
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .shadow(16.dp, shape, ambientColor = SheetShadow, spotColor = SheetShadow)
-                .clip(shape)
-                .background(c.surface)
-                // Taps inside the sheet must not reach the scrim.
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = CardBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Jarvis rolls in when you hold the button, leans in while you talk and thinks while he works it out.
             val robot = remember { RobotDriver(enter = true) }
@@ -401,6 +395,9 @@ private fun AssistSheet(
                 }
                 robot.level = if (voiceState.listening) voiceState.level else 0f
             }
+            val speaking by com.phoneuse.app.ReadAloud.speaking.collectAsState()
+            LaunchedEffect(Unit) { com.phoneuse.voice.JarvisVoice.warm(context) }
+            LaunchedEffect(speaking) { if (speaking) com.phoneuse.app.ReadAloud.stop() }
             JarvisRobot(robot, Modifier.fillMaxWidth().height(JarvisHeight))
             val plain = !loadingIdeas && shown.isEmpty()
             val openKeyboard = suggestions != null && shown.isEmpty()
@@ -411,7 +408,8 @@ private fun AssistSheet(
                     keyboard?.show()
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Bubble {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val title = suggestions?.title.orEmpty()
                 val head = when {
                     loadingIdeas -> tr("Looking at the screen…", "화면을 살펴보는 중…")
@@ -424,7 +422,7 @@ private fun AssistSheet(
                 } else {
                     Text(
                         head,
-                        fontSize = if (plain) 17.sp else 13.sp,
+                        fontSize = if (plain) 16.sp else 13.sp,
                         fontWeight = if (plain) FontWeight.Bold else FontWeight.SemiBold,
                         color = if (plain) c.text else c.textSub,
                         maxLines = 1,
@@ -451,15 +449,16 @@ private fun AssistSheet(
             }
             // The banner already says the service is off; other reasons (a run in progress) show here.
             notice?.takeUnless { !serviceOn && it == AssistSender.NO_SERVICE }?.let {
-                Text(it, fontSize = 14.sp, color = c.danger, modifier = Modifier.padding(horizontal = 8.dp))
+                Text(it, fontSize = 14.sp, color = c.danger, modifier = Modifier.padding(top = 4.dp))
+            }
             }
             Row(
                 Modifier
-                    .padding(top = 4.dp)
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
+                    .shadow(10.dp, RoundedCornerShape(28.dp), ambientColor = SheetShadow, spotColor = SheetShadow)
                     .clip(RoundedCornerShape(28.dp))
-                    .background(c.sunken)
+                    .background(c.surface)
                     .padding(InputRowPadding),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -524,6 +523,23 @@ private fun AssistSheet(
     }
 }
 
+/** His speech bubble: solid enough to read over any app, with taps kept from closing the sheet. */
+@Composable
+private fun Bubble(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .shadow(10.dp, shape, ambientColor = SheetShadow, spotColor = SheetShadow)
+            .clip(shape)
+            .background(pu.surface)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
 /**
  * The system can hide the session before Compose disposes its view. Drop microphone callbacks at hide. When the screen
  * turns off the session stays up, so listening is interrupted there instead: the words heard so far go to the editor.
@@ -572,17 +588,16 @@ private fun rememberSheetRecognizer(
 /** How long "Talk right away" waits for the sheet's window to gain focus before it gives up on listening. */
 private const val FOCUS_WAIT_MS = 1_500L
 
-/** The gap around the sheet, the padding under the card's content, and the padding inside the input row. */
-private val SheetMargin = 8.dp
-private val JarvisHeight = 128.dp
-private val CardBottomPadding = 12.dp
+/** The gap around him and the message box, and the padding inside the message box. */
+private val SheetMargin = 10.dp
+private val JarvisHeight = 210.dp
 private val InputRowPadding = 4.dp
 
 /**
- * Everything that lies under the editor, down to the bottom of the sheet's margin: the three values above. Anything
+ * Everything that lies under the editor, down to the bottom of the sheet's margin: the values above. Anything
  * else put under the editor has to be added here too, or the keyboard covers the bottom of the sheet.
  */
-private val BelowEditor = InputRowPadding + CardBottomPadding + SheetMargin
+private val BelowEditor = InputRowPadding + SheetMargin
 
 /**
  * Makes the system lift the whole sheet above the keyboard. The system pans a session window until the focused field

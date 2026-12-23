@@ -7,7 +7,9 @@ import kotlin.math.pow
 import kotlin.math.tan
 
 /** The parts drawn each frame. GLOW parts are unlit and blended; their mesh's shade is opacity. */
-enum class Part(val glow: Boolean) { SHADOW(true), RING(false), HEAD(false), EYE(false), PUPIL(false), LID(false), HIGHLIGHT(true) }
+enum class Part(val glow: Boolean) { SHADOW(true), RING(false), HEAD(false), EYE(false), PUPIL(false), LID(false), HIGHLIGHT(true),
+    JOINT(false), UPPER_ARM(false), FOREARM(false), PALM(false), FINGER(false), COLLAR(false),
+}
 
 class DrawItem(val part: Part, val model: FloatArray, val color: FloatArray, val emissive: FloatArray, val alpha: Float)
 
@@ -16,7 +18,7 @@ class DrawItem(val part: Part, val model: FloatArray, val color: FloatArray, val
  * what a test draws is what the phone draws.
  */
 object RobotScene {
-    val BONE = floatArrayOf(0.914f, 0.886f, 0.835f)
+    val BONE = floatArrayOf(0.945f, 0.925f, 0.89f)
     val ORANGE = floatArrayOf(1f, 0.522f, 0f)
     private val INK = floatArrayOf(0.06f, 0.055f, 0.05f)
     private val NONE = floatArrayOf(0f, 0f, 0f)
@@ -70,10 +72,12 @@ object RobotScene {
             DrawItem(Part.RING, ring, BONE, NONE, 1f),
             DrawItem(Part.HEAD, skull, BONE, NONE, 1f),
             DrawItem(Part.EYE, eye, ORANGE, emissive, 1f),
-            DrawItem(Part.PUPIL, Mat4.chain(iris, Mat4.translate(0f, 0f, RobotMesh.PUPIL_Z), Mat4.scale(1f, 1f, 0.3f)), INK, NONE, 1f),
+            DrawItem(Part.PUPIL, Mat4.mul(iris, Mat4.rotX((PI / 2).toFloat())), INK, NONE, 1f),
             DrawItem(Part.LID, lid, BONE, NONE, 1f),
-            DrawItem(Part.HIGHLIGHT, Mat4.chain(iris, Mat4.translate(-0.072f, 0.077f, 0.415f)), floatArrayOf(1f, 1f, 1f), NONE, smooth(0.55f, 0.85f, p.lid) * 0.9f),
-        )
+            DrawItem(Part.HIGHLIGHT, Mat4.chain(iris, Mat4.translate(-0.085f, 0.09f, 0.415f)), floatArrayOf(1f, 1f, 1f), NONE, smooth(0.55f, 0.85f, p.lid) * 0.9f),
+            // A dark collar shows between body and head when his arms are out.
+            DrawItem(Part.COLLAR, Mat4.chain(body, Mat4.translate(0.04f, 0.13f + p.headLift * 0.5f, 0f), Mat4.scale(1f, 0.6f, 1f), Mat4.scale(0.3f + 0.25f * p.arms)), INK, NONE, 1f),
+        ) + RobotArms.items(body, -1f, p.left, p.arms, BONE) + RobotArms.items(body, 1f, p.right, p.arms, BONE)
     }
 
     private fun smooth(a: Float, b: Float, v: Float): Float {
@@ -83,21 +87,29 @@ object RobotScene {
 
     /**
      * The lighting, written once here for the preview and mirrored in the phone's shader: a soft sky from above, a warm
-     * key light from the top left, a cool fill from behind and a faint edge light. Matte, like bone or stone.
+     * key light from the top left, a cool fill from behind and a faint edge light. Matte, like bone or stone. In his
+     * room [tint] turns that light down with the hour and [lamp] adds the orange light from his right.
      */
-    fun shade(n: FloatArray, view: FloatArray, ao: Float, color: FloatArray, emissive: FloatArray): FloatArray {
+    fun shade(n: FloatArray, view: FloatArray, ao: Float, color: FloatArray, emissive: FloatArray, tint: FloatArray = WHITE, lamp: FloatArray = NONE): FloatArray {
         val hemi = 0.5f + 0.5f * n[1]
         val key = max((Mat4.dot(n, KEY) + 0.25f) / 1.25f, 0f) * 0.72f
         val back = max(Mat4.dot(n, BACK), 0f) * 0.28f
         val rim = (1f - max(Mat4.dot(n, view), 0f)).pow(3) * max(Mat4.dot(n, view), 0f) * 0.12f
+        val side = max(Mat4.dot(n, LAMP_DIR), 0f)
+        // A soft sheen, stronger on the black parts.
+        val half = Mat4.norm(floatArrayOf(KEY[0] + view[0], KEY[1] + view[1], KEY[2] + view[2]))
+        val shine = max(Mat4.dot(n, half), 0f).pow(28) * (if (color[0] < 0.2f) 0.42f else 0.13f)
         val out = FloatArray(3)
         for (i in 0..2) {
             val amb = (GROUND[i] + (SKY[i] - GROUND[i]) * hemi) * 0.5f
-            out[i] = min(1f, color[i] * (amb + key * KEY_TINT[i] + back) * ao + rim * ao + emissive[i])
+            val own = (color[i] * (amb + key * KEY_TINT[i] + back) * ao + rim * ao) * tint[i]
+            out[i] = min(1f, own + color[i] * lamp[i] * side * ao + shine * tint[i] * ao + emissive[i])
         }
         return out
     }
 
+    val WHITE = floatArrayOf(1f, 1f, 1f)
+    val LAMP_DIR: FloatArray = Mat4.norm(floatArrayOf(0.85f, -0.1f, -0.25f))
     val KEY: FloatArray = Mat4.norm(floatArrayOf(-0.45f, 0.75f, 0.55f))
     val BACK: FloatArray = Mat4.norm(floatArrayOf(0.6f, 0.25f, -0.75f))
     val SKY = floatArrayOf(1f, 0.96f, 0.9f)

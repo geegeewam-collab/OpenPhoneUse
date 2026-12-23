@@ -9,18 +9,26 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** What Jarvis is doing; the screen he is on decides it, the brain turns it into movement. */
-enum class RobotMood { SLEEPING, IDLE, LISTENING, THINKING, SPEAKING, HAPPY, SAD }
+enum class RobotMood { SLEEPING, IDLE, LISTENING, THINKING, SPEAKING, HAPPY, SAD, WORKING }
 
 /** One-off reactions on top of the mood. [side] and [dir] are -1 (left) or 1 (right) of the screen. */
 sealed interface RobotCue {
     data object Enter : RobotCue
     data object Nod : RobotCue
     data object Shake : RobotCue
+    data object Wave : RobotCue
     data object Tap : RobotCue
     data class Startle(val side: Float) : RobotCue
     data class Stroke(val dir: Float) : RobotCue
     data class Flick(val dir: Float) : RobotCue
+    /** Something happened at this angle (radians, right and down positive): he looks there for a moment. */
+    data class Look(val yaw: Float, val pitch: Float) : RobotCue
+    /** At home: go and stand somewhere for [secs]. */
+    data class Visit(val spot: RoomSpot, val secs: Float = 7f) : RobotCue
 }
+
+/** Where he can be in his room. */
+enum class RoomSpot { DOCK, WINDOW, SHELF }
 
 /** Everything the renderer needs for one frame. Angles in radians; lid and glows 0..1. */
 data class RobotPose(
@@ -42,11 +50,15 @@ data class RobotPose(
     val pupilY: Float = 0f,
     val mouthGlow: Float = 0f,
     val mouthCurve: Float = 0f,
+    /** How far his arms are out, 0 (folded away: the logo) .. 1. */
+    val arms: Float = 0f,
+    val left: FloatArray = RobotArms.DOWN.toArray(),
+    val right: FloatArray = RobotArms.DOWN.toArray(),
 ) {
     fun isFinite(): Boolean = listOf(
         x, y, z, bodyYaw, bodyPitch, lean, ringRoll, headYaw, headPitch, headRoll, headLift,
-        lid, eyeGlow, eyeScale, pupilX, pupilY, mouthGlow, mouthCurve,
-    ).all { it.isFinite() }
+        lid, eyeGlow, eyeScale, pupilX, pupilY, mouthGlow, mouthCurve, arms,
+    ).all { it.isFinite() } && left.all { it.isFinite() } && right.all { it.isFinite() }
 }
 
 /** A damped spring: what gives every move its weight, overshoot and settle. */
@@ -67,6 +79,8 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
         private set
     /** Microphone loudness, 0..1, while listening. */
     var level = 0f
+    /** True in his own room: when nobody needs him he wanders to the window or his shelf and back to the dock. */
+    var atHome = false
     /** How far he may roll either side of home, in body units; set from the view's width. */
     var roam = 2f
 
@@ -96,6 +110,11 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
     private var entering = enter
     private var nodAt = -9f
     private var shakeAt = -9f
+    private var waveAt = -9f
+    private val arms = Spring(if (enter) 0f else 1f)
+    private val leftHand = Array(10) { Spring(RobotArms.DOWN.toArray()[it]) }
+    private val rightHand = Array(10) { Spring(RobotArms.DOWN.toArray()[it]) }
+    private var armsLed = false
     private var startleAt = -9f
     private var startleSide = 0f
     private var strokeAt = -9f
@@ -109,6 +128,13 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
     private var glanceAt = 1.5f
     private var glanceYaw = 0f
     private var glancePitch = 0f
+    private var lookUntil = -9f
+    private var lookYaw = 0f
+    private var lookPitch = 0f
+    private var spot = RoomSpot.DOCK
+    private var spotUntil = 0f
+    private var strollAt = 12f
+    private var roll = 0f
 
     fun setMood(m: RobotMood) {
         if (m == mood) return
@@ -127,9 +153,12 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
             RobotCue.Enter -> { x.value = roam + 4f; x.velocity = 0f; entering = true; lid.value = 0.05f }
             RobotCue.Nod -> nodAt = t
             RobotCue.Shake -> shakeAt = t
+            RobotCue.Wave -> waveAt = t
             RobotCue.Tap -> { tapAt = t; if (y <= 0.001f) vy = 2.6f }
             is RobotCue.Startle -> { startleAt = t; startleSide = c.side; if (y <= 0.001f) vy = 3.2f }
             is RobotCue.Stroke -> { strokeAt = t; strokeDir = c.dir }
+            is RobotCue.Look -> { lookUntil = t + 1.6f; lookYaw = c.yaw; lookPitch = c.pitch }
+            is RobotCue.Visit -> { spot = c.spot; spotUntil = t + c.secs; strollAt = t + c.secs + 14f }
             is RobotCue.Flick -> {
                 xTarget = c.dir * min(roam, 2.6f)
                 xHoldUntil = t + 0.7f
@@ -148,9 +177,26 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
 
         // Rolling: home is the middle; a flick sends him off and he comes back once the hold ends.
         if (t > xHoldUntil) xTarget = 0f
-        val goal = if (entering) 0f else xTarget
-        x.step(goal, 9f, 5.4f, dt)
-        if (entering && abs(x.value) < 0.15f && abs(x.velocity) < 0.3f) entering = false
+        // At home he strolls when nothing is going on, and comes back to his dock the moment something is.
+        val free = atHome && m == RobotMood.IDLE && !entering && t > xHoldUntil
+        if (free && t > strollAt) {
+            spot = if (random.nextFloat() < 0.6f) RoomSpot.WINDOW else RoomSpot.SHELF
+            spotUntil = t + 6f + random.nextFloat() * 6f
+            strollAt = spotUntil + 14f + random.nextFloat() * 26f
+        }
+        if (t > spotUntil || (atHome && m != RobotMood.IDLE && m != RobotMood.SPEAKING)) spot = RoomSpot.DOCK
+        val place = when (spot) {
+            RoomSpot.DOCK -> DOCK_SPOT
+            RoomSpot.WINDOW -> RoomScene.WINDOW_SPOT
+            RoomSpot.SHELF -> RoomScene.SHELF_SPOT
+        }
+        val goal = if (entering) 0f else if (t > xHoldUntil) place[0] else xTarget
+        val slow = if (atHome && !entering && t > xHoldUntil) 0.3f else 1f
+        x.step(goal, 9f * slow, 5.4f * (if (slow < 1f) 0.72f else 1f), dt)
+        if (entering && abs(x.value) < 0.15f && abs(x.velocity) < 0.3f) {
+            entering = false
+            waveAt = t + 0.45f
+        }
         val vx = x.velocity
         val ax = (vx - prevVx) / dt
         prevVx = vx
@@ -167,6 +213,8 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
             else -> 0f
         }
         z.step(zGoal, 12f, 6f, dt)
+        val far = abs(place[0] - x.value)
+        roll -= vx * dt / (RobotMesh.RING_R + RobotMesh.TUBE_R)
 
         // Hops fall back with gravity.
         vy -= 14f * dt
@@ -195,6 +243,11 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
                 hy = glanceYaw; hp = glancePitch; hr = 0f
                 lidGoal = 0.85f; glowGoal = 0.45f; mg = 0.1f; mc = 0.2f
                 px = glanceYaw * 0.6f
+                if (far < 0.7f && spot != RoomSpot.DOCK && glanceYaw > -0.35f) {
+                    // Looking out, or at what he keeps; now and then he looks back at you.
+                    if (spot == RoomSpot.WINDOW) { hy = -1.75f; hp = -0.42f; hr = -0.08f } else { hy = 1.35f; hp = -0.12f; hr = 0.1f }
+                    px = 0f
+                }
             }
             RobotMood.LISTENING -> {
                 hy = 0.3f; hp = 0.14f + 0.05f * level; hr = -0.05f
@@ -209,8 +262,15 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
             RobotMood.SPEAKING -> {
                 hy = 0.2f + 0.05f * sin(t * 1.3f); hp = 0.08f + 0.03f * sin(t * 2.7f); hr = 0f
                 lidGoal = 0.9f; glowGoal = 0.6f
-                val talk = abs(sin(t * 11f) * sin(t * 3.7f + 1f)) * 0.7f + abs(sin(t * 6.3f)) * 0.3f
+                // With his own voice the eye follows its loudness; the phone's voice gives none, so it is made up.
+                val talk = if (level > 0f) level else abs(sin(t * 11f) * sin(t * 3.7f + 1f)) * 0.7f + abs(sin(t * 6.3f)) * 0.3f
+                glowGoal = 0.45f + 0.5f * talk; eyeGoal = 1f + 0.06f * talk; hp += 0.05f * talk
                 mg = 0.3f + 0.6f * talk; mc = 0.2f
+            }
+            RobotMood.WORKING -> {
+                hy = 0.12f * sin(t * 0.7f); hp = 0.2f + 0.03f * sin(t * 3.1f); hr = 0f
+                lidGoal = 0.78f; glowGoal = 0.55f + 0.15f * sin(t * 4f); mg = 0.1f; mc = 0.05f
+                px = 0.45f * sin(t * 1.9f); py = -0.35f
             }
             RobotMood.HAPPY -> {
                 hy = 0.25f; hp = -0.08f; hr = 0.06f * sin(t * 4f)
@@ -226,6 +286,7 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
         // Touch: a stroke relaxes him into your finger; after a flick he looks away, offended.
         if (t - strokeAt < 1.4f) { lidGoal = 0.45f; hr = 0.16f * strokeDir; glowGoal = max(glowGoal, 0.7f); mc = max(mc, 0.6f); mg = max(mg, 0.3f) }
         if (t < offendedUntil && t > xHoldUntil) { hy = -offendedDir * 0.55f; lidGoal = min(lidGoal, 0.5f); mc = min(mc, -0.3f) }
+        if (t < lookUntil && !sleeping) { hy = lookYaw; hp = lookPitch; px = lookYaw * 0.5f; lidGoal = max(lidGoal, 0.95f) }
         if (t - tapAt < 0.45f) lidGoal = 1f
         // Startled: he jumps, snaps his head towards what moved and his eye opens wide.
         val startled = t - startleAt < 0.7f
@@ -264,14 +325,18 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
         pupilY += (py - pupilY) * min(1f, dt * 8f)
 
         val breathe = sin(t * if (sleeping) 1.3f else 2.2f)
+        moveHands(m, dt, far)
         return RobotPose(
+            arms = arms.value.coerceIn(0f, 1.05f),
+            left = FloatArray(10) { leftHand[it].value },
+            right = FloatArray(10) { rightHand[it].value },
             x = x.value,
             y = y + if (sleeping) 0f else 0.03f * breathe,
             z = z.value,
             bodyYaw = bodyYaw,
             bodyPitch = bodyPitch,
             lean = lean.value,
-            ringRoll = -x.value / (RobotMesh.RING_R + RobotMesh.TUBE_R),
+            ringRoll = roll,
             headYaw = headYaw.value,
             headPitch = headPitch.value,
             headRoll = headRoll.value,
@@ -284,5 +349,59 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
             mouthGlow = mouthGlow.value.coerceIn(0f, 1f),
             mouthCurve = mouthCurve.value.coerceIn(-1f, 1f),
         )
+    }
+
+    /** Where his hands go: each mood has a gesture, and a wave or a reach comes on top. */
+    private fun moveHands(m: RobotMood, dt: Float, far: Float) {
+        val sleeping = m == RobotMood.SLEEPING
+        // Asleep or still rolling in, they are folded away and he is the logo; awake, they come out one after the other.
+        arms.step(if (sleeping || entering) 0f else 1f, if (sleeping) 9f else 30f, if (sleeping) 6f else 8.5f, dt)
+        val breathe = 0.03f * sin(t * 2.2f)
+        fun HandPose.at(dx: Float = 0f, dy: Float = 0f, dz: Float = 0f, c: Float = curl) = copy(x = x + dx, y = y + dy, z = z + dz, curl = c)
+        var l = RobotArms.DOWN.at(dy = breathe); var r = RobotArms.DOWN.at(dy = breathe)
+        when (m) {
+            RobotMood.SLEEPING -> Unit
+            RobotMood.IDLE -> {
+                // Hands that are never quite still.
+                l = l.at(0.05f * sin(t * 0.8f), 0f, 0.06f * sin(t * 0.6f), 0.4f + 0.12f * sin(t * 0.7f))
+                r = r.at(0.05f * sin(t * 0.7f + 2f), 0f, 0.06f * sin(t * 0.5f + 1f), 0.4f + 0.12f * sin(t * 0.9f + 2f))
+                if (spot == RoomSpot.SHELF && far < 0.7f) r = RobotArms.REACH.at(0f, 0.08f * sin(t * 1.1f), 0f, 0.3f + 0.15f * sin(t * 1.6f))
+                if (spot == RoomSpot.WINDOW && far < 0.7f) { l = RobotArms.HOLD; r = RobotArms.HOLD.at(dy = 0.16f, dz = 0.12f) }
+            }
+            RobotMood.LISTENING -> r = RobotArms.EAR.at(0.02f * sin(t * 1.5f), 0.04f * level, 0f)
+            RobotMood.THINKING -> {
+                l = RobotArms.CHIN.at(0f, 0.03f * sin(t * 1.4f), 0f, 0.5f + 0.2f * max(0f, sin(t * 3.2f)))
+                r = RobotArms.HOLD
+            }
+            RobotMood.WORKING -> {
+                l = RobotArms.TYPE.at(0.12f * sin(t * 1.3f), 0.1f * max(0f, sin(t * 9f)), 0.05f * sin(t * 2.1f), 0.42f + 0.3f * max(0f, sin(t * 9f)))
+                r = RobotArms.TYPE.at(0.12f * sin(t * 1.7f + 1f), 0.1f * max(0f, sin(t * 9f + 2.2f)), 0.05f * sin(t * 2.6f), 0.42f + 0.3f * max(0f, sin(t * 9f + 2.2f)))
+            }
+            RobotMood.SPEAKING -> {
+                val beat = 0.5f + 0.5f * level
+                r = RobotArms.TALK.at(0.16f * sin(t * 1.9f), 0.2f * sin(t * 2.6f) * beat, 0.12f * sin(t * 1.4f), 0.2f + 0.15f * sin(t * 2.2f))
+                if (sin(t * 0.55f) > -0.2f) l = RobotArms.TALK.at(0.14f * sin(t * 1.6f + 2f), 0.16f * sin(t * 2.2f + 1f) * beat, 0.1f * sin(t * 1.7f), 0.25f)
+            }
+            RobotMood.HAPPY -> {
+                l = RobotArms.UP.at(0.1f * sin(t * 8f), 0.1f * sin(t * 8f), 0f); r = RobotArms.UP.at(0.1f * sin(t * 8f + 1f), 0.1f * sin(t * 8f + 1f), 0f)
+            }
+            RobotMood.SAD -> { l = RobotArms.LIMP; r = RobotArms.LIMP }
+        }
+        val w = t - waveAt
+        if (w in 0f..2.1f && !sleeping) l = RobotArms.UP.copy(fx = 0.2f + 0.55f * sin(w * 9f)).at(0.12f * sin(w * 9f), 0f, 0.1f)
+        // The hand he touches his face with, startled or stroked, comes up in surprise.
+        if (t - startleAt < 0.7f) { l = RobotArms.TALK.at(0.1f, 0.7f, 0f, 0f); r = RobotArms.TALK.at(0.1f, 0.7f, 0f, 0f) }
+        val lt = l.toArray(); val rt = r.toArray()
+        val quick = m == RobotMood.WORKING || w in 0f..2.1f
+        for (i in 0..9) {
+            if (!armsLed) { leftHand[i].value = lt[i]; rightHand[i].value = rt[i] }
+            leftHand[i].step(lt[i], if (quick) 130f else 46f, if (quick) 17f else 10.5f, dt)
+            rightHand[i].step(rt[i], if (quick) 130f else 38f, if (quick) 17f else 9.5f, dt)
+        }
+        armsLed = true
+    }
+
+    private companion object {
+        val DOCK_SPOT = floatArrayOf(0f, 0f)
     }
 }

@@ -39,6 +39,11 @@ fun submitDockText(
  */
 fun compactDock(collapsed: Boolean, card: DockCard?, sendRefused: Boolean): Boolean = collapsed && card == null && !sendRefused
 
+private val LEAD = Regex("^(Done|Start|Failed|완료|시작|실패): ")
+
+/** A progress line as he says it in his bubble: without the log's own word in front, and without Markdown marks. */
+fun spokenLine(line: String): String = line.replace(LEAD, "").replace(Regex("[*_`#>|]"), "").replace(Regex("\\s+"), " ").trim()
+
 fun RiskCategory.koreanName(): String = when (this) {
 
     RiskCategory.MONEY -> tr("Payment", "결제")

@@ -102,120 +102,98 @@ class JarvisTest {
         assertEquals(RobotMood.IDLE, ChatMood.of(now, false, false, 0, 0, now))
     }
 
-    /** Draws the same scene the phone draws, in software, so a build can show what he looks like. */
+    @Test fun armsReachForTheirHandsAndFoldAway() {
+        for (h in listOf(RobotArms.DOWN, RobotArms.EAR, RobotArms.CHIN, RobotArms.TALK, RobotArms.UP, RobotArms.LIMP, RobotArms.TYPE, RobotArms.REACH, RobotArms.HOLD)) {
+            for (side in listOf(-1f, 1f)) {
+                val items = RobotArms.items(Mat4.identity(), side, h.toArray(), 1f, RobotScene.BONE)
+                assertTrue(items.all { d -> d.model.all { it.isFinite() } })
+                // The wrist is where it was asked to be, or as far that way as the arm goes.
+                val wrist = items.filter { it.part == Part.JOINT }.last().model
+                val far = sqrt((wrist[12] - side * h.x) * (wrist[12] - side * h.x) + (wrist[13] - h.y) * (wrist[13] - h.y) + (wrist[14] - h.z) * (wrist[14] - h.z))
+                assertTrue("$h is out of reach by $far", far < 0.35f)
+            }
+        }
+        assertTrue(RobotArms.items(Mat4.identity(), 1f, RobotArms.DOWN.toArray(), 0f, RobotScene.BONE).isEmpty())
+    }
+
+    @Test fun asleepHeIsTheLogoAndAwakeHeHasArms() {
+        val b = RobotBrain(enter = false, random = Random(8))
+        assertTrue(run(b, 1f).arms > 0.9f)
+        b.setMood(RobotMood.SLEEPING)
+        assertTrue(run(b, 5f).arms < 0.02f)
+    }
+
+    @Test fun atHomeHeGoesWhereHeIsSentAndComesBack() {
+        val b = RobotBrain(enter = false, random = Random(9)).apply { atHome = true }
+        run(b, 1f)
+        b.cue(RobotCue.Visit(RoomSpot.WINDOW, 5f))
+        val there = run(b, 4f)
+        assertEquals(RoomScene.WINDOW_SPOT[0], there.x, 0.15f)
+        // He only rolls left and right.
+        assertEquals(0f, there.z, 0.05f)
+        b.setMood(RobotMood.LISTENING)
+        assertEquals("called, he comes back to his dock", 0f, run(b, 4f).x, 0.15f)
+    }
+
+    @Test fun everythingInTheRoomCanBeTapped() {
+        for (aspect in listOf(0.42f, 0.46f, 0.56f)) for (covered in listOf(0.1f, 0.16f, 0.2f)) {
+            val cam = RoomCamera.frame(covered, aspect)
+            for (hit in listOf(RoomHit.Window, RoomHit.Calendar, RoomHit.Clock, RoomHit.Dial, RoomHit.Letters, RoomHit.Notebooks, RoomHit.Shelf, RoomHit.Lamp)) {
+                val (x, y) = RoomScene.label(hit, aspect, cam)!!
+                assertTrue("$hit is off the screen at $aspect: $x, $y", x in 0.03f..0.97f && y in 0.02f..0.98f)
+                // Its name stands just under it: a finger going up from there finds it.
+                val found = (0..60).map { RoomScene.hit(x, y - it * 0.004f, aspect, cam, 0, 0f, 0f) }.firstOrNull { it != RoomHit.Nothing }
+                assertEquals(hit, found)
+            }
+            val feet = Mat4.point(RoomScene.viewProj(aspect, cam), 0f, RobotMesh.FLOOR_Y + 2f, 0f)
+            assertEquals(RoomHit.Robot, RoomScene.hit(0.5f, 0.5f - feet[1] / feet[3] * 0.5f, aspect, cam, 12, 0f, 0f))
+        }
+    }
+
+    @Test fun theRoomIsSoundAtAnyHour() {
+        val r = Random(10)
+        val still = Paint(); val solid = Paint(); val over = Paint()
+        for (i in 0 until 48) {
+            val s = RoomState(
+                i / 2f, r.nextFloat(), r.nextBoolean(), r.nextFloat(), r.nextFloat(),
+                List(r.nextInt(16)) { RoomThing(ThingKind.entries[r.nextInt(6)], it) }, RoomMonth(1 + r.nextInt(28), r.nextInt(7), 28 + r.nextInt(4), r.nextInt()), r.nextInt(5), r.nextBoolean(),
+            )
+            RoomScene.paintStill(s, still)
+            RoomScene.paintMoving(s, i * 1.7f, solid, over, r.nextFloat(), 1f, 0f)
+            for (p in listOf(still, solid, over)) {
+                for (k in 0 until p.vertices * 7) assertTrue(p.data[k].isFinite())
+                for (k in 0 until p.indices) assertTrue(p.idx[k] in 0 until p.vertices)
+            }
+        }
+    }
+
+    /** Draws the same scene the phone draws, in software, so a build can show what he looks like: his moods, then his room. */
     @Test fun previewPoses() {
         val out = File("build/jarvis-preview").apply { mkdirs() }
-        val poses = linkedMapOf<String, RobotBrain.() -> Unit>(
-            "1-idle" to { setMood(RobotMood.IDLE) },
-            "2-listening" to { setMood(RobotMood.LISTENING); level = 0.8f },
-            "3-thinking" to { setMood(RobotMood.THINKING) },
-            "4-happy" to { setMood(RobotMood.HAPPY) },
-            "5-sad" to { setMood(RobotMood.SAD) },
-            "6-speaking" to { setMood(RobotMood.SPEAKING) },
-            "7-sleeping" to { setMood(RobotMood.SLEEPING) },
-        )
-        // One contact sheet: the seven moods, then him rolling in.
-        val cw = 300; val ch = 330
-        val sheet = BufferedImage(cw * 4, ch * 2 + 220, BufferedImage.TYPE_INT_RGB)
+        val cw = 260; val ch = 290; val rh = 620
+        val moods = listOf(RobotMood.IDLE, RobotMood.LISTENING, RobotMood.THINKING, RobotMood.SPEAKING, RobotMood.WORKING, RobotMood.HAPPY, RobotMood.SAD, RobotMood.SLEEPING)
+        val sheet = BufferedImage(cw * 4, ch * 2 + rh, BufferedImage.TYPE_INT_RGB)
         val g = sheet.graphics
-        poses.entries.forEachIndexed { i, (name, set) ->
+        moods.forEachIndexed { i, m ->
             val b = RobotBrain(enter = false, random = Random(5))
-            b.set()
-            val pose = run(b, if (name == "7-sleeping") 9f else 2.2f)
-            val img = Preview.render(pose, cw, ch)
-            ImageIO.write(img, "png", File(out, "$name.png"))
-            g.drawImage(img, (i % 4) * cw, (i / 4) * ch, null)
+            b.setMood(m)
+            if (m == RobotMood.LISTENING || m == RobotMood.SPEAKING) b.level = 0.7f
+            g.drawImage(Preview.render(run(b, if (m == RobotMood.SLEEPING) 9f else 2.2f), cw, ch), (i % 4) * cw, (i / 4) * ch, null)
         }
-        val b = RobotBrain(enter = true, random = Random(6))
-        run(b, 0.45f)
-        g.drawImage(Preview.render(run(b, 0.2f), cw * 2, 220), 0, ch * 2, null)
-        g.drawImage(Preview.render(run(b, 0.35f), cw * 2, 220), cw * 2, ch * 2, null)
+        val things = ThingKind.entries.mapIndexed { i, k -> RoomThing(k, i) }
+        val month = RoomMonth(23, 1, 31, 0x0C400808)
+        val rooms = listOf(
+            RoomState(21.8f, 0.9f, false, 0.1f, 0f, things, month, 2), RoomState(7f, 0.7f, false, 0.3f, 0f, things.take(3), month),
+            RoomState(18.4f, 0.6f, false, 0.3f, 0f, things, month, 1), RoomState(1f, 0.3f, true, 0.8f, 0.7f, things, month),
+        )
+        rooms.forEachIndexed { i, s ->
+            val b = RobotBrain(enter = false, random = Random(5)).apply { atHome = true }
+            if (i == 3) b.setMood(RobotMood.SLEEPING)
+            val pose = run(b, if (i == 3) 9f else 2.2f)
+            g.drawImage(RoomPicture.render(pose, s, 3f, cw, rh, RoomCamera.frame(0.14f, cw / rh.toFloat())), i * cw, ch * 2, null)
+        }
         g.dispose()
         ImageIO.write(sheet, "jpg", File(out, "sheet.jpg"))
         assertTrue(File(out, "sheet.jpg").length() > 1000)
-    }
-}
-
-/** A small software rasteriser with the same scene, camera and lighting as the phone. */
-object Preview {
-    private val BG = floatArrayOf(0.043f, 0.039f, 0.035f)
-
-    fun render(pose: RobotPose, w: Int, h: Int): BufferedImage {
-        val aspect = w.toFloat() / h
-        val vp = RobotScene.viewProj(aspect)
-        val cam = RobotScene.cameraPos
-        val color = Array(h) { Array(w) { BG.copyOf() } }
-        val depth = Array(h) { FloatArray(w) { Float.MAX_VALUE } }
-        val meshes = mapOf(
-            Part.RING to RobotMesh.ring(),
-            Part.HEAD to RobotMesh.head(),
-            Part.EYE to RobotMesh.sphere(RobotMesh.EYE_R, 40, 30),
-            Part.PUPIL to RobotMesh.sphere(0.17f, 32, 24),
-            Part.LID to RobotMesh.sphere(RobotMesh.LID_R, 40, 16, (Math.PI / 2).toFloat()),
-            Part.HIGHLIGHT to RobotMesh.sphere(0.028f, 12, 8),
-            Part.SHADOW to RobotMesh.shadowDisc(),
-        )
-        val items = RobotScene.items(pose)
-        val order = items.filter { it.part == Part.SHADOW } + items.filter { !it.part.glow } + items.filter { it.part == Part.HIGHLIGHT }
-        for (item in order) {
-            val m = meshes.getValue(item.part)
-            val mvp = Mat4.mul(vp, item.model)
-            val n = m.vertexCount
-            val sx = FloatArray(n); val sy = FloatArray(n); val sz = FloatArray(n)
-            val col = Array(n) { FloatArray(3) }
-            val a = FloatArray(n)
-            for (i in 0 until n) {
-                val c = Mat4.point(mvp, m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2])
-                sx[i] = (c[0] / c[3] * 0.5f + 0.5f) * w; sy[i] = (0.5f - c[1] / c[3] * 0.5f) * h; sz[i] = c[2] / c[3]
-                if (item.part.glow) {
-                    col[i] = item.color; a[i] = (m.ao[i] * item.alpha).coerceIn(0f, 1f)
-                } else {
-                    val wp = Mat4.point(item.model, m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2])
-                    val nn = Mat4.direction(item.model, m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2])
-                    val v = Mat4.norm(floatArrayOf(cam[0] - wp[0], cam[1] - wp[1], cam[2] - wp[2]))
-                    col[i] = RobotScene.shade(nn, v, m.ao[i], item.color, item.emissive); a[i] = 1f
-                }
-            }
-            val idx = m.idx
-            var t = 0
-            while (t < idx.size) {
-                tri(idx[t], idx[t + 1], idx[t + 2], sx, sy, sz, col, a, color, depth, w, h, !item.part.glow, item.part == Part.HIGHLIGHT)
-                t += 3
-            }
-        }
-        val img = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
-        for (y in 0 until h) for (x in 0 until w) {
-            val c = color[y][x]
-            img.setRGB(x, y, (to8(c[0]) shl 16) or (to8(c[1]) shl 8) or to8(c[2]))
-        }
-        return img
-    }
-
-    private fun to8(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
-
-    private fun tri(
-        i0: Int, i1: Int, i2: Int, sx: FloatArray, sy: FloatArray, sz: FloatArray, col: Array<FloatArray>, a: FloatArray,
-        color: Array<Array<FloatArray>>, depth: Array<FloatArray>, w: Int, h: Int, writeDepth: Boolean, offset: Boolean,
-    ) {
-        val minX = max(0, min(sx[i0], min(sx[i1], sx[i2])).toInt()); val maxX = min(w - 1, max(sx[i0], max(sx[i1], sx[i2])).toInt() + 1)
-        val minY = max(0, min(sy[i0], min(sy[i1], sy[i2])).toInt()); val maxY = min(h - 1, max(sy[i0], max(sy[i1], sy[i2])).toInt() + 1)
-        val area = (sx[i1] - sx[i0]) * (sy[i2] - sy[i0]) - (sx[i2] - sx[i0]) * (sy[i1] - sy[i0])
-        if (abs(area) < 1e-6f) return
-        for (y in minY..maxY) for (x in minX..maxX) {
-            val px = x + 0.5f; val py = y + 0.5f
-            val w0 = ((sx[i1] - px) * (sy[i2] - py) - (sx[i2] - px) * (sy[i1] - py)) / area
-            val w1 = ((sx[i2] - px) * (sy[i0] - py) - (sx[i0] - px) * (sy[i2] - py)) / area
-            val w2 = 1f - w0 - w1
-            if (w0 < 0 || w1 < 0 || w2 < 0) continue
-            val z = w0 * sz[i0] + w1 * sz[i1] + w2 * sz[i2] - if (offset) 0.0004f else 0f
-            if (z >= depth[y][x] || z < -1f) continue
-            val al = w0 * a[i0] + w1 * a[i1] + w2 * a[i2]
-            val dst = color[y][x]
-            for (k in 0..2) {
-                val c = w0 * col[i0][k] + w1 * col[i1][k] + w2 * col[i2][k]
-                dst[k] = c * al + dst[k] * (1f - al)
-            }
-            if (writeDepth) depth[y][x] = z
-        }
     }
 }

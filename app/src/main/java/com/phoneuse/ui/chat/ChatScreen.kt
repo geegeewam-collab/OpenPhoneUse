@@ -1,9 +1,45 @@
 package com.phoneuse.ui.chat
 
-import com.phoneuse.jarvis.ChatJarvis
+import com.phoneuse.app.AppGraph
+import com.phoneuse.app.ReadAloud
+import com.phoneuse.app.voiceLanguageNow
+import com.phoneuse.jarvis.JarvisLife
+import com.phoneuse.jarvis.JarvisRoom
+import com.phoneuse.jarvis.RobotCue
+import com.phoneuse.jarvis.RoomChip
+import com.phoneuse.jarvis.RoomHit
+import com.phoneuse.jarvis.RoomLabels
+import com.phoneuse.jarvis.RoomSpot
+import com.phoneuse.jarvis.RoomTalk
+import com.phoneuse.jarvis.ScheduleSheet
+import com.phoneuse.jarvis.rememberJarvisAtHome
+import com.phoneuse.jarvis.rememberRoomFacts
+import com.phoneuse.memory.MemoryKind
+import com.phoneuse.proactive.NudgeLog
+import com.phoneuse.ui.voice.InterruptOnPause
+import com.phoneuse.ui.voice.rememberVoiceInput
+import com.phoneuse.voice.JarvisVoice
+import com.phoneuse.voice.VoicePhase
 
 import com.phoneuse.i18n.tr
 import android.widget.Toast
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -122,6 +158,9 @@ fun ChatScreen(
     layout: ChatPaneLayout = ChatPaneLayout.NORMAL,
     /** Board Digest, from the home notification tile. */
     onOpenDigest: () -> Unit = {},
+    /** The dial and the clock on his wall. */
+    onOpenSettings: () -> Unit = {},
+    onOpenRoutines: () -> Unit = {},
     /** Scroll position and attach sheet; held by the caller so they survive flex mode, where no chat is drawn. */
     paneState: ChatPaneState = remember { ChatPaneState() },
 ) {
@@ -151,7 +190,9 @@ fun ChatScreen(
     }
 
     val home = current == null && messages.isEmpty()
-    var editingToday by rememberSaveable(home, homeSession) { mutableStateOf(false) }
+    var panel by paneState::panel
+    if (!home && panel != null) SideEffect { panel = null }
+    var editingToday by rememberSaveable(home, homeSession, panel) { mutableStateOf(false) }
     // A pending question or running task keeps its composer and stop controls.
     val fullEditor = home && editingToday && !running && card == null && !attach.busy()
     val listState = paneState.listState(current)
@@ -187,15 +228,168 @@ fun ChatScreen(
     }
 
     val progress = layout == ChatPaneLayout.PROGRESS
-    Column(modifier.fillMaxSize().background(c.bg)) {
+
+    // Talking back and forth: he listens, answers aloud and listens again, until nothing is said or the user stops.
+    var talking by remember { mutableStateOf(false) }
+    var heard by remember { mutableStateOf("") }
+    var turn by remember { mutableStateOf(false) }
+    val speaking by ReadAloud.speaking.collectAsState()
+    val mic = rememberVoiceInput(
+        onText = { said ->
+            heard = ""
+            turn = true
+            if (!(if (current == null) vm.startTyped(said) else vm.send(said))) talking = false
+        },
+        onEnd = { talking = false },
+        onPartial = { heard = it },
+        canStart = { talking },
+        sendsWithoutTap = true,
+    )
+    InterruptOnPause(mic)
+    LaunchedEffect(talking) {
+        AppGraph.runner.talking = talking
+        if (talking) {
+            turn = false
+            ReadAloud.stop()
+            JarvisVoice.warm(context)
+            if (!mic.state.active) mic.toggle()
+        } else if (mic.state.active) {
+            mic.cancel()
+        }
+    }
+    DisposableEffect(Unit) { onDispose { AppGraph.runner.talking = false } }
+    LaunchedEffect(talking, turn, running, speaking) {
+        if (!talking || !turn || running || speaking) return@LaunchedEffect
+        // The answer's first word can take a moment; if it starts, this is cancelled and waits for its end.
+        kotlinx.coroutines.delay(TURN_GAP_MS)
+        turn = false
+        if (!mic.state.active) mic.toggle()
+    }
+
+    val hearing = if (talking && mic.state.phase == VoicePhase.LISTENING) mic.state.level else null
+    val jarvis = rememberJarvisAtHome(running = runningHere, activity = input.text.length to messages.size, hearing = hearing)
+    val topInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    BoxWithConstraints(modifier.fillMaxSize().background(c.bg)) {
+    // A short window (split screen, landscape) has no space for a room above the chat.
+    val tall = maxHeight >= 560.dp
+    val roomOn = !progress && (tall || home)
+    val sheet = !home || panel != null
+    val fullHeight = with(LocalDensity.current) { maxHeight.toPx() }
+    // Where the lowest uncovered point of the room is, from the top, in pixels: above the chips at home, above the sheet else.
+    var free by remember { mutableFloatStateOf(0f) }
+    val covered = if (free <= 0f) 0.2f else (1f - free / fullHeight).coerceIn(0f, 0.85f)
+    val proactive = remember { ProactiveSystem.get(context) }
+    val nudgeLog by proactive.log.entries.collectAsState()
+    val letters = remember(nudgeLog, home, panel) { NudgeLog.active(nudgeLog, System.currentTimeMillis()).size }
+    var lampOn by rememberSaveable { mutableStateOf(true) }
+    // The names of the things in the room: on the first visits, and for a moment after a touch on the bare wall.
+    var naming by remember { mutableStateOf(false) }
+    LaunchedEffect(home) { if (home && JarvisLife.stillNew(context)) naming = true }
+    LaunchedEffect(naming) {
+        if (naming) {
+            kotlinx.coroutines.delay(NAMES_MS)
+            naming = false
+        }
+    }
+    val facts = if (roomOn) rememberRoomFacts(refresh = Triple(home, panel, running)) else null
+    val nowAt = java.time.LocalDateTime.now()
+    val name by remember { AppGraph.settings.personalization }.collectAsState(null)
+    val callName = name?.callName?.trim()?.takeIf { it.isNotEmpty() } ?: "GeeGee"
+    var line by rememberSaveable(homeSession) { mutableStateOf("") }
+    // He says something real when the user comes in, once the plans have been read.
+    LaunchedEffect(home, homeSession, facts?.agenda) {
+        val f = facts ?: return@LaunchedEffect
+        if (!home || line.isNotEmpty()) return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
+        val away = JarvisLife.awayHours(context)
+        line = RoomTalk.greeting(java.time.LocalDateTime.now(), callName, away, f.agenda, f.power.level, f.power.charging, (System.currentTimeMillis() / 1000 % 97).toInt())
+        JarvisLife.seen(context)
+        if (away == null || away >= 20f) jarvis.driver.cue(RobotCue.Wave)
+    }
+    fun say(text: String, aloud: Boolean = true) {
+        line = text
+        jarvis.wake()
+        if (aloud && JarvisVoice.ready(context)) scope.launch { ReadAloud.speak(context, text, AppGraph.voiceLanguageNow().tag) }
+    }
+    fun touched(hit: RoomHit) {
+        val f = facts ?: return
+        if (!home) return
+        if (panel != null) {
+            if (!editingToday) panel = null
+            return
+        }
+        val now = java.time.LocalDateTime.now()
+        when (hit) {
+            RoomHit.Dial -> onOpenSettings()
+            RoomHit.Clock -> onOpenRoutines()
+            RoomHit.Notebooks -> if (showMenuButton) onMenu()
+            RoomHit.Shelf -> onOpenMemory()
+            RoomHit.Letters -> panel = RoomPanel.TODAY
+            RoomHit.Calendar -> panel = RoomPanel.SCHEDULE
+            RoomHit.Window -> { jarvis.driver.cue(RobotCue.Visit(RoomSpot.WINDOW)); say(RoomTalk.window(f.outside, now.toLocalTime())) }
+            RoomHit.Lamp -> {
+                lampOn = !lampOn
+                say(if (lampOn) RoomTalk.lamp(f.power.level, f.power.charging) else "Lights out.")
+            }
+            is RoomHit.Thing -> f.shelf.getOrNull(hit.index)?.let {
+                jarvis.driver.cue(RobotCue.Visit(RoomSpot.SHELF))
+                say(RoomTalk.thing(it.text, it.kind == MemoryKind.WORD))
+            }
+            // He is the talk button.
+            RoomHit.Robot -> talking = !talking
+            RoomHit.Nothing -> naming = !naming
+        }
+    }
+    LaunchedEffect(mic.state.error) { mic.state.error?.let { if (talking) line = it.message } }
+    if (facts != null) {
+        val room = remember(facts.state, letters, lampOn) { facts.state.copy(letters = letters, lampOn = lampOn) }
+        JarvisRoom(jarvis, room, covered, Modifier.fillMaxSize(), onHit = ::touched)
+        if (home && panel == null) RoomLabels(covered, naming, ::touched)
+    }
+    BackHandler(enabled = home && panel != null && !editingToday) { panel = null }
+    BackHandler(enabled = talking) { talking = false }
+    val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    Column(Modifier.fillMaxSize().windowInsetsPadding(topInsets)) {
         if (progress) {
             ProgressHeader(onStop = { vm.stop() })
+        } else if (home && roomOn) {
+            // At home the room is the menu; its things open what the bar would.
+            if (sheet && tall) Spacer(Modifier.height(56.dp))
         } else {
             TopBar(model, fast, showMenuButton, onMenu, onModelChip, onNewChat = onNewChat)
         }
+        if (sheet && roomOn && tall) Spacer(Modifier.height(ROOM_BAND))
 
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (home) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .then(if (sheet && roomOn) Modifier.onGloballyPositioned { free = it.positionInRoot().y + 14f }.clip(sheetShape).background(c.bg.copy(alpha = 0.97f)) else Modifier),
+        ) {
+            if (home && panel == null) {
+                // What he just said, on the floor in front of him.
+                Text(
+                    when {
+                        talking && heard.isNotEmpty() -> heard
+                        talking && !speaking && !running -> "I'm listening."
+                        naming && !speaking -> facts?.bond?.let { "Tap me to talk. ${it.line}" } ?: "Tap me to talk."
+                        else -> line
+                    },
+                    Modifier.align(Alignment.BottomCenter).padding(horizontal = 32.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = Color(0xFFF1EADF), textAlign = TextAlign.Center,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(shadow = Shadow(Color(0x99000000), Offset(0f, 1f), 8f)),
+                )
+            } else if (home && panel == RoomPanel.SCHEDULE) {
+                ScheduleSheet(
+                    today = nowAt.toLocalDate(),
+                    onAdd = { day, plan ->
+                        vm.startTyped(if (day == nowAt.toLocalDate()) "Add to my calendar: $plan" else "Add to my calendar on $day: $plan").also { ok ->
+                            if (!ok) Toast.makeText(context, tr("You can do that when the current task finishes", "지금 작업이 끝나면 할 수 있어요"), Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onClose = { panel = null },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (home) {
                 val notifications = remember { NotificationStore.get(context) }
                 val notificationVersion by notifications.changes.collectAsState()
                 // Board Main "오늘 챙길 것": read again whenever a notification arrives or the home is shown.
@@ -212,8 +406,6 @@ fun ChatScreen(
                         emptyList()
                     }
                 }
-                val proactive = remember { ProactiveSystem.get(context) }
-                val nudgeLog by proactive.log.entries.collectAsState()
                 key(homeSession) {
                     HomeContent(
                         savedLayout = todayLayout,
@@ -264,23 +456,30 @@ fun ChatScreen(
                     },
                 )
             }
-            // Jarvis keeps you company in the corner; he stays out of the run-progress view.
-            if (!progress && !fullEditor) {
-                ChatJarvis(
-                    running = runningHere,
-                    activity = input.text.length to messages.size,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 6.dp, bottom = 2.dp)
-                        .size(width = 92.dp, height = 104.dp),
-                )
-            }
         }
 
         if (fullEditor) return@Column
+        if (roomOn && home && panel == null) {
+            val voiceState by JarvisVoice.state.collectAsState()
+            LaunchedEffect(Unit) { JarvisVoice.check(context) }
+            // Only until he has his voice; after that nothing but the room.
+            Box(Modifier.fillMaxWidth().onGloballyPositioned { free = it.positionInRoot().y }, contentAlignment = Alignment.Center) {
+                when (val v = voiceState) {
+                    JarvisVoice.State.Missing -> RoomChip("Give Jarvis his voice · ${JarvisVoice.SIZE_MB} MB", { JarvisVoice.download(context) }, icon = PuIcons.Mic)
+                    is JarvisVoice.State.Fetching -> RoomChip(if (v.part >= 1f) "Clearing his throat…" else "Learning to speak · ${(v.part * 100).toInt()}%", {})
+                    is JarvisVoice.State.Failed -> RoomChip("His voice didn't arrive. Try again", { JarvisVoice.download(context) })
+                    JarvisVoice.State.Ready, null -> Spacer(Modifier.height(4.dp))
+                }
+            }
+        } else if (talking) {
+            Box(Modifier.fillMaxWidth().background(if (sheet) c.bg.copy(alpha = 0.97f) else Color.Transparent).padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                RoomChip(if (hearing != null) heard.ifEmpty { "Listening…" }.take(44) else if (speaking) "Talking · tap to stop" else "Stop talking", { talking = false }, icon = PuIcons.Close, lit = hearing != null)
+            }
+        }
         Column(
             Modifier
                 .fillMaxWidth()
+                .then(if (sheet && roomOn) Modifier.background(c.bg.copy(alpha = 0.97f)) else Modifier)
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -340,6 +539,7 @@ fun ChatScreen(
                 hasAttachments = pending.isNotEmpty(),
             )
         }
+    }
     }
 }
 
@@ -453,3 +653,12 @@ private suspend fun revealNewestStart(state: LazyListState) {
 
 /** Notifications arriving within this of each other re-read the home tiles once. */
 private const val TILES_DEBOUNCE_MS = 2_000L
+
+/** After an answer, before the microphone opens again: long enough for his voice to start, or for its echo to go. */
+private const val TURN_GAP_MS = 900L
+
+/** How long the names of the things in the room stay. */
+private const val NAMES_MS = 7_000L
+
+/** How much of the room stays in view above the chat. */
+private val ROOM_BAND = 132.dp

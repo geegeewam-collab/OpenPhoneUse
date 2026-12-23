@@ -11,6 +11,8 @@ enum class MemoryKind(val wire: String, private val en: String, private val ko: 
     HABIT("habit", "Habit", "습관"),
     TODO("todo", "To-do", "할 일"),
     APP_TIP("app_tip", "App tip", "앱 요령"),
+    /** A word, nickname or saying the user taught him. */
+    WORD("word", "Word", "말"),
     ;
 
     val label: String get() = tr(en, ko)

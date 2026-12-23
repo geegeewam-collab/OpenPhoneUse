@@ -57,6 +57,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import com.phoneuse.voice.JarvisVoice
+import com.phoneuse.voice.SpokenText
+import com.phoneuse.assist.VoiceBridge
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
@@ -254,6 +257,9 @@ class AgentRunner(
         chatGate.answer(card.id, answer)
         return true
     }
+
+    /** The user is talking with him back and forth in the app: every reply is spoken, whatever the setting says. */
+    @Volatile var talking = false
 
     @Volatile private var job: Job? = null
     @Volatile private var finishing = false
@@ -456,7 +462,11 @@ class AgentRunner(
             // tools match a typed run's, and remember is refused there instead. Toggling memory, web search
             // or a connector failing still changes them, and costs that message its cache hit.
             val instructions = AgentPrompt.build(personalization, policy.inject, policy.offerRemember, settings.webSearch.first())
-            val memoryNote = AgentPrompt.memoryNote(chosen, policy.inject)
+            // With the matching memories goes how well he knows the user and the words he was taught.
+            val memoryNote = listOfNotNull(
+                AgentPrompt.memoryNote(chosen, policy.inject),
+                if (policy.inject && source != Source.ROUTINE) bondNote() else null,
+            ).joinToString("\n\n").takeIf { it.isNotBlank() }
             val title = chats.conversations().first().firstOrNull { it.id == id }?.title
             st.runTitle = title
             st.progress = watchProgress(id, title ?: text)
@@ -796,10 +806,23 @@ class AgentRunner(
         val usedDevice = e.deviceUsed && !uiVisible.value
         val shouldReturn = ReturnPolicy.shouldReturn(e.source, usedDevice, e.stayInApp, e.outcome)
         // Finish any open dictation before bringing another activity forward or reading the reply aloud.
-        val last = e.overlay.release(if (e.cancelled || shouldReturn) 0 else RESULT_LINGER_MS, runJob)
-        if (id != null && answer != null && !e.cancelled && e.source != Source.ROUTINE) {
+        // Asked by holding the power button: he answers in his own voice, from the screen he was called on, and stays
+        // there long enough to be read.
+        var spoke = false
+        if (e.source == Source.ASSIST && answer != null && !e.cancelled && VoiceBridge.activeSession.value == null) {
+            guarded("answer aloud") {
+                if (JarvisVoice.ready(context)) {
+                    ReadAloud.speak(context, SpokenText.short(ReadAloud.plain(answer)), settings.voiceLanguage.first().tag)
+                    spoke = true
+                }
+            }
+        }
+        val linger = if (e.source == Source.ASSIST && answer != null) (1_500L + 45L * answer.length).coerceIn(RESULT_LINGER_MS, 7_000L) else RESULT_LINGER_MS
+        val last = e.overlay.release(if (e.cancelled || shouldReturn) 0 else linger, runJob)
+        if (id != null && answer != null && !e.cancelled && e.source != Source.ROUTINE && !spoke) {
             guarded("read aloud") {
-                if (settings.readAloud.first()) ReadAloud.speak(context, answer, settings.voiceLanguage.first().tag)
+                if (talking) ReadAloud.speak(context, SpokenText.short(ReadAloud.plain(answer)), settings.voiceLanguage.first().tag)
+                else if (settings.readAloud.first()) ReadAloud.speak(context, answer, settings.voiceLanguage.first().tag)
             }
         }
         var returned = false
@@ -838,6 +861,17 @@ class AgentRunner(
     /** A run on the plan went through, so the limit isn't in the way: automatic requests may go again ([PlanPause]). */
     private suspend fun liftPlanPause() {
         guarded("plan pause") { if (settings.authMode.first() == AuthMode.CHATGPT) settings.setPlanPausedUntil(0) }
+    }
+
+    /** See [com.phoneuse.jarvis.Bond]; left out when the memories cannot be read. */
+    private suspend fun bondNote(): String? = try {
+        val all = memories.observeOnce().filter { com.phoneuse.memory.MemorySecrets.refusal(it.text) == null }
+        com.phoneuse.jarvis.Bond.note(all, com.phoneuse.jarvis.JarvisLife.days(context))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "reading the bond failed", e)
+        null
     }
 
     /** Results cards without their own sources show the reply's citations. */

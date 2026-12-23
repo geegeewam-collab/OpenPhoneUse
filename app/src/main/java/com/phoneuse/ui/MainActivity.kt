@@ -66,6 +66,7 @@ import com.phoneuse.today.TodayLayout
 import com.phoneuse.app.ThemeMode
 import com.phoneuse.ui.chat.ChatPaneLayout
 import com.phoneuse.ui.chat.ChatPaneState
+import com.phoneuse.ui.chat.RoomPanel
 import com.phoneuse.ui.cards.CardStateStore
 import com.phoneuse.ui.cards.CardUiState
 import com.phoneuse.ui.cards.LocalCardStates
@@ -397,6 +398,7 @@ private fun AppRoot(
         when (target) {
             AppScreen.HOME -> {
                 vm.newChat()
+                chatPaneState.panel = RoomPanel.TODAY
                 screen = Screen.CHAT
             }
             AppScreen.DIGEST -> openDigest(Screen.CHAT)
@@ -413,6 +415,7 @@ private fun AppRoot(
             // The body was tapped: the user looked, which counts as opened (not toward the back-off).
             ProactiveSystem.get(context).opened(id)
             vm.newChat()
+            chatPaneState.panel = RoomPanel.TODAY
         } else {
             runNudgeAction(context, id, action) { vm.startCardPrompt(it) }
         }
@@ -577,6 +580,7 @@ private fun AppRoot(
     var homeSession by rememberSaveable { mutableIntStateOf(0) }
     fun newChat() {
         homeSession++
+        chatPaneState.panel = null
         vm.newChat()
     }
     val chatPane = remember(vm, attach) {
@@ -633,6 +637,8 @@ private fun AppRoot(
                 layout = layout,
                 paneState = chatPaneState,
                 onOpenDigest = { openDigest(Screen.CHAT) },
+                onOpenSettings = { screen = Screen.SETTINGS },
+                onOpenRoutines = { screen = Screen.ROUTINES },
             )
         }
     }
@@ -863,7 +869,8 @@ private fun AppRoot(
                         if (fold.listRail) panes() else withDrawer { panes() }
                     }
                     else -> withDrawer {
-                        Box(Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(topInsets)) {
+                        // The room fills the screen; the chat keeps clear of the status bar itself.
+                        Box(Modifier.fillMaxSize().background(c.bg)) {
                             // Board UnfoldedSplit: a small window beside the app being operated shows the progress only.
                             val layout = if (fold.mode == FoldMode.SPLIT_PROGRESS) ChatPaneLayout.PROGRESS else ChatPaneLayout.NORMAL
                             chatPane(true, Modifier.fillMaxSize(), layout, current to draftState)

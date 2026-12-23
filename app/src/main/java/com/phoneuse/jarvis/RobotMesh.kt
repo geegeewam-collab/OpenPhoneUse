@@ -29,7 +29,9 @@ object RobotMesh {
     const val EYE_R = 0.42f
     const val LID_R = 0.435f
     const val EYE_DEPTH = 0.66f
-    const val PUPIL_Z = 0.37f
+    /** The pupil lies on the eye, under the lid. */
+    const val PUPIL_R = 0.428f
+    private const val PUPIL_ANGLE = 0.56f
     const val FLOOR_Y = RING_Y - RING_R - TUBE_R
 
     /** Where the eye looks out of the head: dead centre, straight at whoever is looking. */
@@ -67,26 +69,54 @@ object RobotMesh {
         return Mesh(pos, nrm, ao, grid(tube, around))
     }
 
-    /** The head: a sphere with a socket pressed into it, so the eye sits inside the shell rather than on it. */
-    fun head(w: Int = 120, h: Int = 90): Mesh {
-        val base = sphere(HEAD_R, w, h)
-        val pos = base.pos; val ao = base.ao
-        for (i in 0 until base.vertexCount) {
-            val x = pos[i * 3]; val y = pos[i * 3 + 1]; val z = pos[i * 3 + 2]
-            val th = acos(((x * EYE_DIR[0] + y * EYE_DIR[1] + z * EYE_DIR[2]) / HEAD_R).coerceIn(-1f, 1f))
+    /**
+     * The head: a sphere with a socket pressed into it, so the eye sits inside the shell rather than on it. Its rings run
+     * around the eye, close together at the socket, so the rim is a clean circle.
+     */
+    fun head(w: Int = 96, h: Int = 72): Mesh {
+        val n = (w + 1) * (h + 1)
+        val pos = FloatArray(n * 3); val ao = FloatArray(n)
+        val turn = Mat4.alignZ(EYE_DIR)
+        val inner = h * 5 / 9
+        var k = 0
+        for (iy in 0..h) {
+            // More than half of the rings go to the face around the eye.
+            val th = if (iy <= inner) 0.7f * iy / inner else 0.7f + (PI.toFloat() - 0.7f) * (iy - inner) / (h - inner)
             var shade = 1f
+            var r = HEAD_R
             if (th < SOCKET_ANGLE) {
                 val f = 1f - (th / SOCKET_ANGLE).pow(8)
-                val s = 1f - SOCKET_SINK * f
-                pos[i * 3] = x * s; pos[i * 3 + 1] = y * s; pos[i * 3 + 2] = z * s
+                r *= 1f - SOCKET_SINK * f
                 shade = 1f - 0.5f * min(1f, f * 1.3f)
             }
-            // The underside, where it meets the ring.
-            if (y < -0.8f) shade *= 1f - 0.25f * ((-0.8f - y) / 0.32f).coerceIn(0f, 1f)
-            ao[i] = shade
+            for (ix in 0..w) {
+                val ph = ix.toFloat() / w * 2f * PI.toFloat()
+                val p = Mat4.point(turn, r * sin(th) * cos(ph), r * sin(th) * sin(ph), r * cos(th))
+                pos[k * 3] = p[0]; pos[k * 3 + 1] = p[1]; pos[k * 3 + 2] = p[2]
+                // The underside, where it meets the ring.
+                ao[k] = shade * if (p[1] < -0.8f) 1f - 0.25f * ((-0.8f - p[1]) / 0.32f).coerceIn(0f, 1f) else 1f
+                k++
+            }
         }
-        val nrm = smoothNormals(pos, base.idx, w, h)
-        return Mesh(pos, nrm, ao, base.idx)
+        val idx = grid(h, w)
+        return Mesh(pos, smoothNormals(pos, idx, w, h), ao, idx)
+    }
+
+    /** The mesh each part is drawn with; the phone and the test picture use the same. */
+    fun of(part: Part): Mesh = when (part) {
+        Part.RING -> ring()
+        Part.HEAD -> head()
+        Part.EYE -> sphere(EYE_R, 40, 30)
+        Part.PUPIL -> sphere(PUPIL_R, 36, 10, PUPIL_ANGLE)
+        Part.LID -> sphere(LID_R, 40, 16, (PI / 2).toFloat())
+        Part.HIGHLIGHT -> sphere(0.034f, 12, 8)
+        Part.SHADOW -> shadowDisc()
+        Part.JOINT -> sphere(1f, 22, 16)
+        Part.COLLAR -> sphere(1f, 32, 16)
+        Part.UPPER_ARM -> RobotArms.upperArm()
+        Part.FOREARM -> RobotArms.forearm()
+        Part.PALM -> RobotArms.palm()
+        Part.FINGER -> RobotArms.finger()
     }
 
     /** A sphere around +Y; [thetaMax] below PI cuts a cap (the eyelid is the top half). */
@@ -179,8 +209,10 @@ object RobotMesh {
         merge((0..w).toList())
         merge((0..w).map { h * (w + 1) + it })
         for (v in 0 until pos.size / 3) {
-            val l = sqrt(nrm[v * 3] * nrm[v * 3] + nrm[v * 3 + 1] * nrm[v * 3 + 1] + nrm[v * 3 + 2] * nrm[v * 3 + 2])
-            if (l > 1e-9f) { nrm[v * 3] /= l; nrm[v * 3 + 1] /= l; nrm[v * 3 + 2] /= l } else {
+            // Outwards, whichever way the triangles wind.
+            val out = if (nrm[v * 3] * pos[v * 3] + nrm[v * 3 + 1] * pos[v * 3 + 1] + nrm[v * 3 + 2] * pos[v * 3 + 2] < 0f) -1f else 1f
+            val l = out * sqrt(nrm[v * 3] * nrm[v * 3] + nrm[v * 3 + 1] * nrm[v * 3 + 1] + nrm[v * 3 + 2] * nrm[v * 3 + 2])
+            if (l * out > 1e-9f) { nrm[v * 3] /= l; nrm[v * 3 + 1] /= l; nrm[v * 3 + 2] /= l } else {
                 val p = Mat4.norm(floatArrayOf(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))
                 nrm[v * 3] = p[0]; nrm[v * 3 + 1] = p[1]; nrm[v * 3 + 2] = p[2]
             }

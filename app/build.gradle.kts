@@ -15,8 +15,10 @@ android {
         applicationId = "com.phoneuse"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.0.10"
+        versionCode = 11
+        versionName = "0.1.0"
+        // Phones only: the voice engine's libraries for emulators would double the download.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // The release key stays outside the repository: in ~/.openphoneuse/keystore.properties on the maintainer's
@@ -72,6 +74,11 @@ android {
     // Compressed dex keeps the download small enough to attach to an email (about 75MB uncompressed).
     packaging {
         dex { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            // The voice engine's C interfaces, which nothing here calls.
+            excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
+        }
     }
     buildFeatures {
         compose = true
@@ -106,6 +113,10 @@ dependencies {
     // Claude (Anthropic API key). Its Jackson Kotlin module needs kotlin-reflect at the compiler's version.
     implementation(libs.anthropic.java)
     implementation(libs.kotlin.reflect)
+    // Jarvis's own voice (voice/JarvisVoice.kt): the engine, fetched by scripts/fetch-voice-engine.sh, and what
+    // unpacks the voice file.
+    implementation(files("libs/sherpa-onnx-1.13.8.aar"))
+    implementation(libs.commons.compress)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

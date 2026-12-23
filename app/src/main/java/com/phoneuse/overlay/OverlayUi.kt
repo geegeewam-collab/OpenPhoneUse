@@ -1,6 +1,16 @@
 package com.phoneuse.overlay
 
 import com.phoneuse.i18n.tr
+import com.phoneuse.voice.JarvisVoice
+import com.phoneuse.jarvis.RobotMood
+import com.phoneuse.jarvis.RobotDriver
+import com.phoneuse.jarvis.JarvisRobot
+import com.phoneuse.app.ReadAloud
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -56,7 +66,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -88,57 +97,53 @@ import com.phoneuse.ui.theme.SendCircle
 import com.phoneuse.ui.theme.pu
 import kotlinx.coroutines.delay
 
-/** The agent-activity blue stays the same in light and dark (OverlayRunning board). */
-private val GlowEdge = Color(0xFFE4572E)
-private val GlowSoft = Color(0xFFF08A66)
-private val Halo = Color(0xFFE4572E)
+/** Jarvis's own light, the same in light and dark. */
+private val GlowEdge = Color(0xFFFF8C00)
+private val Halo = Color(0xFFFF8C00)
 
-private const val GLOW_STEPS = 24
+private const val GLOW_STEPS = 14
 private const val CORNER_DP = 36f
-private const val EDGE_DP = 3f
-private const val GLOW_DP = 26f
+private const val EDGE_DP = 2f
+private const val GLOW_DP = 20f
+private const val LAP_MS = 5200
 
+/**
+ * The edge of the screen while Jarvis has the phone: a faint warm rim, and one light that runs around it, slowly while
+ * he works and not at all while he waits for you.
+ */
 @Composable
 fun BorderGlow(phase: AgentPhase) {
-    val pulsing = phase == AgentPhase.THINKING
-    // The animation exists only while THINKING; its value is read in the graphics layer (no recomposition).
-    val animated: State<Float>? = if (pulsing) {
-        rememberInfiniteTransition(label = "border").animateFloat(
-            initialValue = 0.5f,
-            targetValue = 1.0f,
-            animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse),
-            label = "borderAlpha",
-        )
-    } else {
-        null
+    val moving = phase == AgentPhase.THINKING || phase == AgentPhase.ACTING
+    Box(Modifier.fillMaxSize().drawBehind { drawRim(if (moving) 0.5f else 0.85f) }) {
+        if (moving) {
+            val lap by rememberInfiniteTransition(label = "border").animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(tween(LAP_MS, easing = LinearEasing)),
+                label = "borderLap",
+            )
+            Canvas(Modifier.fillMaxSize()) { drawRunner(lap) }
+        }
     }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = animated?.value ?: 0.75f }
-            .drawBehind { drawInnerGlow() },
-    )
 }
 
-private fun DrawScope.drawInnerGlow() {
+private fun DrawScope.drawRim(strength: Float) {
     val edge = EDGE_DP.dp.toPx()
-    val glow = GLOW_DP.dp.toPx()
+    val step = GLOW_DP.dp.toPx() / GLOW_STEPS
     val corner = CORNER_DP.dp.toPx()
-    // Fading rings first (outermost = strongest), then the crisp edge on top.
-    val stepPx = glow / GLOW_STEPS
     for (i in 0 until GLOW_STEPS) {
-        val inset = edge + i * stepPx + stepPx / 2
-        val falloff = 1f - i / GLOW_STEPS.toFloat()
+        val inset = i * step + step / 2
+        val fall = 1f - i / GLOW_STEPS.toFloat()
         drawRoundRect(
-            color = GlowSoft.copy(alpha = 0.32f * falloff * falloff),
+            color = GlowEdge.copy(alpha = 0.16f * strength * fall * fall),
             topLeft = Offset(inset, inset),
             size = Size(size.width - 2 * inset, size.height - 2 * inset),
             cornerRadius = CornerRadius((corner - inset).coerceAtLeast(0f)),
-            style = Stroke(stepPx + 0.5f),
+            style = Stroke(step + 0.5f),
         )
     }
     drawRoundRect(
-        color = GlowEdge,
+        color = GlowEdge.copy(alpha = 0.55f * strength),
         topLeft = Offset(edge / 2, edge / 2),
         size = Size(size.width - edge, size.height - edge),
         cornerRadius = CornerRadius(corner),
@@ -146,10 +151,40 @@ private fun DrawScope.drawInnerGlow() {
     )
 }
 
+/** The running light: a short comet on the rim at [degrees] around the middle of the screen. */
+private fun DrawScope.drawRunner(degrees: Float) {
+    val clear = GlowEdge.copy(alpha = 0f)
+    val brush = turnedSweep(degrees, listOf(0f to clear, 0.72f to clear, 0.93f to GlowEdge.copy(alpha = 0.55f), 0.985f to Color(0xFFFFE2B8), 1f to clear))
+    for ((width, alpha) in listOf(12f to 0.22f, 6f to 0.4f, 2.6f to 1f)) {
+        val w = width.dp.toPx()
+        drawRoundRect(
+            brush = brush,
+            alpha = alpha,
+            topLeft = Offset(w / 2, w / 2),
+            size = Size(size.width - w, size.height - w),
+            cornerRadius = CornerRadius(CORNER_DP.dp.toPx()),
+            style = Stroke(w),
+        )
+    }
+}
+
+/** A sweep gradient turned by [degrees]: its stops are moved around the circle and split where they pass the start. */
+private fun turnedSweep(degrees: Float, stops: List<Pair<Float, Color>>): Brush {
+    val turn = (degrees / 360f) % 1f
+    fun at(p: Float): Color {
+        val x = ((p - turn) % 1f + 1f) % 1f
+        val i = stops.indexOfLast { it.first <= x }.coerceIn(0, stops.size - 2)
+        val (a, ca) = stops[i]; val (b, cb) = stops[i + 1]
+        return lerp(ca, cb, ((x - a) / (b - a)).coerceIn(0f, 1f))
+    }
+    val n = 72
+    return Brush.sweepGradient(*Array(n + 1) { k -> (k / n.toFloat()) to at(k / n.toFloat()) })
+}
+
 /**
- * The docked panel at the bottom of the screen while the agent works (OverlayRunning board): status and
- * a stop chip, the last three log lines, and an input to steer. A question card takes the panel's place
- * (OverlayConfirm board), with the input and stop below it.
+ * Jarvis at the bottom of the screen while he works in another app: he stands there himself and says what he is doing in
+ * a bubble, with Stop beside it. Tapping the bubble opens the last steps and an input to steer him. A question of his
+ * opens under him as a card, with the input and stop below it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -219,37 +254,36 @@ fun DockContent(
         focusManager.clearFocus()
     }
 
-    if (compactDock(collapsed, card, sendRefused)) {
-        CompactDock(state.phase, onExpand = { onCollapse(false) }, onStop = onStop)
-        return
-    }
-
     val c = pu
+    val open = !compactDock(collapsed, card, sendRefused)
     val border = when (card) {
         is DockCard.Confirm -> card.category.look(c).border
-        null -> if (c.dark) c.line else Color(0xFFF6DCD1)
         else -> c.line
     }
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(24.dp)
 
-    Box(
+    Column(
         Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(start = 10.dp, end = 10.dp, bottom = 14.dp),
+            .padding(start = 8.dp, end = 10.dp, bottom = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
+        Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            WorkingJarvis(state.phase, Modifier.size(width = 104.dp, height = 112.dp))
+            SpeechBubble(
+                state, open = open && card == null, onToggle = if (card == null) ({ onCollapse(open) }) else null, onStop = onStop,
+                modifier = Modifier.weight(1f).padding(bottom = 26.dp),
+            )
+        }
+        if (open) Column(
             Modifier
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .shadow(16.dp, shape, ambientColor = Color(0x2E14161A), spotColor = Color(0x2E14161A))
+                .shadow(14.dp, shape, ambientColor = Color(0x4014161A), spotColor = Color(0x4014161A))
                 .clip(shape)
-                .background(if (card == null) c.surface.copy(alpha = 0.96f) else c.surface)
+                .background(c.surface)
                 .border(1.dp, border, shape)
-                .padding(
-                    start = if (card == null) 12.dp else 16.dp,
-                    end = if (card == null) 12.dp else 16.dp,
-                    top = if (card == null) 14.dp else 16.dp,
-                    bottom = if (card == null) 10.dp else 16.dp,
-                ),
+                .padding(if (card == null) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (card == null) 10.dp else 12.dp),
         ) {
             val input: @Composable (String, Boolean) -> Unit = { placeholder, stopInPill ->
@@ -267,26 +301,18 @@ fun DockContent(
                     },
                 )
             }
-            Text(
-                if (atTop) tr("↓ Move panel down", "↓ 패널 아래로") else tr("↑ Move panel up", "↑ 패널 위로"),
-                Modifier.align(Alignment.End).clickable(role = Role.Button, onClick = onMovePanel)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                fontSize = 13.sp, color = c.textSub,
-            )
             if (card == null) {
-                StatusHeader(state.phase, onStop, onCollapse = { onCollapse(true) })
                 LogLines(state)
                 input(tr("Add instruction…", "지시 추가…"), false)
-                Row(
-                    Modifier.align(Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(PuIcons.Lock, null, tint = c.textSub, modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(tr("Screen touch is locked while I work", "작업 중에는 화면 터치가 잠겨요"), fontSize = 11.5.sp, color = c.textSub)
+                    Text(tr("Touch is locked while I work", "작업 중에는 화면 터치가 잠겨요"), Modifier.weight(1f), fontSize = 12.sp, color = c.textSub)
+                    MovePanel(atTop, onMovePanel)
                 }
             } else {
                 CardBody(card) { result -> onCardResult(card.id, result) }
+                Box(Modifier.align(Alignment.End)) { MovePanel(atTop, onMovePanel) }
                 input(if (card is DockCard.Ask) tr("You can type another answer", "다른 답을 써도 돼요") else tr("Tell me if you want it different", "다르게 하려면 말해 주세요"), true)
             }
             if (sendRefused) {
@@ -307,76 +333,69 @@ private fun phaseLabel(phase: AgentPhase): String = when (phase) {
     AgentPhase.IDLE -> tr("Wrapping up", "정리 중")
 }
 
-/**
- * The folded dock (#18): one line with the status and Stop, so the app underneath stays visible, in landscape
- * above all. Tapping the line opens the full panel again.
- */
 @Composable
-private fun CompactDock(phase: AgentPhase, onExpand: () -> Unit, onStop: () -> Unit) {
-    val c = pu
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(bottom = 10.dp),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Row(
-            Modifier
-                .widthIn(max = 420.dp)
-                .shadow(12.dp, shape, ambientColor = Color(0x2E14161A), spotColor = Color(0x2E14161A))
-                .clip(shape)
-                .background(c.surface.copy(alpha = 0.96f))
-                .border(1.dp, c.line, shape)
-                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable(role = Role.Button, onClickLabel = tr("Show the panel", "패널 펼치기"), onClick = onExpand)
-                    .padding(end = 8.dp)
-                    .height(36.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusDot(phase == AgentPhase.THINKING || phase == AgentPhase.ACTING)
-                Spacer(Modifier.width(10.dp))
-                Text(phaseLabel(phase), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.text, maxLines = 1)
-                Spacer(Modifier.width(6.dp))
-                Icon(PuIcons.ChevronUp, null, tint = c.textSub, modifier = Modifier.size(16.dp))
-            }
-            StopChip(onStop)
+private fun MovePanel(atTop: Boolean, onMovePanel: () -> Unit) = Text(
+    if (atTop) tr("↓ Move down", "↓ 아래로") else tr("↑ Move up", "↑ 위로"),
+    Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onMovePanel).padding(horizontal = 10.dp, vertical = 8.dp),
+    fontSize = 12.5.sp, color = pu.textSub,
+)
+
+/** Jarvis over the app he is working in; his hands and face follow the run. */
+@Composable
+private fun WorkingJarvis(phase: AgentPhase, modifier: Modifier) {
+    val driver = remember { RobotDriver(enter = true) }
+    val speaking by ReadAloud.speaking.collectAsState()
+    SideEffect {
+        driver.mood = when {
+            speaking -> RobotMood.SPEAKING
+            phase == AgentPhase.THINKING -> RobotMood.THINKING
+            phase == AgentPhase.ACTING -> RobotMood.WORKING
+            phase == AgentPhase.WAITING_USER -> RobotMood.LISTENING
+            else -> RobotMood.HAPPY
         }
     }
+    LaunchedEffect(speaking) { if (speaking) JarvisVoice.level.collect { driver.level = it } else driver.level = 0f }
+    JarvisRobot(driver, modifier)
 }
 
+/**
+ * What he is doing, in his own words: one or two lines while he works, his whole answer (as far as it fits) when he is
+ * done. A tap opens or folds the steps under him.
+ */
 @Composable
-private fun StatusHeader(phase: AgentPhase, onStop: () -> Unit, onCollapse: () -> Unit) {
+private fun SpeechBubble(state: AgentUiState, open: Boolean, onToggle: (() -> Unit)?, onStop: () -> Unit, modifier: Modifier) {
     val c = pu
-    val live = phase == AgentPhase.THINKING || phase == AgentPhase.ACTING
-    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        StatusDot(live)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            phaseLabel(phase),
-            Modifier.weight(1f),
-            fontSize = 14.5.sp,
-            fontWeight = FontWeight.Medium,
-            color = c.text,
-        )
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(role = Role.Button, onClickLabel = tr("Fold the panel", "패널 접기"), onClick = onCollapse)
-                .semantics { contentDescription = tr("Fold the panel", "패널 접기") },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(PuIcons.ChevronDown, null, tint = c.textSub, modifier = Modifier.size(18.dp))
+    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 6.dp)
+    val done = state.phase == AgentPhase.IDLE
+    Row(
+        modifier
+            .shadow(12.dp, shape, ambientColor = Color(0x4014161A), spotColor = Color(0x4014161A))
+            .clip(shape)
+            .background(c.surface)
+            .border(1.dp, c.line, shape)
+            .then(if (onToggle != null) Modifier.clickable(role = Role.Button, onClickLabel = if (open) tr("Fold the panel", "패널 접기") else tr("Show the panel", "패널 펼치기"), onClick = onToggle) else Modifier)
+            .padding(start = 16.dp, end = if (done) 16.dp else 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
+            if (!done) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusDot(state.phase == AgentPhase.THINKING || state.phase == AgentPhase.ACTING)
+                    Spacer(Modifier.width(6.dp))
+                    Text(phaseLabel(state.phase), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.textSub, maxLines = 1)
+                    if (onToggle != null) Icon(if (open) PuIcons.ChevronDown else PuIcons.ChevronUp, null, tint = c.textSub, modifier = Modifier.padding(start = 4.dp).size(13.dp))
+                }
+            }
+            Text(
+                spokenLine(state.lines.lastOrNull().orEmpty()).ifEmpty { phaseLabel(state.phase) },
+                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = c.text,
+                maxLines = if (done) 7 else 2, overflow = TextOverflow.Ellipsis,
+            )
         }
-        Spacer(Modifier.width(4.dp))
-        StopChip(onStop)
+        if (!done) {
+            Spacer(Modifier.width(6.dp))
+            StopChip(onStop)
+        }
     }
 }
 
@@ -398,7 +417,7 @@ private fun StopChip(onStop: () -> Unit) {
     }
 }
 
-/** A 9dp dot in the text colour with a soft blue halo that breathes while the agent works. */
+/** His orange dot, with a halo that breathes while he works. */
 @Composable
 private fun StatusDot(live: Boolean) {
     val halo: Float = if (live) {
@@ -408,9 +427,9 @@ private fun StatusDot(live: Boolean) {
     } else {
         0.16f
     }
-    Box(Modifier.size(19.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(19.dp).clip(CircleShape).background(Halo.copy(alpha = halo)))
-        Box(Modifier.size(9.dp).clip(CircleShape).background(pu.text))
+    Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(14.dp).clip(CircleShape).background(Halo.copy(alpha = halo)))
+        Box(Modifier.size(7.dp).clip(CircleShape).background(Halo))
     }
 }
 
