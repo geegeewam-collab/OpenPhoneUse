@@ -17,19 +17,25 @@ jobs:
       - name: Speak with the phone's voice files on an ARM processor
         run: |
           pip install --break-system-packages -q sherpa-onnx==1.13.8 numpy
-          curl -fsSL -o v.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium-fp16.tar.bz2
-          echo "8f4fa499f3c210237df8b2c25243a81e9450db508f164ff8b105334ae963d0a2  v.tar.bz2" | sha256sum -c -
-          tar xjf v.tar.bz2
-          python3 - <<'P'
-          import sherpa_onnx, time, numpy as np
-          d = "vits-piper-en_GB-alan-medium-fp16"
+          base=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium
+          curl -fsSL -o full.tar.bz2 $base.tar.bz2
+          curl -fsSL -o int8.tar.bz2 $base-int8.tar.bz2
+          echo "a48d4017da0f77668b27bed63fe6e04dd64c6397e1fadad4f460efb0ef7c9012  full.tar.bz2" | sha256sum -c -
+          echo "f0b2526c9600657141ccbbe412f6159dceedab5bab4ba4e8857d9443acb50de4  int8.tar.bz2" | sha256sum -c -
+          for v in full int8; do tar xjf $v.tar.bz2; done
+          cat > speak.py <<'P'
+          import sherpa_onnx, time, sys, numpy as np
+          d = sys.argv[1]
           t = time.time()
           tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(
               model=d + "/en_GB-alan-medium.onnx", lexicon="", tokens=d + "/tokens.txt", data_dir=d + "/espeak-ng-data"), num_threads=2)))
-          print("ARM load", round(time.time() - t, 2)); t = time.time()
-          a = tts.generate("Good evening, GeeGee. This is my own voice.", sid=0, speed=0.96)
-          s = np.array(a.samples); print("ARM made", round(len(s) / a.sample_rate, 2), "s in", round(time.time() - t, 2), "loud", float(abs(s).max()))
+          load = time.time() - t
+          for text in ("Done, GeeGee.", "Good evening, GeeGee. This is my own voice, and it runs on your phone without a connection."):
+              t = time.time(); a = tts.generate(text, sid=0, speed=0.96); s = np.array(a.samples)
+              print("ARM", d[-6:], "load", round(load, 2), "made", round(len(s) / a.sample_rate, 2), "s of speech in", round(time.time() - t, 2), "s, loudest", round(float(abs(s).max()), 2))
           P
+          python3 speak.py vits-piper-en_GB-alan-medium
+          python3 speak.py vits-piper-en_GB-alan-medium-int8
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
