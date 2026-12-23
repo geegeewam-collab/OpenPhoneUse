@@ -62,6 +62,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // What the test tools need of the libraries they share with the app; not in the app that is handed out.
+            if (providers.gradleProperty("testRelease").isPresent) proguardFiles("proguard-test.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }

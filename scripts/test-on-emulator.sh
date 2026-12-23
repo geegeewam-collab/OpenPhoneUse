@@ -7,7 +7,7 @@ bin="$sdk/cmdline-tools/latest/bin"
 image="system-images;android-34;google_apis;x86_64"
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 yes 2>/dev/null | "$bin/sdkmanager" --licenses >/dev/null 2>&1
-"$bin/sdkmanager" --install "$image" "emulator" "platform-tools" | tail -3
+"$bin/sdkmanager" --install "$image" "emulator" "platform-tools" >/dev/null
 echo no | "$bin/avdmanager" create avd -n jarvis -k "$image" -d pixel_6 --force 2>&1 | tail -3
 "$sdk/emulator/emulator" -list-avds
 "$sdk/emulator/emulator" -avd jarvis -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader_indirect -no-metrics -memory 4096 >/tmp/emulator.log 2>&1 &
