@@ -26,6 +26,7 @@ class RobotRenderer {
     private var still: Stream? = null
     private var moving: Stream? = null
     private var over: Stream? = null
+    private var light: Stream? = null
     private val paint = Paint()
     private val paintOver = Paint()
     private var stillKey: Any? = null
@@ -51,7 +52,7 @@ class RobotRenderer {
     }
 
     /** Jarvis at home: the room behind, around and in front of him. [t] in seconds; [voice] is how loud he speaks. */
-    fun drawRoom(pose: RobotPose, s: RoomState, cam: RoomCamera, t: Float, voice: Float) {
+    fun drawRoom(pose: RobotPose, s: RoomState, cam: RoomCamera, t: Float, voice: Float, beam: Float = 0f) {
         clear()
         val vp = RoomScene.viewProj(aspect, cam)
         val still = still ?: stream().also { still = it }
@@ -63,7 +64,7 @@ class RobotRenderer {
             send(still, paint, GLES30.GL_STATIC_DRAW)
             stillKey = key
         }
-        RoomScene.paintMoving(s, t, paint, paintOver, voice, pose.x, pose.z)
+        RoomScene.paintMoving(s, t, paint, paintOver, voice, pose.x, pose.z, beam)
         send(moving, paint, GLES30.GL_STREAM_DRAW)
         send(over, paintOver, GLES30.GL_STREAM_DRAW)
         if (painted == 0) painted = program(PAINT_VS, PAINT_FS)
@@ -77,7 +78,20 @@ class RobotRenderer {
         show(over)
         GLES30.glDepthMask(true)
         GLES30.glDisable(GLES30.GL_BLEND)
-        robot(pose, vp, RoomScene.eye(cam), RoomScene.onRobot(s))
+        robot(pose, vp, RoomScene.eye(cam), RoomScene.onRobot(s, pose.x))
+        if (beam > 0.01f) {
+            // In front of him: the light starts at his eye.
+            val light = light ?: stream().also { light = it }
+            RoomScene.paintBeam(paintOver, pose.x, pose.headYaw, pose.headPitch, beam, t)
+            send(light, paintOver, GLES30.GL_STREAM_DRAW)
+            GLES30.glUseProgram(painted)
+            GLES30.glEnable(GLES30.GL_BLEND)
+            GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+            GLES30.glDepthMask(false)
+            show(light)
+            GLES30.glDepthMask(true)
+            GLES30.glDisable(GLES30.GL_BLEND)
+        }
     }
 
     private fun clear() {
@@ -180,11 +194,11 @@ class RobotRenderer {
             GLES30.glDeleteBuffers(1, intArrayOf(it.vbo), 0)
         }
         meshes.clear()
-        for (s in listOfNotNull(still, moving, over)) {
+        for (s in listOfNotNull(still, moving, over, light)) {
             GLES30.glDeleteVertexArrays(1, intArrayOf(s.vao), 0)
             GLES30.glDeleteBuffers(2, intArrayOf(s.vbo, s.ebo), 0)
         }
-        still = null; moving = null; over = null; stillKey = null
+        still = null; moving = null; over = null; light = null; stillKey = null
         if (painted != 0) GLES30.glDeleteProgram(painted)
         painted = 0
         if (lit != 0) GLES30.glDeleteProgram(lit)

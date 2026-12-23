@@ -28,7 +28,7 @@ sealed interface RobotCue {
 }
 
 /** Where he can be in his room. */
-enum class RoomSpot { DOCK, WINDOW, SHELF }
+enum class RoomSpot { DOCK, WINDOW, SHELF, CORNER }
 
 /** Everything the renderer needs for one frame. Angles in radians; lid and glows 0..1. */
 data class RobotPose(
@@ -81,6 +81,10 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
     var level = 0f
     /** True in his own room: when nobody needs him he wanders to the window or his shelf and back to the dock. */
     var atHome = false
+    /** In a conversation: he stands in the dark corner of his home and shows it in the air above him. */
+    var projecting = false
+    /** How brightly he projects, 0..1: full while an answer is coming. */
+    var beam = 0f
     /** How far he may roll either side of home, in body units; set from the view's width. */
     var roam = 2f
 
@@ -136,6 +140,11 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
     private var strollAt = 12f
     private var roll = 0f
 
+    /** Puts him at [x] at once, without rolling there. */
+    fun standAt(x: Float) {
+        this.x.value = x; this.x.velocity = 0f; prevVx = 0f
+    }
+
     fun setMood(m: RobotMood) {
         if (m == mood) return
         prevMood = mood
@@ -179,20 +188,27 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
         if (t > xHoldUntil) xTarget = 0f
         // At home he strolls when nothing is going on, and comes back to his dock the moment something is.
         val free = atHome && m == RobotMood.IDLE && !entering && t > xHoldUntil
-        if (free && t > strollAt) {
+        if (free && !projecting && t > strollAt) {
             spot = if (random.nextFloat() < 0.6f) RoomSpot.WINDOW else RoomSpot.SHELF
             spotUntil = t + 6f + random.nextFloat() * 6f
             strollAt = spotUntil + 14f + random.nextFloat() * 26f
         }
-        if (t > spotUntil || (atHome && m != RobotMood.IDLE && m != RobotMood.SPEAKING)) spot = RoomSpot.DOCK
+        if (projecting) { spot = RoomSpot.CORNER; strollAt = t + 14f }
+        else if (spot == RoomSpot.CORNER || t > spotUntil || (atHome && m != RobotMood.IDLE && m != RobotMood.SPEAKING)) spot = RoomSpot.DOCK
         val place = when (spot) {
             RoomSpot.DOCK -> DOCK_SPOT
             RoomSpot.WINDOW -> RoomScene.WINDOW_SPOT
             RoomSpot.SHELF -> RoomScene.SHELF_SPOT
+            RoomSpot.CORNER -> RoomScene.CORNER_SPOT
         }
         val goal = if (entering) 0f else if (t > xHoldUntil) place[0] else xTarget
-        val slow = if (atHome && !entering && t > xHoldUntil) 0.3f else 1f
-        x.step(goal, 9f * slow, 5.4f * (if (slow < 1f) 0.72f else 1f), dt)
+        // A stroll is unhurried; the long way to the corner and back is quick, with a soft stop.
+        val way = abs(goal - x.value)
+        when {
+            !atHome || entering || t <= xHoldUntil -> x.step(goal, 9f, 5.4f, dt)
+            projecting || way > 4f || x.value > 4f -> x.step(goal, 7f, 4.9f, dt)
+            else -> x.step(goal, 2.7f, 3.9f, dt)
+        }
         if (entering && abs(x.value) < 0.15f && abs(x.velocity) < 0.3f) {
             entering = false
             waveAt = t + 0.45f
@@ -243,7 +259,7 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
                 hy = glanceYaw; hp = glancePitch; hr = 0f
                 lidGoal = 0.85f; glowGoal = 0.45f; mg = 0.1f; mc = 0.2f
                 px = glanceYaw * 0.6f
-                if (far < 0.7f && spot != RoomSpot.DOCK && glanceYaw > -0.35f) {
+                if (far < 0.7f && (spot == RoomSpot.WINDOW || spot == RoomSpot.SHELF) && glanceYaw > -0.35f) {
                     // Looking out, or at what he keeps; now and then he looks back at you.
                     if (spot == RoomSpot.WINDOW) { hy = -1.75f; hp = -0.42f; hr = -0.08f } else { hy = 1.35f; hp = -0.12f; hr = 0.1f }
                     px = 0f
@@ -283,6 +299,11 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
             }
         }
 
+        // Projecting, he looks up at what he shows; between answers he looks at you, with a glance up now and then.
+        if (projecting && !sleeping && m != RobotMood.LISTENING) {
+            if (beam > 0.5f) { hy = 0.1f * sin(t * 0.8f); hp = -0.36f + 0.03f * sin(t * 1.7f); lidGoal = 0.95f; glowGoal = max(glowGoal, 0.85f); px = 0.2f * sin(t * 1.3f); py = 0.3f }
+            else if (m == RobotMood.IDLE && sin(t * 0.43f) > 0.75f) { hp = -0.28f }
+        }
         // Touch: a stroke relaxes him into your finger; after a flick he looks away, offended.
         if (t - strokeAt < 1.4f) { lidGoal = 0.45f; hr = 0.16f * strokeDir; glowGoal = max(glowGoal, 0.7f); mc = max(mc, 0.6f); mg = max(mg, 0.3f) }
         if (t < offendedUntil && t > xHoldUntil) { hy = -offendedDir * 0.55f; lidGoal = min(lidGoal, 0.5f); mc = min(mc, -0.3f) }
@@ -386,6 +407,10 @@ class RobotBrain(enter: Boolean = true, private val random: Random = Random.Defa
                 l = RobotArms.UP.at(0.1f * sin(t * 8f), 0.1f * sin(t * 8f), 0f); r = RobotArms.UP.at(0.1f * sin(t * 8f + 1f), 0.1f * sin(t * 8f + 1f), 0f)
             }
             RobotMood.SAD -> { l = RobotArms.LIMP; r = RobotArms.LIMP }
+        }
+        // Showing something, he holds it up.
+        if (projecting && beam > 0.5f && m != RobotMood.LISTENING && !sleeping) {
+            l = RobotArms.SHOW.at(0.05f * sin(t * 1.3f), 0.06f * sin(t * 1.7f)); r = RobotArms.SHOW.at(0.05f * sin(t * 1.1f + 1f), 0.06f * sin(t * 1.5f + 2f))
         }
         val w = t - waveAt
         if (w in 0f..2.1f && !sleeping) l = RobotArms.UP.copy(fx = 0.2f + 0.55f * sin(w * 9f)).at(0.12f * sin(w * 9f), 0f, 0.1f)

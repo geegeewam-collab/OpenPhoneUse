@@ -13,12 +13,15 @@ adb="$sdk/platform-tools/adb"
 "$adb" wait-for-device
 for _ in $(seq 120); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 "$adb" shell settings put global window_animation_scale 0
-"$adb" install -r -g app/build/outputs/apk/debug/app-debug.apk
-"$adb" install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+debug=$(ls app/build/outputs/apk/debug/*.apk | head -1); release=$(ls app/build/outputs/apk/release/*.apk | head -1)
+starts() { for _ in 1 2 3 4; do "$adb" shell am force-stop com.phoneuse; sleep 2; "$adb" shell am start -W -n com.phoneuse/.ui.MainActivity | grep TotalTime | sed "s/^/START $1 /"; sleep 5; done; }
+"$adb" install -r -g "$debug"; starts debug
+"$adb" install -r -g "$release"; starts release
+"$adb" install -r -g "$(ls app/build/outputs/apk/androidTest/release/*.apk | head -1)"
 "$adb" logcat -c
 "$adb" shell am instrument -w com.phoneuse.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/run.txt
 echo "---- log"
-"$adb" logcat -d | grep -E "JarvisTest|JarvisVoice|Jarvis |sherpa|ReadAloud|AndroidRuntime|FATAL|dlopen|UnsatisfiedLink|Displayed" | tail -120
+"$adb" logcat -d | grep -E "JarvisStart|JarvisTest|JarvisVoice|Jarvis |sherpa|ReadAloud|AndroidRuntime|FATAL|dlopen|UnsatisfiedLink|Displayed" | tail -120
 mkdir -p /tmp/shots
 "$adb" pull /sdcard/Android/data/com.phoneuse/files/shots /tmp/ >/dev/null 2>&1
 python3 - <<'P'

@@ -2,6 +2,7 @@ package com.phoneuse.jarvis
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
@@ -101,14 +104,17 @@ fun rememberRoomFacts(refresh: Any?): RoomFacts {
 
 /**
  * The room, filling whatever it is given. [covered] is how much of its height the message box, the keyboard or the chat
- * hides from below. [onHit] tells what was tapped; touches on him are answered by him as well.
+ * hides from below. In a [chat] he stands in his dark corner and projects it, [beam] strong. [onHit] tells what was tapped; touches on him are answered by him as well.
  */
 @Composable
-fun JarvisRoom(jarvis: JarvisAtHome, room: RoomState, covered: Float, modifier: Modifier = Modifier, onHit: (RoomHit) -> Unit = {}) {
+fun JarvisRoom(jarvis: JarvisAtHome, room: RoomState, covered: Float, modifier: Modifier = Modifier, chat: Boolean = false, beam: Float = 0f, restful: Boolean = false, onHit: (RoomHit) -> Unit = {}) {
     val driver = jarvis.driver
     SideEffect {
         driver.room = room
         driver.covered = covered
+        driver.chat = chat
+        driver.beam = beam
+        driver.restful = restful
     }
     val hit by rememberUpdatedState(onHit)
     val things by rememberUpdatedState(room.things.size)
@@ -125,7 +131,7 @@ fun JarvisRoom(jarvis: JarvisAtHome, room: RoomState, covered: Float, modifier: 
                     fun at(x: Float, y: Float) = RoomScene.hit(x / w, y / h, w / h, cam, things, driver.x, driver.z)
                     fun look(x: Float, y: Float) {
                         // From his head to the finger, as seen from here.
-                        driver.cue(RobotCue.Look(((x / w - 0.5f - driver.x * 0.13f) * 2.2f).coerceIn(-0.95f, 0.95f), ((y / h - 0.5f) * 1.5f).coerceIn(-0.45f, 0.5f)))
+                        driver.cue(RobotCue.Look(((x / w - 0.5f - (driver.x - cam.pan) * 0.13f) * 2.2f).coerceIn(-0.95f, 0.95f), ((y / h - 0.5f) * 1.5f).coerceIn(-0.45f, 0.5f)))
                     }
                     jarvis.wake()
                     val first = at(down.position.x, down.position.y)
@@ -155,6 +161,11 @@ fun JarvisRoom(jarvis: JarvisAtHome, room: RoomState, covered: Float, modifier: 
                 }
             },
     ) {
+        // Until the room is drawn, the picture of it from last time.
+        val drawn by driver.drawn.collectAsState()
+        val context = LocalContext.current
+        val still = remember { if (chat) null else RoomStill.load(context)?.asImageBitmap() }
+        if (still != null && !drawn && !chat) Image(still, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         AndroidView(factory = { RobotView(it, driver) }, modifier = Modifier.fillMaxSize())
     }
 }

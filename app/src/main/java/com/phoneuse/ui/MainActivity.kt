@@ -143,6 +143,8 @@ class MainActivity : ComponentActivity() {
     private var promptRequest by mutableStateOf<WidgetPrompt?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // His shape and room are worked out while the screen is being set up.
+        kotlin.concurrent.thread(name = "jarvis-prepare") { runCatching { com.phoneuse.jarvis.RoomScene.prepare() } }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) openRequest = conversationOf(intent)

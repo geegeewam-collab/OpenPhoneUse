@@ -40,6 +40,7 @@ object RobotArms {
     val UP = HandPose(1.95f, 1.2f, 0.35f, 0.2f, 1f, 0f, 0f, 0f, 1f, 0.12f)
     val LIMP = HandPose(1.32f, -1.78f, 0.62f, -0.1f, -1f, 0.15f, 0f, 0f, -1f, 0.6f)
     val TYPE = HandPose(0.78f, -0.72f, 1.32f, -0.1f, -0.25f, 1f, 0f, -1f, -0.2f, 0.5f)
+    val SHOW = HandPose(1.62f, 0.12f, 0.95f, 0.35f, 0.8f, 0.45f, -0.2f, 0.7f, -0.7f, 0.15f)
     val REACH = HandPose(2.05f, 0.42f, -0.1f, 0.7f, 0.55f, -0.3f, 0f, -1f, 0.4f, 0.3f)
     val HOLD = HandPose(0.95f, -1.0f, 1.15f, -0.9f, 0.1f, 0.25f, 0f, 0.1f, -1f, 0.5f)
 

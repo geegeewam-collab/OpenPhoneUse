@@ -19,10 +19,8 @@ jobs:
           pip install --break-system-packages -q sherpa-onnx==1.13.8 numpy
           base=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium
           curl -fsSL -o full.tar.bz2 $base.tar.bz2
-          curl -fsSL -o int8.tar.bz2 $base-int8.tar.bz2
           echo "a48d4017da0f77668b27bed63fe6e04dd64c6397e1fadad4f460efb0ef7c9012  full.tar.bz2" | sha256sum -c -
-          echo "f0b2526c9600657141ccbbe412f6159dceedab5bab4ba4e8857d9443acb50de4  int8.tar.bz2" | sha256sum -c -
-          for v in full int8; do tar xjf $v.tar.bz2; done
+          tar xjf full.tar.bz2
           cat > speak.py <<'P'
           import sherpa_onnx, time, sys, numpy as np
           d = sys.argv[1]
@@ -35,7 +33,6 @@ jobs:
               print("ARM", d[-6:], "load", round(load, 2), "made", round(len(s) / a.sample_rate, 2), "s of speech in", round(time.time() - t, 2), "s, loudest", round(float(abs(s).max()), 2))
           P
           python3 speak.py vits-piper-en_GB-alan-medium
-          python3 speak.py vits-piper-en_GB-alan-medium-int8
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -51,6 +48,6 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: bash scripts/fetch-voice-engine.sh
       - name: Build the app and its phone test
-        run: ./gradlew assembleDebug assembleDebugAndroidTest -PemulatorAbi=x86_64 --console=plain -q
+        run: ./gradlew assembleDebug assembleRelease assembleReleaseAndroidTest -PemulatorAbi=x86_64 -PtestRelease --console=plain -q
       - name: Run on an emulator
         run: bash scripts/test-on-emulator.sh

@@ -31,10 +31,10 @@ jobs:
           fi
       - name: Fetch the voice engine
         run: bash scripts/fetch-voice-engine.sh
-      - name: Unit tests and debug build
+      - name: Unit tests and the fast build
         env:
           JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest assembleDebug --console=plain
+        run: ./gradlew testDebugUnitTest assembleRelease --console=plain
       - name: Say why tests failed
         if: failure()
         run: grep -hoE 'message="[^"]{0,400}' app/build/test-results/testDebugUnitTest/*.xml | head -40 || true
@@ -52,10 +52,10 @@ jobs:
           path: '**/jarvis-preview/*'
           if-no-files-found: ignore
       - name: Show which key signed the app
-        run: '"$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/debug/*.apk | grep SHA-256'
+        run: '"$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/*.apk | grep SHA-256'
       - name: Name the app file
-        run: cp app/build/outputs/apk/debug/*.apk app/build/outputs/apk/debug/jarvis.apk
+        run: cp app/build/outputs/apk/release/*.apk app/build/outputs/apk/release/jarvis.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: app/build/outputs/apk/debug/jarvis.apk
+          path: app/build/outputs/apk/release/jarvis.apk
           archive: false

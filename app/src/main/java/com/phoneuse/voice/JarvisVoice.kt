@@ -50,10 +50,12 @@ object JarvisVoice {
     }
 
     private const val TAG = "JarvisVoice"
-    private const val NAME = "alan-1"
-    private const val URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium-fp16.tar.bz2"
-    private const val SHA256 = "8f4fa499f3c210237df8b2c25243a81e9450db508f164ff8b105334ae963d0a2"
-    const val SIZE_MB = 36
+    /** "alan-1" was the half-precision file, which ARM processors cannot run. */
+    private const val NAME = "alan-2"
+    private const val OLD_NAME = "alan-1"
+    private const val URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium.tar.bz2"
+    private const val SHA256 = "a48d4017da0f77668b27bed63fe6e04dd64c6397e1fadad4f460efb0ef7c9012"
+    const val SIZE_MB = 64
     private const val MODEL = "en_GB-alan-medium.onnx"
 
     /** A little slower than he comes, which suits a calm assistant. */
@@ -94,6 +96,12 @@ object JarvisVoice {
     fun check(context: Context) {
         if (_state.value is State.Fetching) return
         _state.value = if (File(home(context), MODEL).isFile) State.Ready else State.Missing
+        // Whoever fetched the voice that could not speak gets the one that can, once there is Wi-Fi.
+        val old = File(home(context).parentFile, OLD_NAME)
+        if (old.exists() && _state.value == State.Missing) {
+            val net = context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java)
+            if (net?.isActiveNetworkMetered == false) download(context)
+        }
     }
 
     // ---- getting the voice --------------------------------------------------------------------------------------
@@ -101,7 +109,7 @@ object JarvisVoice {
     /** Fetches and unpacks the voice. A download that stops half way goes on from there next time. */
     @Synchronized
     fun download(context: Context) {
-        if (fetch?.isActive == true || ready(context)) return
+        if (fetch?.isActive == true || _state.value == State.Ready) return
         val app = context.applicationContext
         _state.value = State.Fetching(0f)
         fetch = scope.launch(Dispatchers.IO) {
@@ -115,6 +123,7 @@ object JarvisVoice {
                 _state.value = State.Fetching(1f)
                 unpack(file, home(app))
                 file.delete()
+                File(home(app).parentFile, OLD_NAME).deleteRecursively()
                 State.Ready
             } catch (e: CancellationException) {
                 throw e
@@ -201,7 +210,10 @@ object JarvisVoice {
         if (!ready(context)) return
         val app = context.applicationContext
         scope.launch(engineThread) {
-            runCatching { load(app) }.onFailure { Log.w(TAG, "loading the voice failed", it) }
+            runCatching { load(app) }.onFailure {
+                Log.w(TAG, "loading the voice failed", it)
+                _state.value = State.Failed(it.message?.take(120) ?: it.javaClass.simpleName)
+            }
             scheduleRelease()
         }
     }
@@ -249,6 +261,8 @@ object JarvisVoice {
             } catch (e: Throwable) {
                 // Also an UnsatisfiedLinkError on a phone the engine was not built for.
                 Log.w(TAG, "speaking failed", e)
+                // Said where it can be seen (the room and Settings), not hidden behind the phone's own voice.
+                _state.value = State.Failed(e.message?.take(120) ?: e.javaClass.simpleName)
                 onFailed()
             } finally {
                 if (talk === me || talk == null) {

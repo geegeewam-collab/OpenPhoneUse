@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.Choreographer
 import android.view.TextureView
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What the screens tell Jarvis. Safe to call from the main thread; the drawing thread reads it every frame.
@@ -21,7 +22,14 @@ class RobotDriver(val enter: Boolean = true) {
     /** His room, when he is at home; null draws him alone on nothing. The clock runs by itself. */
     @Volatile var room: RoomState? = null
     /** How much of the view, from the bottom, something covers (the message box, the keyboard, the chat): 0..1. */
-    @Volatile var covered: Float = 0f
+    @Volatile var covered: Float = -1f
+    /** In a conversation: he goes to the dark corner and projects it, [beam] strong (0..1). */
+    @Volatile var chat = false
+    @Volatile var beam = 0f
+    /** The room as it is at rest, worth keeping as the picture to open with. */
+    @Volatile var restful = false
+    /** The first picture is on the screen. */
+    val drawn = MutableStateFlow(false)
     /** Where he stands and how he is framed, from the last frame drawn; for taps. */
     @Volatile internal var x = 0f
     @Volatile internal var z = 0f
@@ -61,7 +69,7 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
             val scale = if (driver.room == null) 1f else minOf(1f, ROOM_MAX_WIDTH / width.coerceAtLeast(1))
             val w = (width * scale).toInt().coerceAtLeast(1); val hh = (height * scale).toInt().coerceAtLeast(1)
             surface.setDefaultBufferSize(w, hh)
-            val l = Loop(surface, driver, scale)
+            val l = Loop(surface, driver, scale) { post { if (isAvailable && driver.restful) RoomStill.keep(context, this) } }
             if (l.start(w, hh)) loop = l
         }
     }
@@ -89,6 +97,7 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
             t.quitSafely()
             runCatching { t.join(500) }
         }
+        driver.drawn.value = false
         return true
     }
 
@@ -99,7 +108,7 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
     }
 
     /** Lives on the drawing thread: the GL context, the brain and the frame callback. */
-    private class Loop(private val surface: SurfaceTexture, private val driver: RobotDriver, val scale: Float) : Choreographer.FrameCallback {
+    private class Loop(private val surface: SurfaceTexture, private val driver: RobotDriver, val scale: Float, private val onSettled: () -> Unit) : Choreographer.FrameCallback {
         private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
         private var context: EGLContext = EGL14.EGL_NO_CONTEXT
         private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
@@ -110,6 +119,10 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
         private var began = 0L
         private var covered = -1f
         private var fast = 0f
+        private val chat = Spring(-1f)
+        private var beam = 0f
+        private var frames = 0
+        private var keepAt = 3f
 
         fun start(w: Int, h: Int): Boolean = try {
             display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
@@ -171,6 +184,21 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
                 brain.cue(driver.cues.poll() ?: break)
                 fast = 2.5f
             }
+            if (chat.value < 0f) {
+                // Opened into a conversation, he is already there.
+                chat.value = if (driver.chat) 1f else 0f
+                if (driver.chat && room != null) brain.standAt(RoomScene.CORNER_X)
+            }
+            brain.projecting = driver.chat && room != null
+            if (room != null) {
+                val to = if (driver.chat) 1f else 0f
+                if (kotlin.math.abs(to - chat.value) > 0.003f || kotlin.math.abs(driver.beam - beam) > 0.02f) fast = 0.5f
+                chat.step(to, 7f, 5.2f, dt.coerceAtMost(0.05f))
+                // The light comes on once he is there.
+                val shine = if (driver.chat && chat.value > 0.85f) driver.beam else 0f
+                beam += (shine - beam) * minOf(1f, dt * if (shine > beam) 2.4f else 5f)
+                brain.beam = driver.beam
+            }
             val pose = brain.step(dt)
             driver.x = pose.x; driver.z = pose.z
             try {
@@ -178,17 +206,26 @@ class RobotView(context: Context, private val driver: RobotDriver) : TextureView
                     renderer.draw(pose)
                 } else {
                     // The picture follows the chat and the keyboard smoothly.
-                    val goal = driver.covered
+                    val goal = driver.covered.let { if (it < 0f) 0.16f else it }
                     if (covered < 0f) covered = goal
                     if (kotlin.math.abs(goal - covered) > 0.002f) fast = 0.4f
                     covered += (goal - covered) * minOf(1f, dt * 9f)
-                    val cam = RoomCamera.frame(covered, renderer.aspect)
+                    val cam = RoomCamera.frame(covered, renderer.aspect, chat.value.coerceIn(0f, 1f))
                     driver.camera = cam
                     val now = java.time.LocalTime.now()
                     val state = room.copy(hour = now.toNanoOfDay() / 3.6e12f)
-                    renderer.drawRoom(pose, state, cam, (frameTimeNanos - began) / 1e9f, if (brain.mood == RobotMood.SPEAKING) driver.level else 0f)
+                    renderer.drawRoom(pose, state, cam, (frameTimeNanos - began) / 1e9f, if (brain.mood == RobotMood.SPEAKING) driver.level else 0f, beam)
                 }
                 EGL14.eglSwapBuffers(display, eglSurface)
+                if (++frames == 2) {
+                    driver.drawn.value = true
+                    Log.i("Jarvis", "JarvisStart room drawn ${android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()} ms after the process began")
+                }
+                val age = (frameTimeNanos - began) / 1e9f
+                if (room != null && driver.restful && age > keepAt && chat.value < 0.01f) {
+                    keepAt = age + 600f
+                    onSettled()
+                }
             } catch (e: Exception) {
                 Log.w("Jarvis", "draw failed: ${e.message}")
                 stop()

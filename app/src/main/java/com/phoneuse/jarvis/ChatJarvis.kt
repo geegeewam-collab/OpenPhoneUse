@@ -54,7 +54,7 @@ class JarvisAtHome(val driver: RobotDriver) {
  */
 @Composable
 fun rememberJarvisAtHome(running: Boolean, activity: Any?, hearing: Float?): JarvisAtHome {
-    val jarvis = remember { JarvisAtHome(RobotDriver(enter = true)) }
+    val jarvis = remember { JarvisAtHome(RobotDriver(enter = false)) }
     val driver = jarvis.driver
     val speaking by ReadAloud.speaking.collectAsState()
     var happyUntil by remember { mutableLongStateOf(0L) }

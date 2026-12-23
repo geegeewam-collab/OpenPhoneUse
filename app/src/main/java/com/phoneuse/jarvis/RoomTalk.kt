@@ -37,7 +37,7 @@ object RoomTalk {
         val hello = when (h) {
             in 5..11 -> "Morning, $name."
             in 12..16 -> "Afternoon, $name."
-            in 17..21 -> "Evening, $name."
+            in 17..22 -> "Evening, $name."
             else -> "Still up, $name?"
         }
         if (awayHours == null) return "Hello, $name. I'm Jarvis. This is my place."

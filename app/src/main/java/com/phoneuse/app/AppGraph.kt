@@ -151,12 +151,16 @@ object AppGraph {
                 android.util.Log.w("AppGraph", "marking interrupted runs failed", e)
             }
         }
-        // Routines: alarms, geofences and deferred runs; needs the runner.
-        com.phoneuse.routine.RoutineSystem.get(app)
-        // Home-screen widgets follow the runner, routines, tiles and memories from here.
-        com.phoneuse.widget.WidgetSync.start(app)
-        // "알아서 챙기기": the 15-minute check starts here (and again after a reboot, which starts the process).
-        com.phoneuse.proactive.ProactiveSystem.get(app)
+        // The first screen comes before these: they start as soon as the main thread has nothing left to do.
+        android.os.Looper.myQueue().addIdleHandler {
+            // Routines: alarms, geofences and deferred runs; needs the runner.
+            com.phoneuse.routine.RoutineSystem.get(app)
+            // Home-screen widgets follow the runner, routines, tiles and memories from here.
+            com.phoneuse.widget.WidgetSync.start(app)
+            // "알아서 챙기기": the 15-minute check starts here (and again after a reboot, which starts the process).
+            com.phoneuse.proactive.ProactiveSystem.get(app)
+            false
+        }
         // Settings "대화 기록 보관": prune now and then once a day while the process lives, and again on a change.
         scope.launch {
             settings.retentionDays.catch { emit(0) }.distinctUntilChanged().collectLatest { days ->

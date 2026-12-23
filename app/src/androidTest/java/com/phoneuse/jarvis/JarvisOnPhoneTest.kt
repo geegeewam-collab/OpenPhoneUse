@@ -1,13 +1,17 @@
 package com.phoneuse.jarvis
 
+import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.phoneuse.app.AppGraph
+import com.phoneuse.chat.MessageRole
 import com.phoneuse.ui.MainActivity
 import com.phoneuse.voice.JarvisVoice
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,9 +51,25 @@ class JarvisOnPhoneTest {
         val out = File(app.getExternalFilesDir(null), "shots").apply { mkdirs() }
         val inst = InstrumentationRegistry.getInstrumentation()
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        for ((name, wait) in listOf("1-open" to 1500L, "2-home" to 6000L)) {
+        fun shot(name: String, wait: Long) {
             Thread.sleep(wait)
             inst.uiAutomation.takeScreenshot()?.let { b -> File(out, "$name.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 70, it) } }
         }
+        shot("1-open", 1500)
+        shot("2-home", 6000)
+        // A conversation, projected in his dark corner.
+        val chat = runBlocking {
+            val id = AppGraph.chats.createConversation("Saturday")
+            AppGraph.chats.addMessage(id, MessageRole.USER, "What does my Saturday look like?")
+            AppGraph.chats.addMessage(id, MessageRole.ASSISTANT, "Two things, GeeGee.\n\n- **10:00** Shoot at Karura Forest\n- **16:30** Call with the safari client\n\nThe morning is dry, so the shoot is safe.")
+            AppGraph.chats.addMessage(id, MessageRole.USER, "Move the call to five")
+            AppGraph.chats.addMessage(id, MessageRole.ASSISTANT, "Done. The call is at 17:00, which leaves you time to get back from Karura.")
+            id
+        }
+        app.startActivity(MainActivity.openIntent(app, chat))
+        shot("3-rolling", 900)
+        shot("4-chat", 3500)
+        inst.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        shot("5-back-home", 4500)
     }
 }

@@ -103,7 +103,7 @@ class JarvisTest {
     }
 
     @Test fun armsReachForTheirHandsAndFoldAway() {
-        for (h in listOf(RobotArms.DOWN, RobotArms.EAR, RobotArms.CHIN, RobotArms.TALK, RobotArms.UP, RobotArms.LIMP, RobotArms.TYPE, RobotArms.REACH, RobotArms.HOLD)) {
+        for (h in listOf(RobotArms.DOWN, RobotArms.EAR, RobotArms.CHIN, RobotArms.TALK, RobotArms.UP, RobotArms.LIMP, RobotArms.TYPE, RobotArms.REACH, RobotArms.HOLD, RobotArms.SHOW)) {
             for (side in listOf(-1f, 1f)) {
                 val items = RobotArms.items(Mat4.identity(), side, h.toArray(), 1f, RobotScene.BONE)
                 assertTrue(items.all { d -> d.model.all { it.isFinite() } })
@@ -133,6 +133,30 @@ class JarvisTest {
         assertEquals(0f, there.z, 0.05f)
         b.setMood(RobotMood.LISTENING)
         assertEquals("called, he comes back to his dock", 0f, run(b, 4f).x, 0.15f)
+    }
+
+    @Test fun inAConversationHeProjectsFromHisDarkCornerAndComesHome() {
+        val b = RobotBrain(enter = false, random = Random(11)).apply { atHome = true; projecting = true; beam = 1f }
+        for (m in listOf(RobotMood.THINKING, RobotMood.SPEAKING, RobotMood.IDLE)) {
+            b.setMood(m)
+            assertEquals("$m", RoomScene.CORNER_X, run(b, 4f).x, 0.15f)
+        }
+        val light = Paint()
+        for (beam in listOf(0f, 0.4f, 1f)) {
+            RoomScene.paintBeam(light, RoomScene.CORNER_X, 0.1f, -0.3f, beam, 2f)
+            for (k in 0 until light.vertices * 7) assertTrue(light.data[k].isFinite())
+            for (k in 0 until light.indices) assertTrue(light.idx[k] in 0 until light.vertices)
+        }
+        // He stands in the middle of the picture, below the words and above the message box.
+        for (aspect in listOf(0.42f, 0.46f, 0.56f)) for (covered in listOf(0.1f, 0.2f, 0.45f)) {
+            val cam = RoomCamera.frame(covered, aspect, 1f)
+            fun y(at: Float): Float { val p = Mat4.point(RoomScene.viewProj(aspect, cam), RoomScene.CORNER_X, at, 0f); assertEquals(0f, p[0] / p[3], 0.01f); return 0.5f - p[1] / p[3] * 0.5f }
+            assertTrue(y(RobotMesh.FLOOR_Y) < 1f - covered)
+            assertTrue(y(RobotMesh.FLOOR_Y + 4.9f) > RoomCamera.headTop(covered) - 0.02f)
+            assertTrue(RoomCamera.headTop(covered) > 0.25f)
+        }
+        b.projecting = false
+        assertEquals("the conversation over, he comes back to his dock", 0f, run(b, 5f).x, 0.2f)
     }
 
     @Test fun everythingInTheRoomCanBeTapped() {
@@ -189,8 +213,9 @@ class JarvisTest {
         rooms.forEachIndexed { i, s ->
             val b = RobotBrain(enter = false, random = Random(5)).apply { atHome = true }
             if (i == 3) b.setMood(RobotMood.SLEEPING)
+            if (i == 1) { b.projecting = true; b.beam = 1f }
             val pose = run(b, if (i == 3) 9f else 2.2f)
-            g.drawImage(RoomPicture.render(pose, s, 3f, cw, rh, RoomCamera.frame(0.14f, cw / rh.toFloat())), i * cw, ch * 2, null)
+            g.drawImage(RoomPicture.render(pose, s, 3f, cw, rh, RoomCamera.frame(0.14f, cw / rh.toFloat(), if (i == 1) 1f else 0f), beam = if (i == 1) 1f else 0f), i * cw, ch * 2, null)
         }
         g.dispose()
         ImageIO.write(sheet, "jpg", File(out, "sheet.jpg"))

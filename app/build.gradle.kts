@@ -15,7 +15,7 @@ android {
         applicationId = "com.phoneuse"
         minSdk = 30
         targetSdk = 36
-        versionCode = 11
+        versionCode = 12
         versionName = "0.1.0"
         // Phones only: the voice engine's libraries for emulators would double the download.
         // The test job adds the emulator's own with -PemulatorAbi=x86_64.
@@ -25,6 +25,8 @@ android {
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The emulator job tests the shrunk app, the one that goes on the phone.
+    if (providers.gradleProperty("testRelease").isPresent) testBuildType = "release"
 
     // The release key stays outside the repository: in ~/.openphoneuse/keystore.properties on the maintainer's
     // machine, or in RELEASE_* environment variables in the release workflow. A build without either stays unsigned.
@@ -60,7 +62,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

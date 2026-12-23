@@ -102,8 +102,12 @@ object RobotMesh {
         return Mesh(pos, smoothNormals(pos, idx, w, h), ao, idx)
     }
 
-    /** The mesh each part is drawn with; the phone and the test picture use the same. */
-    fun of(part: Part): Mesh = when (part) {
+    private val made = java.util.concurrent.ConcurrentHashMap<Part, Mesh>()
+
+    /** The mesh each part is drawn with, made once; the phone and the test picture use the same. */
+    fun of(part: Part): Mesh = made.getOrPut(part) { make(part) }
+
+    private fun make(part: Part): Mesh = when (part) {
         Part.RING -> ring()
         Part.HEAD -> head()
         Part.EYE -> sphere(EYE_R, 40, 30)

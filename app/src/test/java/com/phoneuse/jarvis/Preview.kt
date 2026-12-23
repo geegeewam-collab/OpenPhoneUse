@@ -88,16 +88,17 @@ object Preview {
 
 /** Jarvis at home. Drawn at twice the size and shrunk, as the phone smooths its edges too. */
 object RoomPicture {
-    fun render(pose: RobotPose, s: RoomState, t: Float, w: Int, h: Int, cam: RoomCamera, voice: Float = 0f): BufferedImage {
+    fun render(pose: RobotPose, s: RoomState, t: Float, w: Int, h: Int, cam: RoomCamera, voice: Float = 0f, beam: Float = 0f): BufferedImage {
         val r = Raster(w * 2, h * 2)
         val vp = RoomScene.viewProj(w.toFloat() / h, cam)
         val still = Paint(); val solid = Paint(); val over = Paint()
         RoomScene.paintStill(s, still)
-        RoomScene.paintMoving(s, t, solid, over, voice, pose.x, pose.z)
+        RoomScene.paintMoving(s, t, solid, over, voice, pose.x, pose.z, beam)
         r.paint(still, vp, solid = true)
         r.paint(solid, vp, solid = true)
         r.paint(over, vp, solid = false)
-        r.robot(pose, vp, RoomScene.eye(cam), RoomScene.onRobot(s))
+        r.robot(pose, vp, RoomScene.eye(cam), RoomScene.onRobot(s, pose.x))
+        val light = Paint(); RoomScene.paintBeam(light, pose.x, pose.headYaw, pose.headPitch, beam, t); r.paint(light, vp, solid = false)
         val img = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
         img.createGraphics().apply {
             setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR)

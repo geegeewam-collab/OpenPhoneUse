@@ -88,22 +88,35 @@ class Paint {
     fun quad(a: Int, b: Int, c: Int, d: Int) { tri(a, b, c); tri(a, c, d) }
 }
 
-/** How the room is framed: half the height of the view in body units at the robot, and a shift of the picture. */
-class RoomCamera(val half: Float, val shift: Float) {
+/** How the room is framed: half the height of the view in body units at him, a shift of the picture, and how far along. */
+class RoomCamera(val half: Float, val shift: Float, val pan: Float = 0f) {
     companion object {
+        /** How tall he stands and where his feet are, as parts of the view's height, when [free] of it is not covered. */
+        private fun home(free: Float) = min(0.315f, free * 0.62f) to free * 0.9f
+        private fun corner(free: Float) = min(0.235f, free * 0.3f) to free * 0.985f
+
         /**
          * Frames him in the part of the screen nothing covers. [covered] is how much of the height, from the bottom,
-         * the message box, the keyboard or the chat takes up.
+         * the message box, the keyboard or a sheet takes up. [chat] moves from his room (0) to the corner where he
+         * projects a conversation (1): the picture slides along with him, and he stands lower and smaller.
          */
-        fun frame(covered: Float, aspect: Float): RoomCamera {
+        fun frame(covered: Float, aspect: Float, chat: Float = 0f): RoomCamera {
             val free = 1f - covered.coerceIn(0f, 0.85f)
-            val tall = min(0.315f, free * 0.62f)
-            // On a wide screen the height decides; on a narrow one he may take at most half the width.
-            val half = max(4.9f / tall / 2f, 3.5f / aspect.coerceAtLeast(0.2f) * (1f - covered * 0.6f))
-            val feet = free * 0.9f
-            val vp = RoomScene.viewProj(aspect, RoomCamera(half, 0f))
-            val f = Mat4.point(vp, 0f, RobotMesh.FLOOR_Y, 0f)
-            return RoomCamera(half, (1f - 2f * feet) - f[1] / f[3])
+            val (t0, f0) = home(free); val (t1, f1) = corner(free)
+            val tall = t0 + (t1 - t0) * chat
+            val feet = f0 + (f1 - f0) * chat
+            // On a wide screen the height decides; on a narrow one the things on the walls do.
+            val half = max(4.9f / tall / 2f, 3.5f / aspect.coerceAtLeast(0.2f) * (1f - covered * 0.6f) * (1f - chat))
+            val pan = RoomScene.CORNER_X * chat
+            val f = Mat4.point(RoomScene.viewProj(aspect, RoomCamera(half, 0f, pan)), pan, RobotMesh.FLOOR_Y, 0f)
+            return RoomCamera(half, (1f - 2f * feet) - f[1] / f[3], pan)
+        }
+
+        /** In the corner, where the space above his head ends, as a part of the view's height. */
+        fun headTop(covered: Float): Float {
+            val free = 1f - covered.coerceIn(0f, 0.85f)
+            val (tall, feet) = corner(free)
+            return feet - tall * 1.03f
         }
     }
 }
@@ -118,8 +131,13 @@ object RoomScene {
     private const val FLOOR = RobotMesh.FLOOR_Y
     private const val WALL_Z = -5.2f
     private const val COVE_R = 2.6f
-    private const val WALL_TOP = 15f
-    private const val HALF_W = 11f
+    private const val WALL_TOP = 21f
+    private const val LEFT_END = 11f
+    private const val RIGHT_END = 19f
+
+    /** The dark end of his home, past the shelf, where he shows conversations. */
+    const val CORNER_X = 11f
+    val CORNER_SPOT = floatArrayOf(CORNER_X, 0f)
 
     private const val WIN_X = -1.75f
     private const val WIN_Y = 5.05f
@@ -161,17 +179,18 @@ object RoomScene {
 
     /** Where he likes to be: his dock, the window, the shelf. */
     val WINDOW_SPOT = floatArrayOf(-1.5f, 0f)
-    val SHELF_SPOT = floatArrayOf(1.1f, 0f)
+    val SHELF_SPOT = floatArrayOf(0.7f, 0f)
 
     private const val FOV = (30.0 * PI / 180.0).toFloat()
 
-    private fun wallZ(x: Float) = WALL_Z + 0.03f * x * x
+    /** The wall bends gently around the middle of the room and runs straight after that. */
+    private fun wallZ(x: Float) = WALL_Z + min(0.03f * x * x, 0.48f + 0.03f * (abs(x) - 4f)).let { if (abs(x) < 4f) 0.03f * x * x else it }
 
-    fun eye(cam: RoomCamera): FloatArray = floatArrayOf(0f, 2.4f, cam.half / tan(FOV / 2f))
+    fun eye(cam: RoomCamera): FloatArray = floatArrayOf(cam.pan, 2.4f, cam.half / tan(FOV / 2f))
 
     fun viewProj(aspect: Float, cam: RoomCamera): FloatArray {
         val e = eye(cam)
-        val view = Mat4.lookAt(e, floatArrayOf(0f, 0.9f, 0f), floatArrayOf(0f, 1f, 0f))
+        val view = Mat4.lookAt(e, floatArrayOf(cam.pan, 0.9f, 0f), floatArrayOf(0f, 1f, 0f))
         val p = Mat4.mul(Mat4.perspective(FOV, aspect, max(2f, e[2] * 0.35f), e[2] + 14f), view)
         return Mat4.mul(Mat4.translate(0f, cam.shift, 0f), p)
     }
@@ -249,17 +268,25 @@ object RoomScene {
         out[2] = soft(col[2] * (sky.ambient[2] * hemi + sky.light[2] * win * 0.36f + lam * 0.1f))
     }
 
+    /** How much of the room's light reaches along the wall to [x]: the far end stays dark, like a small cinema. */
+    fun daylight(x: Float): Float {
+        val t = ((x - 4.2f) / 5f).coerceIn(0f, 1f)
+        return 1f - 0.72f * t * t * (3f - 2f * t)
+    }
+
     /** Keeps bright spots from clipping hard. */
     private fun soft(v: Float): Float = if (v < 0.6f) v else 0.6f + 0.4f * (1f - exp(-(v - 0.6f) / 0.4f))
 
     /** What the room's light does to him: how much of his own studio light is left, and the lamp's warmth from his right. */
     class OnRobot(val tint: FloatArray, val lamp: FloatArray)
 
-    fun onRobot(s: RoomState): OnRobot {
+    fun onRobot(s: RoomState, x: Float = 0f): OnRobot {
         val k = sky(s)
-        val lamp = lampPower(s, k)
-        val day = (k.ambient[1] - 0.13f) / 0.29f
-        val b = 0.4f + 0.55f * day.coerceIn(0f, 1f)
+        // Away from the lamp and the window he is lit a little by what he projects himself.
+        val here = (daylight(x) - 0.28f) / 0.72f
+        val lamp = lampPower(s, k) * here
+        val day = here * (k.ambient[1] - 0.13f) / 0.29f
+        val b = 0.42f + 0.16f * (1f - here) + 0.53f * day.coerceIn(0f, 1f)
         val warm = 0.5f * lamp
         return OnRobot(
             floatArrayOf(b * (1f + 0.1f * lamp), b, b * (1.06f - 0.12f * lamp)),
@@ -269,10 +296,21 @@ object RoomScene {
 
     // ---- the shell ----------------------------------------------------------------------------------------------
 
-    private const val COLS = 64
+    /** The colour of what he projects. */
+    private val WARM = floatArrayOf(1f, 0.66f, 0.3f)
+
+    private const val COLS = 84
     private val ROWS_FLOOR = 18
     private val ROWS_COVE = 12
     private val ROWS_WALL = 30
+
+    /** Works out his shape and the room ahead of the first picture, away from the thread that draws. */
+    fun prepare() {
+        for (part in Part.entries) RobotMesh.of(part)
+        val s = RoomState(12f, 1f, false, 0f, 0f, ThingKind.entries.mapIndexed { i, k -> RoomThing(k, i) })
+        paintStill(s, Paint())
+        paintMoving(s, 0f, Paint(), Paint())
+    }
 
     /** The shell's points and normals, once: x, y, z, nx, ny, nz. */
     private val shell: FloatArray by lazy {
@@ -281,12 +319,12 @@ object RoomScene {
         var k = 0
         for (r in 0..rows) for (i in 0..COLS) {
             val u = i.toFloat() / COLS * 2f - 1f
-            val x = HALF_W * (0.45f * u + 0.55f * u * u * u)
+            val x = (if (u < 0f) LEFT_END else RIGHT_END) * (0.36f * u + 0.64f * u * u * u)
             val y: Float; val z: Float; val ny: Float; val nz: Float
             when {
                 r <= ROWS_FLOOR -> {
                     val t = r.toFloat() / ROWS_FLOOR
-                    y = FLOOR; z = 15f + (WALL_Z + COVE_R - 15f) * t; ny = 1f; nz = 0f
+                    y = FLOOR; z = 20f + (WALL_Z + COVE_R - 20f) * t; ny = 1f; nz = 0f
                 }
                 r <= ROWS_FLOOR + ROWS_COVE -> {
                     val a = (r - ROWS_FLOOR).toFloat() / ROWS_COVE * PI.toFloat() / 2f
@@ -297,8 +335,8 @@ object RoomScene {
                     y = FLOOR + COVE_R + (WALL_TOP - FLOOR - COVE_R) * t; z = WALL_Z; ny = 0f; nz = 1f
                 }
             }
-            val bend = if (r <= ROWS_FLOOR) 0f else 0.03f * x * x * (1f - ny)
-            val nx = -0.06f * x * (1f - ny)
+            val bend = if (r <= ROWS_FLOOR) 0f else (wallZ(x) - WALL_Z) * (1f - ny)
+            val nx = (if (abs(x) < 4f) -0.06f * x else if (x > 0f) -0.03f else 0.03f) * (1f - ny)
             val l = sqrt(nx * nx + ny * ny + nz * nz)
             out[k++] = x; out[k++] = y; out[k++] = z + bend; out[k++] = nx / l; out[k++] = ny / l; out[k++] = nz / l
         }
@@ -314,7 +352,7 @@ object RoomScene {
             val k = i * 6
             light(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5], PLASTER, sky, lamp, o)
             // A little darker in the bend and towards the ceiling.
-            val high = 1f - 0.3f * ((s[k + 1] - 5f) / 8f).coerceIn(0f, 1f)
+            val high = (1f - 0.3f * ((s[k + 1] - 5f) / 8f).coerceIn(0f, 1f)) * daylight(s[k])
             p.v(s[k], s[k + 1], s[k + 2], o[0] * high, o[1] * high, o[2] * high)
         }
         val rows = ROWS_FLOOR + ROWS_COVE + ROWS_WALL
@@ -715,7 +753,7 @@ object RoomScene {
      * What moves, at [t] seconds: solid parts into [solid], and what is seen through or added to the room into [over].
      * [voice] is how loud he is speaking, which his eye throws on the floor in front of him.
      */
-    fun paintMoving(s: RoomState, t: Float, solid: Paint, over: Paint, voice: Float = 0f, robotX: Float = 0f, robotZ: Float = 0f) {
+    fun paintMoving(s: RoomState, t: Float, solid: Paint, over: Paint, voice: Float = 0f, robotX: Float = 0f, robotZ: Float = 0f, beam: Float = 0f) {
         solid.clear(); over.clear()
         val sky = sky(s)
         val lamp = lampPower(s, sky)
@@ -737,6 +775,13 @@ object RoomScene {
         pool(over, -0.15f, 1.5f, 1.9f, 1.25f, sky.light, 0.11f * sun.coerceIn(0f, 1f) + 0.03f)
         halo(over, LAMP[0], LAMP[1] + 0.04f, LAMP[2] + LAMP_R, 2.3f, ORANGE, 0.34f * lamp * (0.97f + 0.03f * sin(t * 1.7f)))
         if (pulse > 0f) pool(over, 0f, 0f, 2.6f, 2.6f, ORANGE, 0.42f * pulse, inner = 0.4f)
+        // In the dark corner what he projects lights the floor and the wall around him.
+        val dim = (1f - daylight(robotX)) / 0.72f
+        if (dim > 0.01f) {
+            val own = dim * (0.45f + 0.55f * beam)
+            pool(over, robotX, robotZ + 0.3f, 4.6f, 2.6f, WARM, 0.2f * own)
+            halo(over, robotX, FLOOR + 4.6f, wallZ(robotX) + 0.3f, 7.5f, WARM, 0.17f * own)
+        }
         if (voice > 0.01f) pool(over, robotX, robotZ + 1.7f, 1.8f, 1.1f, ORANGE, 0.34f * voice, y = 0.02f)
         for (i in 0 until min(s.things.size, SHELF_MAX)) {
             val at = thingAt(i)
@@ -749,7 +794,8 @@ object RoomScene {
 
     private val knob by lazy { turned(listOf(DIAL_R to 0f, DIAL_R to 0.1f, DIAL_R - 0.05f to 0.14f, 0f to 0.14f), 36) }
     private val collar by lazy { torus(DIAL_R + 0.07f, 0.035f, 40, 8) }
-    private val tray by lazy { box(0.86f, 0.34f, 0.2f) }
+    private val tray by lazy { box(0.86f, 0.24f, 0.16f) }
+    private val letterBack by lazy { box(0.86f, 0.6f, 0.05f) }
     private val letter by lazy { box(0.62f, 0.44f, 0.035f) }
     private val book by lazy { box(1.05f, 0.15f, 0.74f) }
 
@@ -757,10 +803,12 @@ object RoomScene {
 
     private fun paintControls(p: Paint, sky: Sky, lamp: Float) {
         val none = floatArrayOf(0f, 0f, 0f)
-        val dark = floatArrayOf(0.3f, 0.28f, 0.26f)
+        val dark = floatArrayOf(0.34f, 0.31f, 0.28f)
         solid(p, collar, Mat4.translate(DIAL_X, DIAL_Y, DIAL_Z), dark, none, sky, lamp)
         solid(p, knob, Mat4.chain(Mat4.translate(DIAL_X, DIAL_Y, DIAL_Z), Mat4.rotX(PI.toFloat() / 2f)), PLASTER, none, sky, lamp)
-        solid(p, tray, Mat4.translate(MAIL_X, MAIL_Y - 0.12f, MAIL_Z), dark, none, sky, lamp)
+        // The letter holder: a pale back plate, a lower front, and a dark slot between them.
+        solid(p, letterBack, Mat4.translate(MAIL_X, MAIL_Y + 0.02f, MAIL_Z - 0.18f), PLASTER, floatArrayOf(0.03f, 0.026f, 0.02f), sky, lamp)
+        solid(p, tray, Mat4.translate(MAIL_X, MAIL_Y - 0.17f, MAIL_Z), PLASTER, floatArrayOf(0.055f, 0.045f, 0.035f), sky, lamp)
         // A small pile, not quite straight, as if one was just put back.
         val turns = floatArrayOf(0.05f, -0.09f, 0.14f, -0.03f)
         for (i in COVERS.indices) {
@@ -782,7 +830,7 @@ object RoomScene {
         val beat = if (n > 0) 0.24f + 0.1f * sin(t * 2.4f) else 0f
         for (i in 0 until n) {
             solid(
-                solid, letter, Mat4.chain(Mat4.translate(MAIL_X - 0.05f + 0.07f * i, MAIL_Y + 0.17f - 0.04f * i, MAIL_Z - 0.12f - 0.05f * i), Mat4.rotZ(0.1f - 0.09f * i)),
+                solid, letter, Mat4.chain(Mat4.translate(MAIL_X - 0.05f + 0.07f * i, MAIL_Y + 0.17f + 0.05f * i, MAIL_Z - 0.09f - 0.025f * i), Mat4.rotZ(0.1f - 0.09f * i)),
                 c(240, 226, 200), floatArrayOf(ORANGE[0] * beat, ORANGE[1] * beat, 0f), sky, lamp,
             )
         }
@@ -911,6 +959,49 @@ object RoomScene {
                 }
                 m.isBusy(d) -> dot(p, x, y, z, 0.07f, fire, if (d < m.day) 0.35f else 0.95f)
                 else -> dot(p, x, y, z, 0.042f, c, if (d < m.day) 0.22f else 0.6f, 12)
+            }
+        }
+    }
+
+    /**
+     * What he projects: light that fans out from his eye at ([x], in front of his head) and stands in the air above him,
+     * with a little dust in it. [beam] 0..1. Drawn after him, so it starts in front of his eye.
+     */
+    fun paintBeam(p: Paint, x: Float, headYaw: Float, headPitch: Float, beam: Float, t: Float) {
+        p.clear()
+        if (beam < 0.01f) return
+        val ex = x + 1.1f * sin(headYaw); val ey = FLOOR + 3.95f - 1.0f * sin(headPitch); val ez = 1.25f
+        val low = FLOOR + 5.2f
+        val flick = 0.95f + 0.05f * sin(t * 7f) * sin(t * 3.1f)
+        fun v(px: Float, py: Float, pz: Float, k: Float): Int = p.v(px, py, pz, WARM[0] * k, WARM[1] * k, WARM[2] * k, 0f)
+        // A fan from the eye that opens softly: brightest in the middle, nothing at its edges, fading as it rises.
+        val rows = 14; val cols = 20
+        val base = p.vertices
+        for (r in 0..rows) {
+            val h = r / rows.toFloat()
+            val y = ey + (low + 11.5f - ey) * h * h
+            val rise = ((y - ey) / 3.6f).coerceIn(0f, 1f)
+            val wide = 0.05f + 4.9f * sin(rise * PI.toFloat() / 2f)
+            val fade = (0.3f * exp(-(y - ey) / 0.8f) + 0.17f) * (1f - h * h) * beam * flick
+            for (i in 0..cols) {
+                val u = i / cols.toFloat() * 2f - 1f
+                val soft = (1f - u * u).let { it * it }
+                v(ex + (x - ex) * rise + wide * u, y, ez + (0.2f - ez) * rise, fade * soft)
+            }
+        }
+        for (r in 0 until rows) for (i in 0 until cols) {
+            val a = base + r * (cols + 1) + i
+            p.quad(a, a + 1, a + cols + 2, a + cols + 1)
+        }
+        for (i in 0 until 18) {
+            val rise = (i * 0.37f + t * (0.035f + 0.012f * (i % 4))) % 1f
+            val px = x + (((i * 0.618034f) % 1f) * 2f - 1f) * 3.2f * (0.35f + 0.65f * min(1f, rise * 3f)) + 0.15f * sin(t * 0.7f + i)
+            val py = low + rise * 8.5f; val r = 0.035f + 0.015f * (i % 3)
+            val mid = v(px, py, 0.7f, 0.5f * beam * sin(PI.toFloat() * rise))
+            for (j in 0..6) {
+                val an = j / 6f * 2f * PI.toFloat()
+                v(px + r * cos(an), py + r * sin(an), 0.7f, 0f)
+                if (j > 0) p.tri(mid, mid + j, mid + j + 1)
             }
         }
     }

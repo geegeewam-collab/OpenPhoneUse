@@ -6,6 +6,7 @@ import com.phoneuse.app.voiceLanguageNow
 import com.phoneuse.jarvis.JarvisLife
 import com.phoneuse.jarvis.JarvisRoom
 import com.phoneuse.jarvis.RobotCue
+import com.phoneuse.jarvis.RoomCamera
 import com.phoneuse.jarvis.RoomChip
 import com.phoneuse.jarvis.RoomHit
 import com.phoneuse.jarvis.RoomLabels
@@ -30,7 +31,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.mutableFloatStateOf
@@ -70,6 +76,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -109,7 +116,9 @@ import com.phoneuse.today.TodayLayout
 import com.phoneuse.today.TodaySummary
 import com.phoneuse.today.TodayTile
 import com.phoneuse.ui.home.runNudgeAction
+import com.phoneuse.ui.theme.DarkPu
 import com.phoneuse.ui.theme.FastTag
+import com.phoneuse.ui.theme.LocalPu
 import com.phoneuse.ui.theme.IconBtn
 import com.phoneuse.ui.theme.PuIcons
 import com.phoneuse.ui.theme.pu
@@ -266,6 +275,12 @@ fun ChatScreen(
         if (!mic.state.active) mic.toggle()
     }
 
+    // Ready before the first word is needed, once the room is up.
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2_500)
+        JarvisVoice.warm(context)
+    }
+
     val hearing = if (talking && mic.state.phase == VoicePhase.LISTENING) mic.state.level else null
     val jarvis = rememberJarvisAtHome(running = runningHere, activity = input.text.length to messages.size, hearing = hearing)
     val topInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
@@ -273,7 +288,11 @@ fun ChatScreen(
     // A short window (split screen, landscape) has no space for a room above the chat.
     val tall = maxHeight >= 560.dp
     val roomOn = !progress && (tall || home)
-    val sheet = !home || panel != null
+    // A conversation takes nothing of his home away: he rolls to its dark end and projects it in the air above him.
+    val projecting = roomOn && tall && !home
+    val sheet = panel != null || (!home && !projecting)
+    // Over the dark corner everything is light on dark, whatever the theme, and lets the light through.
+    CompositionLocalProvider(LocalPu provides if (projecting) ProjectedPu else c) {
     val fullHeight = with(LocalDensity.current) { maxHeight.toPx() }
     // Where the lowest uncovered point of the room is, from the top, in pixels: above the chips at home, above the sheet else.
     var free by remember { mutableFloatStateOf(0f) }
@@ -300,7 +319,7 @@ fun ChatScreen(
     LaunchedEffect(home, homeSession, facts?.agenda) {
         val f = facts ?: return@LaunchedEffect
         if (!home || line.isNotEmpty()) return@LaunchedEffect
-        kotlinx.coroutines.delay(500)
+        kotlinx.coroutines.delay(150)
         val away = JarvisLife.awayHours(context)
         line = RoomTalk.greeting(java.time.LocalDateTime.now(), callName, away, f.agenda, f.power.level, f.power.charging, (System.currentTimeMillis() / 1000 % 97).toInt())
         JarvisLife.seen(context)
@@ -313,6 +332,10 @@ fun ChatScreen(
     }
     fun touched(hit: RoomHit) {
         val f = facts ?: return
+        if (projecting) {
+            if (hit == RoomHit.Robot) talking = !talking
+            return
+        }
         if (!home) return
         if (panel != null) {
             if (!editingToday) panel = null
@@ -343,10 +366,17 @@ fun ChatScreen(
     LaunchedEffect(mic.state.error) { mic.state.error?.let { if (talking) line = it.message } }
     if (facts != null) {
         val room = remember(facts.state, letters, lampOn) { facts.state.copy(letters = letters, lampOn = lampOn) }
-        JarvisRoom(jarvis, room, covered, Modifier.fillMaxSize(), onHit = ::touched)
+        // Bright while an answer is coming or being said, a glow while it is only there to read.
+        val beam = if (!projecting) 0f else if (live || runningHere || speaking) 1f else 0.45f
+        JarvisRoom(
+            jarvis, room, covered, Modifier.fillMaxSize(), chat = projecting, beam = beam,
+            restful = home && panel == null && covered < 0.32f && !talking, onHit = ::touched,
+        )
         if (home && panel == null) RoomLabels(covered, naming, ::touched)
     }
     BackHandler(enabled = home && panel != null && !editingToday) { panel = null }
+    // Back from a conversation is back to his room; a task he is on goes on.
+    BackHandler(enabled = projecting) { onNewChat() }
     BackHandler(enabled = talking) { talking = false }
     val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
     Column(Modifier.fillMaxSize().windowInsetsPadding(topInsets)) {
@@ -355,6 +385,10 @@ fun ChatScreen(
         } else if (home && roomOn) {
             // At home the room is the menu; its things open what the bar would.
             if (sheet && tall) Spacer(Modifier.height(56.dp))
+        } else if (projecting) {
+            Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(PuIcons.Back, "Back to his room", onNewChat)
+            }
         } else {
             TopBar(model, fast, showMenuButton, onMenu, onModelChip, onNewChat = onNewChat)
         }
@@ -440,9 +474,12 @@ fun ChatScreen(
                     )
                 }
             } else {
+                // What he projects ends just above his head, fading out at both ends.
+                val above = if (!projecting) 0.dp else with(LocalDensity.current) { (free - RoomCamera.headTop(covered) * fullHeight).coerceAtLeast(0f).toDp() } + 6.dp
                 MessageList(
                     if (progress) FoldLayoutPolicy.latestExchange(messages) else messages,
-                    live, streaming, liveSteps, listState, Modifier.fillMaxSize(),
+                    live, streaming, liveSteps, listState,
+                    if (projecting) Modifier.fillMaxSize().padding(bottom = above).projected() else Modifier.fillMaxSize(),
                     liveWebSearch = liveWebSearch,
                     memoryIds = memoryIds,
                     onForgetMemory = onForgetMemory,
@@ -467,12 +504,14 @@ fun ChatScreen(
                 when (val v = voiceState) {
                     JarvisVoice.State.Missing -> RoomChip("Give Jarvis his voice · ${JarvisVoice.SIZE_MB} MB", { JarvisVoice.download(context) }, icon = PuIcons.Mic)
                     is JarvisVoice.State.Fetching -> RoomChip(if (v.part >= 1f) "Clearing his throat…" else "Learning to speak · ${(v.part * 100).toInt()}%", {})
-                    is JarvisVoice.State.Failed -> RoomChip("His voice didn't arrive. Try again", { JarvisVoice.download(context) })
+                    is JarvisVoice.State.Failed -> RoomChip(if (v.reason.isBlank()) "Get his voice again" else "His voice failed. Get it again", { JarvisVoice.download(context) })
                     JarvisVoice.State.Ready, null -> Spacer(Modifier.height(4.dp))
                 }
             }
         } else if (talking) {
-            Box(Modifier.fillMaxWidth().background(if (sheet) c.bg.copy(alpha = 0.97f) else Color.Transparent).padding(top = 6.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.fillMaxWidth().background(if (sheet) c.bg.copy(alpha = 0.97f) else Color.Transparent)
+                    .then(if (projecting) Modifier.onGloballyPositioned { free = it.positionInRoot().y } else Modifier).padding(top = 6.dp), contentAlignment = Alignment.Center) {
                 RoomChip(if (hearing != null) heard.ifEmpty { "Listening…" }.take(44) else if (speaking) "Talking · tap to stop" else "Stop talking", { talking = false }, icon = PuIcons.Close, lit = hearing != null)
             }
         }
@@ -480,6 +519,7 @@ fun ChatScreen(
             Modifier
                 .fillMaxWidth()
                 .then(if (sheet && roomOn) Modifier.background(c.bg.copy(alpha = 0.97f)) else Modifier)
+                .then(if (projecting && !talking) Modifier.onGloballyPositioned { free = it.positionInRoot().y } else Modifier)
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -541,6 +581,23 @@ fun ChatScreen(
         }
     }
     }
+    }
+}
+
+/** The dark colours with see-through bubbles and cards, for what he projects. */
+private val ProjectedPu = DarkPu.copy(
+    bubble = Color(0x2EFFB25A), surface = Color(0xD9161412), sunken = Color(0x66000000), memorySoft = Color(0x29FFFFFF), textSub = Color(0xFFB5A995),
+)
+
+/** Text in the air: it fades out at the top and just above his head. */
+private fun Modifier.projected(): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val top = 26.dp.toPx() / size.height.coerceAtLeast(1f)
+    val low = 18.dp.toPx() / size.height.coerceAtLeast(1f)
+    drawRect(
+        Brush.verticalGradient(0f to Color.Transparent, top.coerceAtMost(0.4f) to Color.Black, 1f - low.coerceAtMost(0.4f) to Color.Black, 1f to Color.Transparent),
+        blendMode = BlendMode.DstIn,
+    )
 }
 
 @Composable
